@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { dayLabel } from "../format";
+import { useBot } from "../hooks/useBot";
 import type { Message, MessageActions, PendingMessage } from "../types";
 import { DownIcon } from "./Icons";
 import { Logo } from "./Logo";
@@ -29,6 +30,7 @@ interface Props {
 
 export function MessageList(props: Props) {
   const { messages, pending, loading, hasMore, typing, draft, target } = props;
+  const bot = useBot();
   const box = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
   const keepFromBottom = useRef<number | null>(null);
@@ -93,7 +95,7 @@ export function MessageList(props: Props) {
             <div className="empty">
               <Logo size={64} />
               <h2>Start the conversation</h2>
-              <p>Tell Instinct what you spent, applied for or need to do.</p>
+              <p>Tell {bot.name} what you spent, applied for or need to do.</p>
               <div className="chips">
                 {SUGGESTIONS.map((s) => (
                   <button key={s} onClick={() => props.actions.send(s)}>{s}</button>
@@ -135,7 +137,7 @@ export function MessageList(props: Props) {
             </div>
           ) : (typing || awaitingReply) && (
             <div className="row theirs">
-              <div className="bubble typing" aria-label="Waiting for Instinct">
+              <div className="bubble typing" aria-label={`Waiting for ${bot.name}`}>
                 <i /><i /><i />
               </div>
             </div>

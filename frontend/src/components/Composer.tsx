@@ -2,6 +2,7 @@ import {
   useCallback, useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent,
 } from "react";
 import { formatDuration, formatSize, summary } from "../format";
+import { useBot } from "../hooks/useBot";
 import { useRecorder } from "../hooks/useRecorder";
 import type { BotInfo, Message, SendMode } from "../types";
 import { EmojiPicker } from "./EmojiPicker";
@@ -39,6 +40,7 @@ interface Props {
 
 export function Composer(props: Props) {
   const { files, replyTo, editing, onSend, onCancel } = props;
+  const bot = useBot();
   const [draft, setDraft] = useState("");
   /** What you have typed while editing. Kept apart, so your draft is still there afterwards. */
   const [edited, setEdited] = useState<string | null>(null);
@@ -149,7 +151,7 @@ export function Composer(props: Props) {
       )}
       {context && (
         <div className="context">
-          <span><strong>{editing ? "Editing" : `Replying to ${context.outgoing ? "yourself" : "Instinct"}`}</strong>{summary(context)}</span>
+          <span><strong>{editing ? "Editing" : `Replying to ${context.outgoing ? "yourself" : bot.name}`}</strong>{summary(context)}</span>
           <button type="button" onClick={onCancel} aria-label={editing ? "Stop editing" : "Cancel reply"}><CloseIcon /></button>
         </div>
       )}
@@ -178,8 +180,8 @@ export function Composer(props: Props) {
           onChange={(e) => { setText(e.target.value); setActive(0); }}
           onKeyDown={onKeyDown}
           onPaste={onPaste}
-          placeholder={files.length ? "Add a caption…" : "Message Instinct…"}
-          aria-label="Message Instinct"
+          placeholder={files.length ? "Add a caption…" : `Message ${bot.name}…`}
+          aria-label={`Message ${bot.name}`}
           autoFocus
         />
         <button type="button" className="plain" {...emoji.trigger} aria-label="Emoji" title="Emoji"><SmileIcon /></button>

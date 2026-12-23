@@ -1,7 +1,21 @@
 export interface User {
+  id: string;
   email: string;
   name: string;
   picture: string | null;
+}
+
+export interface Bot {
+  username: string;
+  name: string;
+}
+
+export interface TelegramStatus {
+  step: "credentials" | "code" | "password" | "bot" | "ready";
+  /** Whether the login code went to the Telegram app, not by SMS or a call. */
+  code_in_app: boolean;
+  bot_username: string | null;
+  bot_name: string | null;
 }
 
 export interface BotButton {

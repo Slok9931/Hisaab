@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError, MAX_CAPTION } from "../api";
+import { api, errorMessage, isAccessLost, MAX_CAPTION } from "../api";
+import type { ApiError } from "../api";
 import type { BotInfo, History, Message, PendingMessage, SendMode, Updates } from "../types";
 
 const RETRY_MS = 3000;
@@ -26,7 +27,7 @@ function mergeLatest(current: Message[], page: History): Message[] {
   return [...current.filter((m) => m.id < first), ...messages, ...current.filter(justSent)];
 }
 
-export function useChat(onUnauthorized: () => void) {
+export function useChat(onAccessLost: (cause: ApiError) => void) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [pending, setPending] = useState<PendingMessage[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -62,10 +63,10 @@ export function useChat(onUnauthorized: () => void) {
   /** For something you did. Connection trouble is shown separately, by the update loop. */
   const reportAction = useCallback(
     (cause: unknown) => {
-      if (cause instanceof ApiError && cause.status === 401) return onUnauthorized();
-      setNotice(cause instanceof ApiError ? cause.message : "You appear to be offline");
+      if (isAccessLost(cause)) return onAccessLost(cause);
+      setNotice(errorMessage(cause));
     },
-    [onUnauthorized],
+    [onAccessLost],
   );
 
   const refresh = useCallback(async () => {
@@ -104,9 +105,9 @@ export function useChat(onUnauthorized: () => void) {
           setError(null);
         } catch (cause) {
           if (stop.signal.aborted) return;
-          if (cause instanceof ApiError && cause.status === 401) return onUnauthorized();
+          if (isAccessLost(cause)) return onAccessLost(cause);
           failed = true;
-          setError(cause instanceof ApiError ? cause.message : "You appear to be offline");
+          setError(errorMessage(cause));
           await sleep(RETRY_MS);
         } finally {
           setLoading(false);
@@ -120,7 +121,7 @@ export function useChat(onUnauthorized: () => void) {
       stop.abort();
       document.removeEventListener("visibilitychange", markRead);
     };
-  }, [refresh, markRead, onUnauthorized]);
+  }, [refresh, markRead, onAccessLost]);
 
   const loadOlder = useCallback(async () => {
     const oldest = current.current[0]?.id;

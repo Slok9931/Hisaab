@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { dayLabel, formatTime, summary } from "../format";
+import { useBot } from "../hooks/useBot";
 import type { Message } from "../types";
 import { CloseIcon } from "./Icons";
 
@@ -8,6 +9,7 @@ export function SearchPanel({ onOpen, onClose }: {
   onOpen: (id: number) => void;
   onClose: () => void;
 }) {
+  const bot = useBot();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Message[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -45,7 +47,7 @@ export function SearchPanel({ onOpen, onClose }: {
           {results?.length === 0 && <p>No messages found</p>}
           {results?.map((m) => (
             <button key={m.id} onClick={() => onOpen(m.id)}>
-              <small>{m.outgoing ? "You" : "Instinct"} · {dayLabel(m.sent_at)}, {formatTime(m.sent_at)}</small>
+              <small>{m.outgoing ? "You" : bot.name} · {dayLabel(m.sent_at)}, {formatTime(m.sent_at)}</small>
               <span>{summary(m)}</span>
             </button>
           ))}

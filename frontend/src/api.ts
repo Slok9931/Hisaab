@@ -1,5 +1,5 @@
 import type {
-  BotInfo, History, Message, PendingMessage, SendMode, Updates, User,
+  Bot, BotInfo, History, Message, PendingMessage, SendMode, TelegramStatus, Updates, User,
 } from "./types";
 
 export const MAX_FILE_MB = 50;
@@ -14,8 +14,19 @@ export class ApiError extends Error {
   }
 }
 
-const toError = (status: number, body: { detail?: unknown } | null) =>
-  new ApiError(status, typeof body?.detail === "string" ? body.detail : "Something went wrong");
+/** The detail is a sentence, or a list when a form field was not accepted. */
+function toError(status: number, body: { detail?: unknown } | null) {
+  const detail = Array.isArray(body?.detail) ? body.detail[0]?.msg : body?.detail;
+  const message = typeof detail === "string" ? detail.replace(/^Value error, /, "") : null;
+  return new ApiError(status, message ?? "Something went wrong");
+}
+
+/** True when the page can't continue: signed out (401), or Telegram isn't connected (409). */
+export const isAccessLost = (cause: unknown): cause is ApiError =>
+  cause instanceof ApiError && (cause.status === 401 || cause.status === 409);
+
+export const errorMessage = (cause: unknown) =>
+  cause instanceof ApiError ? cause.message : "You appear to be offline";
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`/api${path}`, {
@@ -59,6 +70,16 @@ function upload(
 export const api = {
   me: () => request<User>("/auth/me"),
   logout: () => send<void>("POST", "/auth/logout"),
+  telegram: {
+    status: () => request<TelegramStatus>("/telegram/status"),
+    start: (details: { api_id: number; api_hash: string; phone: string }) =>
+      send<TelegramStatus>("POST", "/telegram/start", details),
+    code: (code: string) => send<TelegramStatus>("POST", "/telegram/code", { code }),
+    password: (password: string) => send<TelegramStatus>("POST", "/telegram/password", { password }),
+    bot: (username: string) => send<TelegramStatus>("POST", "/telegram/bot", { username }),
+    cancel: () => send<void>("POST", "/telegram/cancel"),
+    disconnect: () => send<{ session_ended: boolean }>("DELETE", "/telegram"),
+  },
   info: () => request<BotInfo>("/chat/info"),
   updates: (since: number | null, signal: AbortSignal) =>
     request<Updates>(`/chat/updates${since === null ? "" : `?since=${since}`}`, { signal }),
@@ -77,7 +98,7 @@ export const api = {
     send<{ notice: string | null }>("POST", `/chat/messages/${id}/press`, { row, column }),
 };
 
-export const avatarUrl = "/api/chat/avatar";
+export const avatarUrl = (bot: Bot) => `/api/chat/avatar?bot=${bot.username}`;
 const base = (id: number) => `/api/chat/messages/${id}`;
 /** The key changes when the bot swaps the file, so an old copy is never shown from cache. */
 export const mediaUrl = (m: Message) => `${base(m.id)}/media?v=${m.media!.key}`;

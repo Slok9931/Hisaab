@@ -1,7 +1,7 @@
 import { Logo } from "../components/Logo";
 
 const ERRORS: Record<string, string> = {
-  not_allowed: "That Google account doesn't have access to this Hisaab.",
+  not_verified: "Google hasn't verified that account's email address.",
   oauth_failed: "Sign-in didn't finish. Please try again.",
 };
 
@@ -19,8 +19,8 @@ export function LoginPage() {
       </section>
       <section className="login-panel">
         <div className="login-card">
-          <h2>Welcome back</h2>
-          <p>This is a private space. Sign in to continue.</p>
+          <h2>Welcome</h2>
+          <p>Sign in with Google, then connect your own Telegram.</p>
           {error && <p className="notice error" role="alert">{error}</p>}
           <a className="google-button" href="/api/auth/login">
             <span aria-hidden="true">G</span> Continue with Google

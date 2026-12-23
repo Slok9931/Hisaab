@@ -1,22 +1,28 @@
 import { useCallback, useMemo, useState, type DragEvent } from "react";
-import { MAX_FILE_MB } from "../api";
+import { MAX_FILE_MB, type ApiError } from "../api";
 import { BotAvatar } from "../components/BotAvatar";
 import { Composer } from "../components/Composer";
-import { LogoutIcon, SearchIcon } from "../components/Icons";
+import { LogoutIcon, MoreIcon, SearchIcon } from "../components/Icons";
 import { Lightbox } from "../components/Lightbox";
 import { Logo } from "../components/Logo";
 import { MessageList } from "../components/MessageList";
+import { Popover, usePopover } from "../components/Popover";
 import { SearchPanel } from "../components/SearchPanel";
+import { useBot } from "../hooks/useBot";
 import { useChat } from "../hooks/useChat";
 import type { Message, MessageActions, SendMode } from "../types";
 
 const MAX_FILES = 10;
 
-export function ChatPage({ onUnauthorized, onLogout }: {
-  onUnauthorized: () => void;
+export function ChatPage({ onAccessLost, onChangeBot, onDisconnect, onLogout }: {
+  onAccessLost: (cause: ApiError) => void;
+  onChangeBot: () => void;
+  onDisconnect: () => Promise<void>;
   onLogout: () => void;
 }) {
-  const chat = useChat(onUnauthorized);
+  const bot = useBot();
+  const settings = usePopover();
+  const chat = useChat(onAccessLost);
   const { send, edit, remove, react, press, loadUntil, setNotice, live } = chat;
   const [files, setFiles] = useState<File[]>([]);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
@@ -38,14 +44,14 @@ export function ChatPage({ onUnauthorized, onLogout }: {
     reply: (message) => { setEditing(null); setReplyTo(message); },
     edit: (message) => { setReplyTo(null); setEditing(message); },
     remove: (message) => {
-      if (!confirm("Delete this message for both you and Instinct? This can't be undone.")) return;
+      if (!confirm(`Delete this message for both you and ${bot.name}? This can't be undone.`)) return;
       cancel();
       void remove(message.id);
     },
     send: (text) => send(text),
     jumpTo: (id) => void jumpTo(id),
     openPhoto: setPhoto,
-  }), [press, react, remove, send, jumpTo, cancel]);
+  }), [press, react, remove, send, jumpTo, cancel, bot.name]);
 
   const addFiles = (added: File[]) => {
     const fits = added.filter((f) => f.size > 0 && f.size <= MAX_FILE_MB * 1024 ** 2);
@@ -61,6 +67,13 @@ export function ChatPage({ onUnauthorized, onLogout }: {
     setReplyTo(null);
     if (mode !== "voice") setFiles([]);
   }, [send, replyTo]);
+
+  const disconnect = () => {
+    settings.close();
+    if (confirm("Disconnect Telegram? This signs Hisaab out of your Telegram account and deletes your saved details. Your messages stay in Telegram.")) {
+      void onDisconnect();
+    }
+  };
 
   const editLast = () => {
     const last = chat.messages.findLast((m) => m.outgoing);
@@ -88,12 +101,15 @@ export function ChatPage({ onUnauthorized, onLogout }: {
       <header className="chat-header">
         <BotAvatar />
         <div>
-          <h1>Instinct</h1>
+          <h1>{bot.name}</h1>
           <p className={chat.error ? "status down" : "status"}>{status}</p>
         </div>
         <div className="header-tools">
           <button className="icon-button" onClick={() => setSearching(!searching)} aria-expanded={searching} aria-label="Search messages" title="Search messages">
             <SearchIcon />
+          </button>
+          <button className="icon-button" {...settings.trigger} aria-label="Telegram settings" title="Telegram settings">
+            <MoreIcon />
           </button>
           <div className="mobile-only">
             <Logo size={28} />
@@ -139,6 +155,15 @@ export function ChatPage({ onUnauthorized, onLogout }: {
         onCancel={cancel}
         onError={setNotice}
       />
+      {settings.anchor && (
+        <Popover anchor={settings.anchor} label="Telegram settings" onClose={settings.close}>
+          <div className="menu-items plain-menu">
+            <span>@{bot.username}</span>
+            <button onClick={onChangeBot}>Change bot</button>
+            <button className="danger" onClick={disconnect}>Disconnect Telegram</button>
+          </div>
+        </Popover>
+      )}
       {dragging && <div className="drop-zone">Drop files to attach them</div>}
       {photo !== null && (
         <Lightbox

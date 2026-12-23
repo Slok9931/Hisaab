@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { previewUrl } from "../api";
 import { colourEmoji, formatTime, summary } from "../format";
+import { useBot } from "../hooks/useBot";
 import type { Message, MessageActions } from "../types";
 import { MoreIcon, ReplyIcon, TicksIcon } from "./Icons";
 import { MediaView } from "./MediaView";
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export function MessageBubble({ message, original, read, highlighted, reactions, actions }: Props) {
+  const bot = useBot();
   const [busy, setBusy] = useState(false);
   const menu = usePopover();
   const { media, preview, extra } = message;
@@ -38,11 +40,11 @@ export function MessageBubble({ message, original, read, highlighted, reactions,
       <div className="stack">
         <div className="bubble-line">
           <div className={bare ? "bubble bare" : "bubble"}>
-            <span className="sr-only">{message.outgoing ? "You said: " : "Instinct said: "}</span>
+            <span className="sr-only">{message.outgoing ? "You said: " : `${bot.name} said: `}</span>
             {message.forwarded && <span className="forwarded">Forwarded</span>}
             {message.reply_to && (
               <button className="quote" onClick={() => actions.jumpTo(message.reply_to!)}>
-                <strong>{original ? (original.outgoing ? "You" : "Instinct") : "Reply"}</strong>
+                <strong>{original ? (original.outgoing ? "You" : bot.name) : "Reply"}</strong>
                 <span>{original ? summary(original) : "Go to the earlier message"}</span>
               </button>
             )}
