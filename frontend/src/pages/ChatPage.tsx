@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState, type DragEvent } from "react";
 import { MAX_FILE_MB } from "../api";
+import { BotAvatar } from "../components/BotAvatar";
 import { Composer } from "../components/Composer";
 import { LogoutIcon, SearchIcon } from "../components/Icons";
 import { Lightbox } from "../components/Lightbox";
@@ -85,7 +86,7 @@ export function ChatPage({ onUnauthorized, onLogout }: {
       }}
     >
       <header className="chat-header">
-        <span className="bot-avatar" aria-hidden="true">I</span>
+        <BotAvatar />
         <div>
           <h1>Instinct</h1>
           <p className={chat.error ? "status down" : "status"}>{status}</p>

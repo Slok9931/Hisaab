@@ -15,6 +15,7 @@ HEADERS = {"X-Requested-With": "hisaab"}
 class FakeGateway:
     def __init__(self):
         self.sent = []
+        self.photo = b""
         self.file = Media(key="1", kind="video", name="a.mp4", mime="video/mp4", size=10)
 
     async def history(self, limit, before=None):
@@ -27,6 +28,11 @@ class FakeGateway:
     async def send_file(self, file, size, name, mode, caption, reply_to):
         self.sent.append((file.read(), size, name, mode, caption, reply_to))
         return Message(id=2, outgoing=True, text=caption, sent_at=datetime.now(UTC))
+
+    async def avatar(self):
+        if not self.photo:
+            raise LookupError("The bot has no profile photo")
+        return self.photo
 
     async def media(self, message_id):
         return self.file, None
@@ -178,3 +184,13 @@ def test_unsafe_files_are_only_downloaded(client, app):
     assert response.headers["content-type"] == "application/octet-stream"
     assert response.headers["content-disposition"].startswith("attachment")
     assert response.headers["x-content-type-options"] == "nosniff"
+
+
+def test_bot_photo(client, app):
+    assert client.get("/api/chat/avatar").status_code == 401
+    sign_in(client)
+    assert client.get("/api/chat/avatar").status_code == 404
+    app.state.fake.photo = b"\xff\xd8jpeg"
+    response = client.get("/api/chat/avatar")
+    assert response.content == b"\xff\xd8jpeg"
+    assert response.headers["content-type"] == "image/jpeg"

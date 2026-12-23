@@ -109,6 +109,12 @@ async def info(gateway: TelegramGateway = Depends(get_gateway)) -> BotInfo:
     return await _telegram(gateway.info())
 
 
+@router.get("/avatar")
+async def avatar(gateway: TelegramGateway = Depends(get_gateway)) -> Response:
+    data = await _telegram(gateway.avatar())
+    return Response(data, media_type=_image_type(data), headers=SAFE_HEADERS)
+
+
 @router.get("/updates")
 async def updates(
     since: int | None = None, gateway: TelegramGateway = Depends(get_gateway)

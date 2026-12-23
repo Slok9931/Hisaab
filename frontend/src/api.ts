@@ -77,6 +77,7 @@ export const api = {
     send<{ notice: string | null }>("POST", `/chat/messages/${id}/press`, { row, column }),
 };
 
+export const avatarUrl = "/api/chat/avatar";
 const base = (id: number) => `/api/chat/messages/${id}`;
 /** The key changes when the bot swaps the file, so an old copy is never shown from cache. */
 export const mediaUrl = (m: Message) => `${base(m.id)}/media?v=${m.media!.key}`;

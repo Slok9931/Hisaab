@@ -172,6 +172,14 @@ class TelegramGateway:
             )
         return self._info
 
+    async def avatar(self) -> bytes:
+        """The bot's profile photo."""
+        client = await self._connected()
+        data = await client.download_profile_photo(self._peer, file=bytes)
+        if not data:
+            raise LookupError("The bot has no profile photo")
+        return data
+
     async def history(self, limit: int, before: int | None = None) -> tuple[list[Message], bool]:
         """Messages oldest first, and whether older ones may exist.
 
