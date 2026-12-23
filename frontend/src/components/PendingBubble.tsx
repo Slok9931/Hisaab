@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { formatSize } from "../format";
 import type { PendingMessage } from "../types";
 import { FileIcon } from "./Icons";
+import { linkify } from "./RichText";
 
 /** A temporary address for showing a file that is still on this device. */
 export function useLocalImage(file?: File) {
@@ -43,7 +44,7 @@ export function PendingBubble({ item, onRetry, onDiscard }: {
               </span>
             </div>
           )}
-          {item.text && <div className="text">{item.text}</div>}
+          {item.text && <div className="text">{linkify(item.text)}</div>}
           {file && !failed && <progress value={progress} aria-label="Upload progress" />}
           <time>{status(item)}</time>
         </div>

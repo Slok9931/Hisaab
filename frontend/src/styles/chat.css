@@ -88,7 +88,10 @@
 .bubble code { padding: 1px 5px; }
 .bubble pre { margin: 6px 0; padding: 10px; overflow-x: auto; white-space: pre; }
 .bubble blockquote { margin: 6px 0; padding-left: 10px; border-left: 3px solid var(--marigold); }
-.command { padding: 0; text-decoration: underline; }
+.bubble .text a, .bubble > a:not(.file, .link-preview), .command { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
+.mine .bubble .text a, .mine .bubble > a:not(.file, .link-preview), .mine .command { color: var(--mine-link); }
+.bubble .text a:hover, .command:hover { text-decoration-thickness: 2px; }
+.command { padding: 0; }
 .spoiler { padding: 0 3px; border-radius: 4px; background: currentColor; }
 .spoiler span { opacity: 0; }
 .forwarded, .extra { display: block; font-size: 13px; font-style: italic; opacity: 0.8; }

@@ -13,6 +13,8 @@
   --mine: var(--teal);
   --mine-text: #f6f4ee;
   --accent-text: var(--teal);
+  --link: #1763c6;
+  --mine-link: #b5e1ff;
   --danger: #a8321f;
 }
 
@@ -25,6 +27,7 @@
     --line: #243733;
     --mine: #17685e;
     --accent-text: #7fd3c3;
+    --link: #86c5ff;
     --danger: #ff9b87;
   }
 }

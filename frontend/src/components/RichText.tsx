@@ -8,7 +8,7 @@ const Link = ({ href, children }: { href: string; children: ReactNode }) => (
 );
 
 /** Turns web addresses into links. */
-const linkify = (text: string) =>
+export const linkify = (text: string) =>
   text.split(URL_PATTERN).map((part, i) => (i % 2 ? <Link key={i} href={part}>{part}</Link> : part));
 
 function Spoiler({ children }: { children: ReactNode }) {
