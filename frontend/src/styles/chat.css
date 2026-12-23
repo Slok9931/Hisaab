@@ -12,7 +12,8 @@
 .banner button { text-decoration: underline; }
 
 .timeline-wrap { flex: 1; min-height: 0; position: relative; }
-.timeline { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+.timeline { height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.timeline::-webkit-scrollbar { display: none; }
 .timeline-inner { max-width: 820px; min-height: 100%; margin: 0 auto; padding: 20px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; }
 
 .day { display: flex; justify-content: center; margin: 12px 0 4px; }
