@@ -1,77 +1,56 @@
 """Talks to the bot through the owner's own Telegram account (MTProto)."""
 
 import asyncio
-from datetime import datetime
-from typing import Literal
+import mimetypes
+import time
+from collections.abc import AsyncIterator
+from typing import BinaryIO, Literal
 
 from pydantic import BaseModel
-from telethon import TelegramClient, types
+from telethon import TelegramClient, events, functions, types
+from telethon.errors import MessageNotModifiedError
 from telethon.sessions import StringSession
 
 from app.config import Settings
+from app.convert import to_voice_note, video_details
+from app.messages import Media, Message, to_button, to_message
+
+CHUNK = 512 * 1024
+MAX_PHOTO_BYTES = 10 * 1024 * 1024
+TYPING_SECONDS = 6
+DRAFT_SECONDS = 30
+
+SendMode = Literal["auto", "file", "voice"]
 
 
-class Button(BaseModel):
-    row: int
-    column: int
-    text: str
-    kind: Literal["action", "link", "unsupported"]
-    url: str | None = None
+class Command(BaseModel):
+    command: str
+    description: str
 
 
-class Message(BaseModel):
-    id: int
-    outgoing: bool
-    text: str
-    sent_at: datetime
-    edited: bool = False
-    attachment: str | None = None
-    buttons: list[list[Button]] = []
+class BotInfo(BaseModel):
+    commands: list[Command]
+    reactions: list[str]
+
+
+class Updates(BaseModel):
+    cursor: int  # moves on any change
+    version: int  # moves when messages changed
+    typing: bool
+    draft: str | None
+    read_up_to: int
 
 
 class TelegramUnavailable(Exception):
     pass
 
 
-def _button(raw, row: int, column: int) -> Button:
-    inner = raw.button
-    base = {"row": row, "column": column, "text": raw.text}
-    if isinstance(inner, types.KeyboardButtonUrl) and inner.url.startswith(
-        ("https://", "http://", "tg://")
-    ):
-        return Button(**base, kind="link", url=inner.url)
-    if isinstance(inner, types.KeyboardButtonCallback | types.KeyboardButton):
-        return Button(**base, kind="action")
-    # Contact, location, payment and web-app buttons stay inside Telegram.
-    return Button(**base, kind="unsupported")
-
-
-def _attachment(raw) -> str | None:
-    for attr, label in (
-        ("photo", "Photo"),
-        ("voice", "Voice message"),
-        ("video", "Video"),
-        ("audio", "Audio"),
-        ("sticker", "Sticker"),
-        ("document", "File"),
-    ):
-        if getattr(raw, attr, None):
-            return label
-    return None
-
-
-def to_message(raw) -> Message:
-    return Message(
-        id=raw.id,
-        outgoing=bool(raw.out),
-        text=raw.raw_text or "",
-        sent_at=raw.date,
-        edited=raw.edit_date is not None,
-        attachment=_attachment(raw),
-        buttons=[
-            [_button(b, r, c) for c, b in enumerate(row)] for r, row in enumerate(raw.buttons or [])
-        ],
-    )
+_MESSAGE_UPDATES = (
+    types.UpdateNewMessage,
+    types.UpdateEditMessage,
+    types.UpdateShortMessage,
+    types.UpdateMessageReactions,
+)
 
 
 class TelegramGateway:
@@ -79,7 +58,16 @@ class TelegramGateway:
         self._settings = settings
         self._bot = settings.telegram_bot_username.lstrip("@")
         self._client: TelegramClient | None = None
+        self._peer: types.InputPeerUser | None = None
+        self._info: BotInfo | None = None
         self._lock = asyncio.Lock()
+
+        # Starting from the clock means a restart always looks like a change to open pages.
+        self._cursor = self._version = int(time.time() * 1000)
+        self._changed = asyncio.Event()
+        self._typing_until = 0.0
+        self._draft: str | None = None
+        self._read_up_to = 0
 
     async def _connected(self) -> TelegramClient:
         async with self._lock:
@@ -90,11 +78,99 @@ class TelegramGateway:
                     s.telegram_api_id,
                     s.telegram_api_hash.get_secret_value(),
                 )
+                self._client.add_event_handler(self._on_update, events.Raw())
             if not self._client.is_connected():
                 await self._client.connect()
             if not await self._client.is_user_authorized():
                 raise TelegramUnavailable("Telegram session expired. Run the login script again.")
+            if self._peer is None:
+                peer = await self._client.get_input_entity(self._bot)
+                dialogs = await self._client(
+                    functions.messages.GetPeerDialogsRequest([types.InputDialogPeer(peer)])
+                )
+                if dialogs.dialogs:
+                    self._read_up_to = dialogs.dialogs[0].read_outbox_max_id
+                self._peer = peer
             return self._client
+
+    # Live changes
+
+    def _notify(self, messages: bool = True) -> None:
+        self._cursor += 1
+        if messages:
+            self._version = self._cursor
+        self._changed.set()
+        self._changed = asyncio.Event()
+
+    async def _on_update(self, update) -> None:
+        if isinstance(update, types.UpdateDeleteMessages):
+            return self._notify()  # Telegram does not say which private chat it was.
+
+        peer = getattr(update, "peer", None) or getattr(
+            getattr(update, "message", None), "peer_id", None
+        )
+        user_id = getattr(peer, "user_id", None) or getattr(update, "user_id", None)
+        if self._peer is None or user_id != self._peer.user_id:
+            return
+
+        if isinstance(update, _MESSAGE_UPDATES):
+            if isinstance(update, types.UpdateNewMessage | types.UpdateShortMessage):
+                self._typing_until, self._draft = 0.0, None
+            self._notify()
+        elif isinstance(update, types.UpdateReadHistoryOutbox):
+            self._read_up_to = max(self._read_up_to, update.max_id)
+            self._notify(messages=False)
+        elif isinstance(update, types.UpdateUserTyping):
+            now = time.monotonic()
+            if isinstance(update.action, types.SendMessageCancelAction):
+                self._typing_until, self._draft = 0.0, None
+            elif isinstance(update.action, types.SendMessageTextDraftAction):
+                self._draft = update.action.text.text
+                self._typing_until = now + DRAFT_SECONDS
+            else:
+                self._typing_until = now + TYPING_SECONDS
+            self._notify(messages=False)
+
+    async def updates(self, since: int | None, timeout: float) -> Updates:
+        """Returns as soon as something differs from `since`, or after `timeout`."""
+        await self._connected()
+        if since == self._cursor:
+            typing_left = self._typing_until - time.monotonic()
+            if typing_left > 0:
+                timeout = min(timeout, typing_left)
+            try:
+                await asyncio.wait_for(self._changed.wait(), timeout)
+            except TimeoutError:
+                pass
+        typing = time.monotonic() < self._typing_until
+        if not typing:
+            self._draft = None
+        return Updates(
+            cursor=self._cursor,
+            version=self._version,
+            typing=typing,
+            draft=self._draft,
+            read_up_to=self._read_up_to,
+        )
+
+    # Reading
+
+    async def info(self) -> BotInfo:
+        client = await self._connected()
+        if self._info is None:
+            full = await client(functions.users.GetFullUserRequest(self._peer))
+            bot = full.full_user.bot_info
+            allowed = await client(functions.messages.GetAvailableReactionsRequest(0))
+            self._info = BotInfo(
+                commands=[
+                    Command(command=c.command, description=c.description)
+                    for c in (bot and bot.commands) or []
+                ],
+                reactions=[
+                    r.reaction for r in allowed.reactions if not r.premium and not r.inactive
+                ],
+            )
+        return self._info
 
     async def history(self, limit: int, before: int | None = None) -> tuple[list[Message], bool]:
         """Messages oldest first, and whether older ones may exist.
@@ -102,29 +178,161 @@ class TelegramGateway:
         Service messages (such as 'pinned a message') are skipped.
         """
         client = await self._connected()
-        raw = await client.get_messages(self._bot, limit=limit, offset_id=before or 0)
+        raw = await client.get_messages(self._peer, limit=limit, offset_id=before or 0)
         messages = [to_message(m) for m in reversed(raw) if not isinstance(m, types.MessageService)]
         return messages, len(raw) >= limit
 
-    async def send(self, text: str) -> Message:
+    async def search(self, query: str) -> list[Message]:
+        """Newest first."""
+        client = await self._connected()
+        raw = await client.get_messages(self._peer, limit=50, search=query)
+        return [to_message(m) for m in raw if not isinstance(m, types.MessageService)]
+
+    async def _raw(self, message_id: int):
+        client = await self._connected()
+        # Telethon returns None for ids that belong to any other chat.
+        raw = await client.get_messages(self._peer, ids=message_id)
+        if raw is None or isinstance(raw, types.MessageService):
+            raise LookupError("That message no longer exists")
+        return raw
+
+    async def media(self, message_id: int) -> tuple[Media, object]:
+        """The media's description, and a handle for `stream` or `picture`."""
+        raw = await self._raw(message_id)
+        media = to_message(raw).media
+        if media is None:
+            raise LookupError("That message has no file")
+        return media, raw
+
+    async def picture(self, raw, thumb: bool) -> bytes:
+        """A whole photo, or the small preview of a video, sticker or file."""
+        client = await self._connected()
+        data = await client.download_media(raw, file=bytes, thumb=-1 if thumb else None)
+        if not data:
+            raise LookupError("No picture is available")
+        return data
+
+    async def preview_picture(self, message_id: int) -> bytes:
+        raw = await self._raw(message_id)
+        if not raw.web_preview or not isinstance(raw.web_preview.photo, types.Photo):
+            raise LookupError("No picture is available")
+        client = await self._connected()
+        data = await client.download_media(raw.web_preview.photo, file=bytes)
+        if not data:
+            raise LookupError("No picture is available")
+        return data
+
+    async def stream(self, raw, start: int, length: int) -> AsyncIterator[bytes]:
+        """Part of a document, without holding the whole file in memory."""
+        client = await self._connected()
+        offset = start - start % CHUNK
+        skip, left = start - offset, length
+        async for chunk in client.iter_download(
+            raw.media.document, offset=offset, request_size=CHUNK
+        ):
+            part = bytes(chunk[skip : skip + left])
+            skip, left = 0, left - len(part)
+            yield part
+            if left <= 0:
+                break
+
+    # Writing
+
+    async def send(self, text: str, reply_to: int | None = None) -> Message:
         client = await self._connected()
         # parse_mode=None sends exactly what was typed, without Markdown rewriting.
-        return to_message(await client.send_message(self._bot, text, parse_mode=None))
+        return to_message(
+            await client.send_message(self._peer, text, parse_mode=None, reply_to=reply_to)
+        )
+
+    async def send_file(
+        self,
+        file: BinaryIO,
+        size: int,
+        name: str,
+        mode: SendMode = "auto",
+        caption: str = "",
+        reply_to: int | None = None,
+    ) -> Message:
+        client = await self._connected()
+        mime = mimetypes.guess_type(name)[0] or "application/octet-stream"
+        attributes = None
+        if mode == "voice":
+            file, seconds = await asyncio.to_thread(to_voice_note, file)
+            name, mime, size = "voice.ogg", "audio/ogg", file.getbuffer().nbytes
+            attributes = [types.DocumentAttributeAudio(duration=seconds, voice=True)]
+        elif mode == "auto" and mime.startswith("video/"):
+            if details := await asyncio.to_thread(video_details, file):
+                seconds, width, height = details
+                attributes = [
+                    types.DocumentAttributeVideo(
+                        duration=seconds, w=width, h=height, supports_streaming=True
+                    )
+                ]
+        uploaded = await client.upload_file(file, file_size=size, file_name=name)
+        too_big = mime.startswith("image/") and size > MAX_PHOTO_BYTES
+        return to_message(
+            await client.send_file(
+                self._peer,
+                uploaded,
+                caption=caption,
+                parse_mode=None,
+                reply_to=reply_to,
+                mime_type=mime,
+                attributes=attributes,
+                voice_note=mode == "voice",
+                force_document=mode == "file" or too_big,
+            )
+        )
+
+    async def edit(self, message_id: int, text: str) -> Message:
+        raw = await self._raw(message_id)
+        if not raw.out:
+            raise LookupError("You can only edit your own messages")
+        client = await self._connected()
+        try:
+            edited = await client.edit_message(self._peer, message_id, text, parse_mode=None)
+        except MessageNotModifiedError:
+            return to_message(raw)
+        self._notify()
+        return to_message(edited)
+
+    async def delete(self, message_id: int) -> None:
+        """Deletes for both sides."""
+        # Telegram ignores the chat when deleting private messages, so check it is this one.
+        await self._raw(message_id)
+        client = await self._connected()
+        await client.delete_messages(self._peer, [message_id], revoke=True)
+        self._notify()
+
+    async def react(self, message_id: int, emoji: str | None) -> Message:
+        """Sets your reaction, or removes it when `emoji` is None."""
+        client = await self._connected()
+        reaction = [types.ReactionEmoji(emoji)] if emoji else []
+        await client(
+            functions.messages.SendReactionRequest(self._peer, message_id, reaction=reaction)
+        )
+        self._notify()
+        return to_message(await self._raw(message_id))
+
+    async def mark_read(self, up_to: int) -> None:
+        client = await self._connected()
+        await client.send_read_acknowledge(self._peer, max_id=up_to)
 
     async def press(self, message_id: int, row: int, column: int) -> str | None:
         """Presses a bot button and returns the bot's pop-up notice, if it sends one."""
-        client = await self._connected()
-        raw = await client.get_messages(self._bot, ids=message_id)
+        raw = await self._raw(message_id)
         try:
             button = raw.buttons[row][column]
-        except (AttributeError, TypeError, IndexError):
+        except (TypeError, IndexError):
             raise LookupError("That button is no longer available") from None
-        if _button(button, row, column).kind != "action":
+        if to_button(button, row, column).kind != "action":
             raise LookupError("That button only works inside Telegram")
         result = await raw.click(row, column)
         notice = getattr(result, "message", None)
         return notice if isinstance(notice, str) else None
 
     async def close(self) -> None:
+        self._notify(messages=False)
         if self._client is not None:
             await self._client.disconnect()

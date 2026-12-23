@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from app.chat import get_gateway
 from app.config import Settings
 from app.main import create_app
-from app.telegram import Message
+from app.messages import Media, Message
 
 HEADERS = {"X-Requested-With": "hisaab"}
 
@@ -15,13 +15,24 @@ HEADERS = {"X-Requested-With": "hisaab"}
 class FakeGateway:
     def __init__(self):
         self.sent = []
+        self.file = Media(key="1", kind="video", name="a.mp4", mime="video/mp4", size=10)
 
     async def history(self, limit, before=None):
         return [], False
 
-    async def send(self, text):
+    async def send(self, text, reply_to=None):
         self.sent.append(text)
-        return Message(id=1, outgoing=True, text=text, sent_at=datetime.now(UTC))
+        return Message(id=1, outgoing=True, text=text, sent_at=datetime.now(UTC), reply_to=reply_to)
+
+    async def send_file(self, file, size, name, mode, caption, reply_to):
+        self.sent.append((file.read(), size, name, mode, caption, reply_to))
+        return Message(id=2, outgoing=True, text=caption, sent_at=datetime.now(UTC))
+
+    async def media(self, message_id):
+        return self.file, None
+
+    async def stream(self, raw, start, length):
+        yield b"0123456789"[start : start + length]
 
     async def press(self, message_id, row, column):
         raise LookupError("That button is no longer available")
@@ -105,3 +116,65 @@ def test_missing_button_and_logout(client):
     assert press.status_code == 404
     assert client.post("/api/auth/logout", headers=HEADERS).status_code == 204
     assert client.get("/api/auth/me").status_code == 401
+
+
+def test_reply_and_upload(client, app):
+    sign_in(client)
+    reply = client.post("/api/chat/messages", json={"text": "hi", "reply_to": 7}, headers=HEADERS)
+    assert reply.json()["reply_to"] == 7
+
+    upload = client.post(
+        "/api/chat/files",
+        files={"file": ("../bill.pdf", b"pdf")},
+        data={"caption": " lunch ", "mode": "file", "reply_to": "7"},
+        headers=HEADERS,
+    )
+    assert upload.status_code == 201
+    assert app.state.fake.sent[-1] == (b"pdf", 3, ".._bill.pdf", "file", "lunch", 7)
+
+
+def test_upload_is_protected_and_validated(client, app, monkeypatch):
+    files = {"file": ("a.txt", b"hello")}
+    assert client.post("/api/chat/files", files=files, headers=HEADERS).status_code == 401
+    sign_in(client)
+    assert client.post("/api/chat/files", files=files).status_code == 403
+
+    def upload(**kwargs):
+        return client.post("/api/chat/files", headers=HEADERS, **kwargs).status_code
+
+    assert upload(files={"file": ("a.txt", b"")}) == 422
+    assert upload(files=files, data={"mode": "nope"}) == 422
+    assert upload(files=files, data={"caption": "x" * 1025}) == 422
+    monkeypatch.setattr("app.chat.MAX_FILE_BYTES", -64 * 1024)
+    assert upload(files=files) == 413
+    assert app.state.fake.sent == []
+
+
+@pytest.mark.parametrize(
+    ("header", "status", "body", "content_range"),
+    [
+        (None, 200, b"0123456789", None),
+        ("bytes=2-4", 206, b"234", "bytes 2-4/10"),
+        ("bytes=7-", 206, b"789", "bytes 7-9/10"),
+        ("bytes=-3", 206, b"789", "bytes 7-9/10"),
+        ("bytes=10-", 416, None, "bytes */10"),
+    ],
+)
+def test_media_ranges(client, header, status, body, content_range):
+    sign_in(client)
+    headers = {"Range": header} if header else {}
+    response = client.get("/api/chat/messages/5/media", headers=headers)
+    assert response.status_code == status
+    assert response.headers.get("content-range") == content_range
+    if body:
+        assert response.content == body
+
+
+def test_unsafe_files_are_only_downloaded(client, app):
+    app.state.fake.file = Media(key="1", kind="file", name="x.html", mime="text/html", size=10)
+    assert client.get("/api/chat/messages/5/media").status_code == 401
+    sign_in(client)
+    response = client.get("/api/chat/messages/5/media")
+    assert response.headers["content-type"] == "application/octet-stream"
+    assert response.headers["content-disposition"].startswith("attachment")
+    assert response.headers["x-content-type-options"] == "nosniff"
