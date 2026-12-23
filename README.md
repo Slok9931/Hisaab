@@ -1,15 +1,19 @@
 # Hisaab हिसाब
 
-A private dashboard for tracking everything. The first feature is a web chat with the
-**Instinct** Telegram bot, behind Google sign-in. Jobs, expenses and tasks come next.
+A dashboard for tracking everything. The first feature is a web chat with your **Instinct**
+Telegram bot. Anyone can sign in with Google and connect their own Telegram account. Jobs,
+expenses and tasks come next.
 
 ## How it works
 
-    React (Vite) → FastAPI → Telegram (as you, via Telethon) → Instinct
+    React (Vite) → FastAPI → Telegram (as each person, via Telethon) → their bot
 
 The bot has no API, so the server signs in as your own Telegram account and only reads and
-writes the one chat named in `TELEGRAM_BOT_USERNAME`. Telegram stores the history, so no
-database is needed yet.
+writes the chat with the bot you choose. Telegram stores the messages. The database holds one row
+per person: their encrypted Telegram credentials and their bot's name.
+
+Each person has their own Telegram connection, closed after 10 idle minutes. Connections and
+half-finished logins live in memory, so run a single server process.
 
 The page keeps one request open (`/api/chat/updates`) that answers as soon as Telegram reports a
 change, so replies, typing, edits and reactions appear at once. Files are streamed from Telegram
@@ -31,21 +35,23 @@ Opening the chat marks Instinct's messages as read in Telegram.
 1. **Google OAuth:** in Google Cloud Console, create an OAuth client of type *Web application*
    with the redirect URI `http://localhost:5173/api/auth/callback`. If the consent screen is in
    testing mode, add your email as a test user.
-2. **Telegram:** get an API ID and hash at https://my.telegram.org.
-3. **Configure and install:**
+2. **Configure and install:**
 
        cd backend
        python -m venv .venv && source .venv/bin/activate
        pip install -r requirements-dev.txt
-       cp .env.example .env
-       python scripts/telegram_login.py   # paste the result into TELEGRAM_SESSION
+       cp .env.example .env               # then fill it in
 
-4. **Run** (two terminals):
+3. **Run** (two terminals):
 
        cd backend && uvicorn app.main:create_app --factory --reload --timeout-graceful-shutdown 2
        cd frontend && npm install && npm run dev
 
-Open http://localhost:5173.
+Open http://localhost:5173 and sign in. The page then asks for your API ID and hash (from
+https://my.telegram.org), your phone number, the login code and your bot's username.
+
+**Letting anyone in:** while the Google consent screen is in testing mode, only listed test users
+can sign in. Choose **Publish app** in Google Cloud Console to open it to everyone.
 
 ## Checks
 
@@ -54,20 +60,24 @@ Open http://localhost:5173.
 
 ## Deploy on Render
 
-1. In Render, choose **New > Blueprint** and pick this repository (`render.yaml`).
-2. Fill in the variables. `PUBLIC_URL` is your `https://….onrender.com` address, without a slash.
-3. Add `<PUBLIC_URL>/api/auth/callback` to the Google OAuth client.
-4. Create a **separate** `TELEGRAM_SESSION` for production. Telegram can revoke a session
-   that is used from two places at once. A redeploy can briefly run two copies; if Telegram
-   then rejects the session, run the login script again.
+1. Create a Postgres database, for example on Render or Neon, and copy its connection address.
+   Render's disks are wiped on each deploy, so SQLite would lose everyone's connection.
+2. In Render, choose **New > Blueprint** and pick this repository (`render.yaml`).
+3. Fill in the variables. `PUBLIC_URL` is your `https://….onrender.com` address, without a slash.
+4. Add `<PUBLIC_URL>/api/auth/callback` to the Google OAuth client.
+5. Save a copy of `ENCRYPTION_KEY` somewhere safe.
 
 Free Render services sleep when idle, so the first visit afterwards takes about a minute.
 
 ## Security
 
-- `TELEGRAM_SESSION` gives full access to your Telegram account. Never commit or share it.
-  To revoke it: Telegram > Settings > Devices.
-- Only the emails in `ALLOWED_EMAILS` can sign in. Removing one revokes access at once.
+- A Telegram session gives full access to that person's account. Whoever runs the server, with the
+  database and `ENCRYPTION_KEY`, could use every connected account. Protect both, and keep them
+  apart.
+- Credentials are encrypted with a key specific to each person. Two-step passwords are never stored.
+- **Disconnect Telegram** ends the session and deletes the stored details. People can also end it
+  themselves in Telegram > Settings > Devices.
+- Each person can ask for 5 login codes an hour.
 - Sessions are signed, HTTP-only cookies lasting 7 days.
 
 ## Current limits

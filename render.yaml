@@ -7,19 +7,13 @@ services:
     envVars:
       - key: SESSION_SECRET
         generateValue: true
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
       - key: PUBLIC_URL
         sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: GOOGLE_CLIENT_SECRET
-        sync: false
-      - key: ALLOWED_EMAILS
-        sync: false
-      - key: TELEGRAM_API_ID
-        sync: false
-      - key: TELEGRAM_API_HASH
-        sync: false
-      - key: TELEGRAM_SESSION
-        sync: false
-      - key: TELEGRAM_BOT_USERNAME
         sync: false
