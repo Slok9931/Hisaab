@@ -39,3 +39,11 @@ export const CopyIcon = () => (
 export const EditIcon = () => <Icon><path d="M4 20h4L19 9l-4-4L4 16v4Z" /></Icon>;
 export const TrashIcon = () => <Icon><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></Icon>;
 export const CheckIcon = () => <Icon><path d="m5 12 5 5 9-10" /></Icon>;
+/** One tick for sent, two overlapping ticks for read. */
+export const TicksIcon = ({ double }: { double: boolean }) => (
+  <svg width={double ? 17 : 12} height="11" viewBox={double ? "0 0 17 11" : "0 0 12 11"} fill="none"
+    stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="m1 6 3 3.5L10.5 1.5" />
+    {double && <path d="m8 8.5 1 1L15.5 1.5" />}
+  </svg>
+);

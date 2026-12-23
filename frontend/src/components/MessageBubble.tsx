@@ -2,7 +2,7 @@ import { useState } from "react";
 import { previewUrl } from "../api";
 import { colourEmoji, formatTime, summary } from "../format";
 import type { Message, MessageActions } from "../types";
-import { MoreIcon, ReplyIcon } from "./Icons";
+import { MoreIcon, ReplyIcon, TicksIcon } from "./Icons";
 import { MediaView } from "./MediaView";
 import { MessageMenu } from "./MessageMenu";
 import { Popover, usePopover } from "./Popover";
@@ -65,7 +65,9 @@ export function MessageBubble({ message, original, read, highlighted, reactions,
               {message.edited && "edited · "}
               {formatTime(message.sent_at)}
               {message.outgoing && (
-                <span aria-label={read ? "Read" : "Sent"}>{read ? " ✓✓" : " ✓"}</span>
+                <span className="ticks" role="img" aria-label={read ? "Read" : "Sent"}>
+                  <TicksIcon double={read} />
+                </span>
               )}
             </time>
           </div>
