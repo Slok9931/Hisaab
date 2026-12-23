@@ -20,3 +20,22 @@ export const TasksIcon = () => <Icon><path d="m4 7 2 2 3-4M4 17l2 2 3-4M13 7h7M1
 export const LogoutIcon = () => <Icon><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" /></Icon>;
 export const SendIcon = () => <Icon><path d="m4 12 16-8-6 16-3-7-7-1Z" /></Icon>;
 export const DownIcon = () => <Icon><path d="M12 5v14M6 13l6 6 6-6" /></Icon>;
+export const AttachIcon = () => <Icon><path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7" /></Icon>;
+export const SmileIcon = () => (
+  <Icon><circle cx="12" cy="12" r="9" /><path d="M8 14a5 5 0 0 0 8 0M9 9h.01M15 9h.01" /></Icon>
+);
+export const MicIcon = () => (
+  <Icon><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></Icon>
+);
+export const CloseIcon = () => <Icon><path d="M6 6l12 12M18 6 6 18" /></Icon>;
+export const ReplyIcon = () => <Icon><path d="M9 7 4 12l5 5M4 12h9a7 7 0 0 1 7 7" /></Icon>;
+export const MoreIcon = () => <Icon><path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" /></Icon>;
+export const SearchIcon = () => <Icon><circle cx="11" cy="11" r="7" /><path d="m16 16 5 5" /></Icon>;
+export const FileIcon = () => <Icon><path d="M14 3H6v18h12V7l-4-4Zm0 0v4h4" /></Icon>;
+export const DownloadIcon = () => <Icon><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></Icon>;
+export const CopyIcon = () => (
+  <Icon><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4V4h11v1" /></Icon>
+);
+export const EditIcon = () => <Icon><path d="M4 20h4L19 9l-4-4L4 16v4Z" /></Icon>;
+export const TrashIcon = () => <Icon><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></Icon>;
+export const CheckIcon = () => <Icon><path d="m5 12 5 5 9-10" /></Icon>;
