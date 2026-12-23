@@ -11,6 +11,21 @@ The bot has no API, so the server signs in as your own Telegram account and only
 writes the one chat named in `TELEGRAM_BOT_USERNAME`. Telegram stores the history, so no
 database is needed yet.
 
+The page keeps one request open (`/api/chat/updates`) that answers as soon as Telegram reports a
+change, so replies, typing, edits and reactions appear at once. Files are streamed from Telegram
+through the server and never stored on it.
+
+## Chat features
+
+- Photos, videos, GIFs, stickers, voice messages, audio and files, with a photo viewer
+- Upload by button, drag and drop or paste, with captions, progress and cancel
+- Voice recording, converted to a Telegram voice note
+- Reactions, replies, edit, delete (for both sides), copy and download
+- Text formatting, link previews, bot buttons and `/` commands
+- Search, jump to a replied message, typing status and read ticks
+
+Opening the chat marks Instinct's messages as read in Telegram.
+
 ## Setup
 
 1. **Google OAuth:** in Google Cloud Console, create an OAuth client of type *Web application*
@@ -27,7 +42,7 @@ database is needed yet.
 
 4. **Run** (two terminals):
 
-       cd backend && uvicorn app.main:create_app --factory --reload
+       cd backend && uvicorn app.main:create_app --factory --reload --timeout-graceful-shutdown 2
        cd frontend && npm install && npm run dev
 
 Open http://localhost:5173.
@@ -57,5 +72,8 @@ Free Render services sleep when idle, so the first visit afterwards takes about 
 
 ## Current limits
 
-- Text and bot buttons work. Photos, files and voice notes show as placeholders.
-- New replies are checked for every 3 seconds.
+- Uploads can be up to 50 MB each, 10 at a time. Captions can be up to 1,024 characters; longer
+  text is sent as its own message.
+- Polls, payments and web-app buttons need Telegram itself. Animated `.tgs` stickers show as a
+  still picture.
+- Reactions follow Telegram's rules, so without Premium you have one per message.
