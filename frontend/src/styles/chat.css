@@ -182,3 +182,6 @@
 .menu-items.plain-menu { margin: 0; padding: 0; border: 0; min-width: 190px; }
 .menu-items.plain-menu span { padding-bottom: 6px; font-size: 13px; color: var(--muted); }
 .menu-items.plain-menu span:hover { background: none; }
+.plain-menu small { margin-left: auto; color: var(--muted); }
+.row.follows { margin-top: -6px; }
+.jump span { position: absolute; top: -8px; min-width: 20px; padding: 1px 6px; border-radius: 99px; background: var(--marigold); color: var(--teal-deep); font-size: 12px; font-weight: 700; }

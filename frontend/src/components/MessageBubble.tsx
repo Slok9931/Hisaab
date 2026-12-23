@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { previewUrl } from "../api";
-import { colourEmoji, formatTime, summary } from "../format";
+import { colourEmoji, formatFull, formatTime, summary } from "../format";
 import { useBot } from "../hooks/useBot";
 import type { Message, MessageActions } from "../types";
 import { MoreIcon, ReplyIcon, TicksIcon } from "./Icons";
@@ -15,11 +15,13 @@ interface Props {
   original?: Message;
   read: boolean;
   highlighted: boolean;
+  /** Sent just after another by the same side, so it sits closer. */
+  follows: boolean;
   reactions: string[];
   actions: MessageActions;
 }
 
-export function MessageBubble({ message, original, read, highlighted, reactions, actions }: Props) {
+export function MessageBubble({ message, original, read, highlighted, follows, reactions, actions }: Props) {
   const bot = useBot();
   const [busy, setBusy] = useState(false);
   const menu = usePopover();
@@ -34,7 +36,7 @@ export function MessageBubble({ message, original, read, highlighted, reactions,
 
   return (
     <div
-      className={`row ${message.outgoing ? "mine" : "theirs"} ${highlighted ? "highlighted" : ""}`}
+      className={`row ${message.outgoing ? "mine" : "theirs"} ${highlighted ? "highlighted" : ""} ${follows ? "follows" : ""}`}
       data-message={message.id}
     >
       <div className="stack">
@@ -63,7 +65,7 @@ export function MessageBubble({ message, original, read, highlighted, reactions,
                 {preview.description && <span>{preview.description}</span>}
               </a>
             )}
-            <time dateTime={message.sent_at}>
+            <time dateTime={message.sent_at} title={formatFull(message.sent_at)}>
               {message.edited && "edited · "}
               {formatTime(message.sent_at)}
               {message.outgoing && (

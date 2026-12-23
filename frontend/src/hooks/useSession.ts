@@ -23,7 +23,10 @@ export function useSession() {
 
   useEffect(() => void load(), [load]);
 
-  const expire = useCallback(() => setSession({ status: "signedOut" }), []);
+  const expire = useCallback(() => {
+    sessionStorage.clear(); // unsent text
+    setSession({ status: "signedOut" });
+  }, []);
   const logout = useCallback(async () => {
     await api.logout();
     expire();

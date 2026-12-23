@@ -7,6 +7,7 @@ const RETRY_MS = 3000;
 const SETTLE_MS = 300;
 const JUST_SENT_MS = 10_000;
 const MAX_JUMP_PAGES = 30;
+const NOTICE_MS = 8000;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const isAbort = (cause: unknown) => cause instanceof DOMException && cause.name === "AbortError";
@@ -156,6 +157,13 @@ export function useChat(onAccessLost: (cause: ApiError) => void) {
     },
     [update, updateMore, reportAction],
   );
+
+  // Notices go away by themselves. Trouble with the connection stays until it is over.
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   const patchPending = useCallback(
     (key: string, patch: Partial<PendingMessage>) =>

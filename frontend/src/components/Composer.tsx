@@ -41,7 +41,9 @@ interface Props {
 export function Composer(props: Props) {
   const { files, replyTo, editing, onSend, onCancel } = props;
   const bot = useBot();
-  const [draft, setDraft] = useState("");
+  const draftKey = `draft:${bot.username}`;
+  const [draft, setDraft] = useState(() => sessionStorage.getItem(draftKey) ?? "");
+  useEffect(() => sessionStorage.setItem(draftKey, draft), [draftKey, draft]);
   /** What you have typed while editing. Kept apart, so your draft is still there afterwards. */
   const [edited, setEdited] = useState<string | null>(null);
   const [asFile, setAsFile] = useState(false);

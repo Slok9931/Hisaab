@@ -3,6 +3,9 @@ import type { Message } from "./types";
 export const formatTime = (iso: string) =>
   new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
+export const formatFull = (iso: string) =>
+  new Date(iso).toLocaleString([], { dateStyle: "full", timeStyle: "short" });
+
 export function dayLabel(iso: string) {
   const day = new Date(iso).toDateString();
   if (day === new Date().toDateString()) return "Today";

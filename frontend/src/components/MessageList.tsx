@@ -10,6 +10,12 @@ import { PendingBubble } from "./PendingBubble";
 const SUGGESTIONS = ["What's on my list today?", "Show my recent expenses", "Any job follow-ups?"];
 const REPLY_WINDOW_MS = 45_000;
 const HIGHLIGHT_MS = 2000;
+const GROUP_MS = 5 * 60_000;
+const LOAD_OLDER_PX = 300;
+
+const isFollowUp = (message: Message, previous?: Message) =>
+  !!previous && previous.outgoing === message.outgoing &&
+  Date.parse(message.sent_at) - Date.parse(previous.sent_at) < GROUP_MS;
 
 interface Props {
   messages: Message[];
@@ -33,8 +39,12 @@ export function MessageList(props: Props) {
   const bot = useBot();
   const box = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
-  const keepFromBottom = useRef<number | null>(null);
+  /** Where you are, measured from the end, so adding older messages above doesn't move you. */
+  const fromBottom = useRef(0);
+  const firstId = useRef(0);
+  const busy = useRef(false);
   const pendingCount = useRef(0);
+  const [seenId, setSeenId] = useState(0);
   const [showJump, setShowJump] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [highlighted, setHighlighted] = useState<number | null>(null);
@@ -47,12 +57,15 @@ export function MessageList(props: Props) {
     if (!el) return;
     if (pending.length > pendingCount.current) atBottom.current = true; // You just sent something.
     pendingCount.current = pending.length;
-    if (keepFromBottom.current !== null) {
-      el.scrollTop = el.scrollHeight - keepFromBottom.current;
-      keepFromBottom.current = null;
-    } else if (atBottom.current) {
+    const first = messages[0]?.id ?? 0;
+    if (atBottom.current) {
       scrollToBottom();
+      setSeenId(messages.at(-1)?.id ?? 0);
+    } else if (first < firstId.current) {
+      el.scrollTop = el.scrollHeight - fromBottom.current;
     }
+    firstId.current = first;
+    fromBottom.current = el.scrollHeight - el.scrollTop;
   }, [messages, pending, typing, draft]);
 
   useEffect(() => {
@@ -67,16 +80,22 @@ export function MessageList(props: Props) {
   const onScroll = () => {
     const el = box.current!;
     atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    fromBottom.current = el.scrollHeight - el.scrollTop;
     setShowJump(!atBottom.current);
+    if (atBottom.current) setSeenId(messages.at(-1)?.id ?? 0);
+    else if (el.scrollTop < LOAD_OLDER_PX && hasMore) void loadOlder();
   };
 
   const loadOlder = async () => {
+    if (busy.current) return;
+    busy.current = true;
     setLoadingOlder(true);
-    keepFromBottom.current = box.current!.scrollHeight - box.current!.scrollTop;
     await props.onLoadOlder();
     setLoadingOlder(false);
+    busy.current = false;
   };
 
+  const unseen = showJump ? messages.filter((m) => !m.outgoing && m.id > seenId).length : 0;
   const last = messages.at(-1);
   const awaitingReply =
     !pending.length && !!last?.outgoing && !last.reactions.length &&
@@ -110,15 +129,17 @@ export function MessageList(props: Props) {
           )}
           {messages.map((message, i) => {
             const day = dayLabel(message.sent_at);
+            const newDay = i === 0 || day !== dayLabel(messages[i - 1].sent_at);
             return (
               <Fragment key={message.id}>
-                {(i === 0 || day !== dayLabel(messages[i - 1].sent_at)) && (
+                {newDay && (
                   <div className="day"><span>{day}</span></div>
                 )}
                 <MessageBubble
                   message={message}
                   original={message.reply_to ? byId.get(message.reply_to) : undefined}
                   read={message.id <= props.readUpTo}
+                  follows={!newDay && isFollowUp(message, messages[i - 1])}
                   highlighted={message.id === highlighted}
                   reactions={props.reactions}
                   actions={props.actions}
@@ -145,7 +166,8 @@ export function MessageList(props: Props) {
         </div>
       </div>
       {showJump && (
-        <button className="jump" onClick={scrollToBottom} aria-label="Jump to latest message">
+        <button className="jump" onClick={scrollToBottom} aria-label={unseen ? `Jump to ${unseen} new messages` : "Jump to latest message"}>
+          {unseen > 0 && <span>{unseen}</span>}
           <DownIcon />
         </button>
       )}
