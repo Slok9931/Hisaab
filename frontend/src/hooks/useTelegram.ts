@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
-import { api, errorMessage, isAccessLost } from "../api";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api, errorMessage, isAccessLost, type ApiError } from "../api";
 import type { TelegramStatus } from "../types";
 
 /** Whether this person has connected Telegram, and the step they are on if not. */
 export function useTelegram(onSignedOut: () => void) {
   const [status, setStatus] = useState<TelegramStatus | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const leaving = useRef(false);
 
   /** Shows the first step again, for example when Telegram has ended the session. */
   const reconnect = useCallback((reason: string | null) => {
@@ -13,9 +14,19 @@ export function useTelegram(onSignedOut: () => void) {
     setStatus({ step: "credentials", code_in_app: false, bot_username: null, bot_name: null });
   }, []);
 
+  /** The open chat found that it can't continue. Expected while disconnecting on purpose. */
+  const accessLost = useCallback(
+    (cause: ApiError) => {
+      if (cause.status === 401) onSignedOut();
+      else if (!leaving.current) reconnect(cause.message);
+    },
+    [onSignedOut, reconnect],
+  );
+
   /** Runs a step. Shows what went wrong, and where that leaves you, if it fails. */
   const run = useCallback(
     async (step: () => Promise<TelegramStatus>) => {
+      leaving.current = false;
       setMessage(null);
       try {
         setStatus(await step());
@@ -41,6 +52,7 @@ export function useTelegram(onSignedOut: () => void) {
   );
 
   const disconnect = useCallback(async () => {
+    leaving.current = true;
     try {
       const { session_ended } = await api.telegram.disconnect();
       reconnect(
@@ -50,9 +62,10 @@ export function useTelegram(onSignedOut: () => void) {
       );
     } catch (cause) {
       if (isAccessLost(cause) && cause.status === 401) return onSignedOut();
+      await load(); // It may have got as far as deleting the details.
       setMessage(errorMessage(cause));
     }
-  }, [reconnect, onSignedOut]);
+  }, [reconnect, onSignedOut, load]);
 
-  return { status, message, run, load, reconnect, changeBot, disconnect };
+  return { status, message, run, load, accessLost, changeBot, disconnect };
 }

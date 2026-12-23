@@ -1,5 +1,4 @@
-import { useCallback, useMemo } from "react";
-import type { ApiError } from "./api";
+import { useMemo } from "react";
 import { Logo } from "./components/Logo";
 import { Sidebar } from "./components/Sidebar";
 import { BotContext } from "./hooks/useBot";
@@ -26,11 +25,7 @@ function Home({ user, onSignedOut, onLogout }: {
   onLogout: () => void;
 }) {
   const telegram = useTelegram(onSignedOut);
-  const { status, message, reconnect } = telegram;
-  const accessLost = useCallback(
-    (cause: ApiError) => (cause.status === 401 ? onSignedOut() : reconnect(cause.message)),
-    [onSignedOut, reconnect],
-  );
+  const { status, message } = telegram;
 
   const username = status?.bot_username ?? "";
   const name = status?.bot_name ?? username;
@@ -56,7 +51,7 @@ function Home({ user, onSignedOut, onLogout }: {
         <Sidebar user={user} onLogout={onLogout} />
         <ChatPage
           key={bot.username}
-          onAccessLost={accessLost}
+          onAccessLost={telegram.accessLost}
           onChangeBot={telegram.changeBot}
           onDisconnect={telegram.disconnect}
           onLogout={onLogout}
