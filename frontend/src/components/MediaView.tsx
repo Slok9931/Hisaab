@@ -1,6 +1,7 @@
 import { downloadUrl, mediaUrl, thumbUrl } from "../api";
-import { formatDuration, formatSize } from "../format";
+import { formatSize } from "../format";
 import type { Message } from "../types";
+import { AudioPlayer } from "./AudioPlayer";
 import { DownloadIcon, FileIcon } from "./Icons";
 
 const MAX_WIDTH = 360;
@@ -53,13 +54,11 @@ export function MediaView({ message, onOpenPhoto }: {
     case "voice":
     case "audio":
       return (
-        <div className="audio">
-          <span>
-            {media.kind === "voice" ? "Voice message" : (media.name ?? "Audio")}
-            {media.duration ? ` · ${formatDuration(media.duration)}` : ""}
-          </span>
-          <audio src={src} controls preload="none" />
-        </div>
+        <AudioPlayer
+          src={src}
+          title={media.kind === "voice" ? "Voice message" : (media.name ?? "Audio")}
+          seconds={media.duration}
+        />
       );
     default:
       return (

@@ -3,6 +3,8 @@ import { api } from "../api";
 import { Logo } from "../components/Logo";
 import type { TelegramStatus, User } from "../types";
 
+const STEPS = ["Your details", "Login code", "Your bot"];
+
 interface Props {
   user: User;
   status: TelegramStatus;
@@ -16,6 +18,7 @@ interface Props {
 export function ConnectPage({ user, status, message, run, onDisconnect, onLogout }: Props) {
   const [busy, setBusy] = useState(false);
   const { step } = status;
+  const current = step === "credentials" ? 0 : step === "bot" || step === "ready" ? 2 : 1;
 
   const during = async (work: () => Promise<unknown>) => {
     setBusy(true);
@@ -44,9 +47,13 @@ export function ConnectPage({ user, status, message, run, onDisconnect, onLogout
           <span>{user.email}</span>
           <button className="text-button" onClick={onLogout}>Sign out</button>
         </header>
-        <p className="step-count">
-          Step {step === "credentials" ? 1 : step === "bot" || step === "ready" ? 3 : 2} of 3
-        </p>
+        <ol className="steps" aria-label="Progress">
+          {STEPS.map((name, i) => (
+            <li key={name} className={i <= current ? "done" : ""} aria-current={i === current ? "step" : undefined}>
+              {name}
+            </li>
+          ))}
+        </ol>
         {message && <p className="connect-message" role="alert">{message}</p>}
 
         {step === "credentials" && (
@@ -56,7 +63,7 @@ export function ConnectPage({ user, status, message, run, onDisconnect, onLogout
             phone: text(form, "phone"),
           }))}>
             <h1>Connect your Telegram</h1>
-            <ol>
+            <ol className="how-to">
               <li>Open <a href="https://my.telegram.org" target="_blank" rel="noreferrer noopener">my.telegram.org</a> and sign in.</li>
               <li>Choose <strong>API development tools</strong> and create an app. Any name works.</li>
               <li>Copy the API ID and hash here.</li>

@@ -2,9 +2,8 @@ import { useCallback, useMemo, useState, type DragEvent } from "react";
 import { MAX_FILE_MB, type ApiError } from "../api";
 import { BotAvatar } from "../components/BotAvatar";
 import { Composer } from "../components/Composer";
-import { LogoutIcon, MoreIcon, SearchIcon } from "../components/Icons";
+import { MoreIcon, SearchIcon } from "../components/Icons";
 import { Lightbox } from "../components/Lightbox";
-import { Logo } from "../components/Logo";
 import { MessageList } from "../components/MessageList";
 import { Popover, usePopover } from "../components/Popover";
 import { SearchPanel } from "../components/SearchPanel";
@@ -113,10 +112,6 @@ export function ChatPage({ onAccessLost, onChangeBot, onDisconnect, onLogout }: 
           <button className="icon-button" {...settings.trigger} aria-label="Telegram settings" title="Telegram settings">
             <MoreIcon />
           </button>
-          <div className="mobile-only">
-            <Logo size={28} />
-            <button className="icon-button" onClick={onLogout} aria-label="Sign out"><LogoutIcon /></button>
-          </div>
         </div>
       </header>
       {searching && (
@@ -167,6 +162,7 @@ export function ChatPage({ onAccessLost, onChangeBot, onDisconnect, onLogout }: 
               </button>
             )}
             <button onClick={onChangeBot}>Change bot</button>
+            <button className="mobile-only" onClick={onLogout}>Sign out</button>
             <button className="danger" onClick={disconnect}>Disconnect Telegram</button>
           </div>
         </Popover>

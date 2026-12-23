@@ -25,10 +25,12 @@ interface Props {
   text: string;
   entities: Entity[];
   onCommand: (command: string) => void;
+  /** Keeps room on the last line for the time, which sits on top of it. */
+  reserve?: ReactNode;
 }
 
 /** Renders Telegram formatting as React nodes, never as HTML. */
-export function RichText({ text, entities, onCommand }: Props) {
+export function RichText({ text, entities, onCommand, reserve }: Props) {
   const wrap = (entity: Entity, raw: string, children: ReactNode) => {
     switch (entity.type) {
       case "bold": return <strong>{children}</strong>;
@@ -70,5 +72,5 @@ export function RichText({ text, entities, onCommand }: Props) {
   };
 
   const ordered = [...entities].sort((a, b) => a.offset - b.offset || b.length - a.length);
-  return <div className="text">{render(0, text.length, ordered, false)}</div>;
+  return <div className="text">{render(0, text.length, ordered, false)}{reserve}</div>;
 }

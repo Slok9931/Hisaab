@@ -17,16 +17,23 @@ interface Props {
   highlighted: boolean;
   /** Sent just after another by the same side, so it sits closer. */
   follows: boolean;
+  /** Another from the same side comes right after. */
+  followed: boolean;
   reactions: string[];
   actions: MessageActions;
 }
 
-export function MessageBubble({ message, original, read, highlighted, follows, reactions, actions }: Props) {
+export function MessageBubble({ message, original, read, highlighted, follows, followed, reactions, actions }: Props) {
   const bot = useBot();
   const [busy, setBusy] = useState(false);
   const menu = usePopover();
   const { media, preview, extra } = message;
   const bare = media?.kind === "sticker" || media?.kind === "round";
+  const visual = media?.kind === "photo" || media?.kind === "video" || media?.kind === "gif";
+  const time = `${message.edited ? "edited · " : ""}${formatTime(message.sent_at)}`;
+  const sound = media?.kind === "voice" || media?.kind === "audio";
+  const inline = !preview && (!!message.text || sound);
+  const overlay = visual && !message.text && !preview;
 
   const press = async (row: number, column: number) => {
     setBusy(true);
@@ -36,12 +43,12 @@ export function MessageBubble({ message, original, read, highlighted, follows, r
 
   return (
     <div
-      className={`row ${message.outgoing ? "mine" : "theirs"} ${highlighted ? "highlighted" : ""} ${follows ? "follows" : ""}`}
+      className={`row ${message.outgoing ? "mine" : "theirs"} ${highlighted ? "highlighted" : ""} ${follows ? "follows" : ""} ${followed ? "followed" : ""}`}
       data-message={message.id}
     >
       <div className="stack">
         <div className="bubble-line">
-          <div className={bare ? "bubble bare" : "bubble"}>
+          <div className={`bubble ${bare ? "bare" : ""} ${visual ? "has-visual" : ""}`}>
             <span className="sr-only">{message.outgoing ? "You said: " : `${bot.name} said: `}</span>
             {message.forwarded && <span className="forwarded">Forwarded</span>}
             {message.reply_to && (
@@ -55,7 +62,12 @@ export function MessageBubble({ message, original, read, highlighted, follows, r
               ? <a href={extra.url} target="_blank" rel="noreferrer noopener">{extra.label} ↗</a>
               : <span className="extra">{extra.label}</span>)}
             {message.text && (
-              <RichText text={message.text} entities={message.entities} onCommand={actions.send} />
+              <RichText
+                text={message.text}
+                entities={message.entities}
+                onCommand={actions.send}
+                reserve={inline && <span className={message.outgoing ? "reserve ticked" : "reserve"} data-time={time} />}
+              />
             )}
             {preview && (
               <a className="link-preview" href={preview.url} target="_blank" rel="noreferrer noopener">
@@ -65,9 +77,8 @@ export function MessageBubble({ message, original, read, highlighted, follows, r
                 {preview.description && <span>{preview.description}</span>}
               </a>
             )}
-            <time dateTime={message.sent_at} title={formatFull(message.sent_at)}>
-              {message.edited && "edited · "}
-              {formatTime(message.sent_at)}
+            <time className={inline ? "inline" : overlay ? "overlay" : ""} dateTime={message.sent_at} title={formatFull(message.sent_at)}>
+              {time}
               {message.outgoing && (
                 <span className="ticks" role="img" aria-label={read ? "Read" : "Sent"}>
                   <TicksIcon double={read} />

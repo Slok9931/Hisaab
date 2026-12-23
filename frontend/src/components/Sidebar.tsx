@@ -3,8 +3,8 @@ import { BriefcaseIcon, ChatIcon, LogoutIcon, TasksIcon, WalletIcon } from "./Ic
 import { Logo } from "./Logo";
 
 const UPCOMING = [
-  { label: "Jobs", icon: <BriefcaseIcon /> },
   { label: "Expenses", icon: <WalletIcon /> },
+  { label: "Jobs", icon: <BriefcaseIcon /> },
   { label: "Tasks", icon: <TasksIcon /> },
 ];
 
@@ -12,17 +12,14 @@ export function Sidebar({ user, onLogout }: { user: User; onLogout: () => void }
   return (
     <aside className="sidebar">
       <div className="brand">
-        <Logo size={36} />
+        <Logo size={34} />
         <span>Hisaab</span>
       </div>
       <nav aria-label="Main">
-        <a className="nav-item active" href="/" aria-current="page">
-          <ChatIcon /> Chat
-        </a>
+        <span className="nav-item active" aria-current="page"><ChatIcon /> Chat</span>
+        <h2>Coming soon</h2>
         {UPCOMING.map((item) => (
-          <span key={item.label} className="nav-item disabled">
-            {item.icon} {item.label} <small>Soon</small>
-          </span>
+          <span key={item.label} className="nav-item upcoming">{item.icon} {item.label}</span>
         ))}
       </nav>
       <div className="account">

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { dayLabel } from "../format";
 import { useBot } from "../hooks/useBot";
 import type { Message, MessageActions, PendingMessage } from "../types";
@@ -13,9 +13,20 @@ const HIGHLIGHT_MS = 2000;
 const GROUP_MS = 5 * 60_000;
 const LOAD_OLDER_PX = 300;
 
-const isFollowUp = (message: Message, previous?: Message) =>
-  !!previous && previous.outgoing === message.outgoing &&
+const isFollowUp = (message?: Message, previous?: Message) =>
+  !!message && !!previous && previous.outgoing === message.outgoing &&
   Date.parse(message.sent_at) - Date.parse(previous.sent_at) < GROUP_MS;
+
+/** Each day is its own section, so its label stays in view only while that day does. */
+function byDay(messages: Message[]) {
+  const days: { label: string; items: Message[] }[] = [];
+  for (const message of messages) {
+    const label = dayLabel(message.sent_at);
+    if (days.at(-1)?.label !== label) days.push({ label, items: [] });
+    days.at(-1)!.items.push(message);
+  }
+  return days;
+}
 
 interface Props {
   messages: Message[];
@@ -49,6 +60,8 @@ export function MessageList(props: Props) {
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [highlighted, setHighlighted] = useState<number | null>(null);
   const byId = useMemo(() => new Map(messages.map((m) => [m.id, m])), [messages]);
+
+  const days = useMemo(() => byDay(messages), [messages]);
 
   const scrollToBottom = () => box.current?.scrollTo({ top: box.current.scrollHeight });
 
@@ -127,26 +140,24 @@ export function MessageList(props: Props) {
               {loadingOlder ? "Loading…" : "Load earlier messages"}
             </button>
           )}
-          {messages.map((message, i) => {
-            const day = dayLabel(message.sent_at);
-            const newDay = i === 0 || day !== dayLabel(messages[i - 1].sent_at);
-            return (
-              <Fragment key={message.id}>
-                {newDay && (
-                  <div className="day"><span>{day}</span></div>
-                )}
+          {days.map(({ label, items }) => (
+            <section key={label} aria-label={label}>
+              <div className="day"><span>{label}</span></div>
+              {items.map((message, i) => (
                 <MessageBubble
+                  key={message.id}
                   message={message}
                   original={message.reply_to ? byId.get(message.reply_to) : undefined}
                   read={message.id <= props.readUpTo}
-                  follows={!newDay && isFollowUp(message, messages[i - 1])}
+                  follows={isFollowUp(message, items[i - 1])}
+                  followed={isFollowUp(items[i + 1], message)}
                   highlighted={message.id === highlighted}
                   reactions={props.reactions}
                   actions={props.actions}
                 />
-              </Fragment>
-            );
-          })}
+              ))}
+            </section>
+          ))}
           {pending.map((item) => (
             <PendingBubble key={item.key} item={item} onRetry={props.onRetry} onDiscard={props.onDiscard} />
           ))}

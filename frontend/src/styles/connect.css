@@ -1,18 +1,25 @@
-.connect { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
-.connect-card { width: min(460px, 100%); padding: 28px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
-.connect-card header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; font-size: 13px; color: var(--muted); }
-.connect-card header img { border-radius: 10px; }
+.connect { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; background: radial-gradient(var(--dots) 1px, transparent 1px) 0 0 / 22px 22px, var(--canvas); }
+.connect-card { width: min(480px, 100%); padding: 28px 32px 32px; border-radius: 24px; background: var(--surface); box-shadow: var(--shadow-float); }
+.connect-card header { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; font-size: 13.5px; color: var(--muted); }
 .connect-card header span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.connect-card h1 { font-size: 24px; }
-.connect-card form { display: flex; flex-direction: column; gap: 16px; line-height: 1.55; }
-.connect-card ol { margin: 0; padding-left: 20px; color: var(--muted); }
-.connect-card form > p { color: var(--muted); }
-.connect-card label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
-.connect-card input { width: 100%; padding: 12px 14px; font: inherit; font-size: 16px; font-weight: 400; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; }
-.connect-card .fine-print { font-size: 13px; }
-.step-count { margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--accent-text); }
-.connect-message { margin: 8px 0 16px; padding: 10px 14px; border-left: 3px solid var(--marigold); border-radius: 6px; background: var(--bg); font-size: 14px; }
-.primary-button { padding: 13px; border-radius: 12px; background: var(--marigold); color: var(--teal-deep); font-weight: 700; }
-.text-button { padding: 6px 0; font-size: 14px; color: var(--accent-text); text-decoration: underline; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 26px; padding: 0; list-style: none; font-size: 12.5px; color: var(--muted); }
+.steps li { padding-top: 8px; border-top: 3px solid var(--line); }
+.steps .done { border-color: var(--accent); }
+.steps [aria-current] { color: var(--text); font-weight: 600; }
+.connect-card h1 { font-size: 25px; }
+.connect-card form { display: flex; flex-direction: column; gap: 18px; }
+.connect-card form > p, .how-to { color: var(--muted); }
+.how-to { margin: 0; padding-left: 20px; }
+.how-to a, .how-to strong { color: var(--text); font-weight: 550; }
+.connect-card label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 550; }
+.connect-card input { width: 100%; padding: 12px 14px; font-size: 16px; font-weight: 400; background: var(--sunken); border: 1px solid transparent; border-radius: 12px; }
+.connect-card input:focus { outline: 0; border-color: var(--accent); background: var(--surface); }
+.connect-card .fine-print { font-size: 13px; line-height: 1.55; }
+.connect-message { margin-bottom: 20px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--marigold) 18%, transparent); font-size: 14.5px; }
+.primary-button { padding: 13px; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-size: 16px; font-weight: 600; }
+.primary-button:hover:not(:disabled) { filter: brightness(1.1); }
+.text-button { padding: 6px 0; font-size: 14px; color: var(--accent); font-weight: 550; }
+.text-button:hover { text-decoration: underline; }
 .connect-card > .text-button, .connect-links { margin-top: 14px; }
 .connect-links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+@media (max-width: 480px) { .connect-card { padding: 22px 20px 24px; } }
