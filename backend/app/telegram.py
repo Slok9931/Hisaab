@@ -88,13 +88,7 @@ class TelegramGateway:
             if not await self._client.is_user_authorized():
                 raise TelegramDisconnected
             if self._peer is None:
-                peer = await self._client.get_input_entity(self._bot)
-                dialogs = await self._client(
-                    functions.messages.GetPeerDialogsRequest([types.InputDialogPeer(peer)])
-                )
-                if dialogs.dialogs:
-                    self._read_up_to = dialogs.dialogs[0].read_outbox_max_id
-                self._peer = peer
+                self._peer = await self._client.get_input_entity(self._bot)
             return self._client
 
     # Live changes
@@ -192,7 +186,26 @@ class TelegramGateway:
         client = await self._connected()
         raw = await client.get_messages(self._peer, limit=limit, offset_id=before or 0)
         messages = [to_message(m) for m in reversed(raw) if not isinstance(m, types.MessageService)]
+        if before is None:
+            await self._check_read(messages)
         return messages, len(raw) >= limit
+
+    async def _check_read(self, messages: list[Message]) -> None:
+        """Updates the read ticks. Telegram doesn't reliably announce when a bot reads."""
+        mine = [m.id for m in messages if m.outgoing]
+        if not mine or mine[-1] <= self._read_up_to:
+            return
+        # A bot that has written since has seen what came before.
+        answered = max((m.id for m in messages if not m.outgoing), default=0)
+        read = max(self._read_up_to, answered)
+        if mine[-1] > read:
+            result = await self._client(
+                functions.messages.GetPeerDialogsRequest([types.InputDialogPeer(self._peer)])
+            )
+            read = max([read, *(d.read_outbox_max_id for d in result.dialogs)])
+        if read > self._read_up_to:
+            self._read_up_to = read
+            self._notify(messages=False)
 
     async def search(self, query: str) -> list[Message]:
         """Newest first."""

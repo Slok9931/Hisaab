@@ -123,3 +123,41 @@ def test_stream_returns_exactly_the_requested_bytes(gateway):
 
     for start, length in [(0, len(data)), (10, 5), (CHUNK - 3, 10), (CHUNK * 2 + 50, 50)]:
         assert asyncio.run(read(start, length)) == data[start : start + length]
+
+
+def test_read_ticks_appear_without_an_announcement(gateway):
+    class Client:
+        messages, read = [], 0
+
+        async def get_messages(self, peer, limit, offset_id):
+            return self.messages
+
+        async def __call__(self, request):
+            return SimpleNamespace(dialogs=[SimpleNamespace(read_outbox_max_id=self.read)])
+
+    def message(id, out):
+        raw = raw_message(out=out)
+        raw.id = id
+        return raw
+
+    async def run():
+        client = gateway._client = Client()
+        client.messages = [message(5, True)]
+        await gateway.history(50)
+        before = await gateway.updates(None, 1)
+        assert before.read_up_to == 0
+
+        # Read, with no reply yet. An open page is told without reloading messages.
+        client.read = 5
+        waiting = asyncio.create_task(gateway.updates(before.cursor, 5))
+        await asyncio.sleep(0.01)
+        await gateway.history(50)
+        after = await asyncio.wait_for(waiting, 1)
+        assert after.read_up_to == 5 and after.version == before.version
+
+        # A reply means everything before it was read, whatever Telegram reports.
+        client.messages = [message(8, False), message(7, True)]
+        await gateway.history(50)
+        assert (await gateway.updates(None, 1)).read_up_to >= 7
+
+    asyncio.run(run())
