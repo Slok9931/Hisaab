@@ -1,3 +1,5 @@
+import asyncio
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -5,26 +7,36 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import auth, chat
+from app import auth, chat, connect
+from app.accounts import AccountStore
 from app.config import Settings, get_settings
-from app.telegram import TelegramGateway
+from app.connections import Connections
+
+logger = logging.getLogger(__name__)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
-    gateway = TelegramGateway(settings)
+    store = AccountStore(settings)
+    connections = Connections(store)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
+        if settings.secure_cookies and settings.database.startswith("sqlite"):
+            logger.warning("Using SQLite. Connections are lost on redeploy without a disk.")
+        await store.open()
+        tidying = asyncio.create_task(connections.tidy_forever())
         yield
-        await gateway.close()
+        tidying.cancel()
+        await connections.close()
+        await store.close()
 
     app = FastAPI(
         title="Hisaab", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan
     )
     app.state.settings = settings
     app.state.oauth = auth.build_oauth(settings)
-    app.state.telegram = gateway
+    app.state.connections = connections
     app.add_middleware(
         SessionMiddleware,
         secret_key=settings.session_secret.get_secret_value(),
@@ -34,6 +46,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         https_only=settings.secure_cookies,
     )
     app.include_router(auth.router)
+    app.include_router(connect.router)
     app.include_router(chat.router)
 
     @app.get("/api/health")

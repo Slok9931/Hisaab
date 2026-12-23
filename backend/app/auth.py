@@ -1,9 +1,9 @@
-"""Google sign-in, limited to an allow list, with a signed session cookie."""
+"""Google sign-in for anyone, with a signed session cookie."""
 
 import logging
 
 from authlib.integrations.starlette_client import OAuth, OAuthError
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 
@@ -15,6 +15,7 @@ GOOGLE_METADATA_URL = "https://accounts.google.com/.well-known/openid-configurat
 
 
 class User(BaseModel):
+    id: str  # Google's permanent account number; an email address can change hands
     email: str
     name: str
     picture: str | None = None
@@ -34,8 +35,7 @@ def build_oauth(settings: Settings) -> OAuth:
 
 def current_user(request: Request) -> User:
     data = request.session.get("user")
-    # Checked on every request, so removing an email revokes access at once.
-    if not data or data["email"] not in request.app.state.settings.allowed_email_set:
+    if not data or not data.get("id"):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Please sign in")
     return User(**data)
 
@@ -67,11 +67,14 @@ async def callback(request: Request):
     info = token.get("userinfo") or {}
     email = str(info.get("email", "")).lower()
     request.session.clear()
-    if not info.get("email_verified") or email not in settings.allowed_email_set:
-        return RedirectResponse(f"{settings.public_url}/?error=not_allowed")
+    if not info.get("sub") or not info.get("email_verified"):
+        return RedirectResponse(f"{settings.public_url}/?error=not_verified")
 
     request.session["user"] = User(
-        email=email, name=info.get("name") or email, picture=info.get("picture")
+        id=str(info["sub"]),
+        email=email,
+        name=info.get("name") or email,
+        picture=info.get("picture"),
     ).model_dump()
     return RedirectResponse(f"{settings.public_url}/")
 
@@ -82,5 +85,7 @@ async def me(user: User = Depends(current_user)) -> User:
 
 
 @router.post("/logout", status_code=204, dependencies=[Depends(require_app_request)])
-async def logout(request: Request) -> None:
+async def logout(request: Request, response: Response) -> None:
     request.session.clear()
+    # Photos and files are cached privately; don't leave them for the next person here.
+    response.headers["Clear-Site-Data"] = '"cache"'

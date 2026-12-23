@@ -1,88 +1,7 @@
-from datetime import UTC, datetime
-
 import pytest
-from fastapi.responses import RedirectResponse
-from fastapi.testclient import TestClient
 
-from app.chat import get_gateway
-from app.config import Settings
-from app.main import create_app
-from app.messages import Media, Message
-
-HEADERS = {"X-Requested-With": "hisaab"}
-
-
-class FakeGateway:
-    def __init__(self):
-        self.sent = []
-        self.photo = b""
-        self.file = Media(key="1", kind="video", name="a.mp4", mime="video/mp4", size=10)
-
-    async def history(self, limit, before=None):
-        return [], False
-
-    async def send(self, text, reply_to=None):
-        self.sent.append(text)
-        return Message(id=1, outgoing=True, text=text, sent_at=datetime.now(UTC), reply_to=reply_to)
-
-    async def send_file(self, file, size, name, mode, caption, reply_to):
-        self.sent.append((file.read(), size, name, mode, caption, reply_to))
-        return Message(id=2, outgoing=True, text=caption, sent_at=datetime.now(UTC))
-
-    async def avatar(self):
-        if not self.photo:
-            raise LookupError("The bot has no profile photo")
-        return self.photo
-
-    async def media(self, message_id):
-        return self.file, None
-
-    async def stream(self, raw, start, length):
-        yield b"0123456789"[start : start + length]
-
-    async def press(self, message_id, row, column):
-        raise LookupError("That button is no longer available")
-
-
-class FakeGoogle:
-    email = "me@example.com"
-
-    async def authorize_redirect(self, request, redirect_uri):
-        return RedirectResponse(redirect_uri)
-
-    async def authorize_access_token(self, request):
-        return {"userinfo": {"email": self.email, "email_verified": True, "name": "Me"}}
-
-
-@pytest.fixture
-def app():
-    settings = Settings(
-        _env_file=None,
-        public_url="http://testserver",
-        session_secret="x" * 40,
-        google_client_id="id",
-        google_client_secret="secret",
-        allowed_emails="me@example.com",
-        telegram_api_id=1,
-        telegram_api_hash="hash",
-        telegram_session="",
-        telegram_bot_username="instinct_test_bot",
-    )
-    app = create_app(settings)
-    app.state.oauth.google = FakeGoogle()
-    gateway = FakeGateway()
-    app.dependency_overrides[get_gateway] = lambda: gateway
-    app.state.fake = gateway
-    return app
-
-
-@pytest.fixture
-def client(app):
-    return TestClient(app)
-
-
-def sign_in(client):
-    client.get("/api/auth/callback", follow_redirects=False)
+from app.messages import Media
+from tests.conftest import HEADERS, sign_in
 
 
 def test_chat_requires_sign_in(client):
@@ -101,10 +20,16 @@ def test_allowed_user_can_chat(client, app):
     assert client.get("/api/chat/messages").json() == {"messages": [], "has_more": False}
 
 
-def test_other_google_accounts_are_rejected(client, app):
+def test_any_verified_google_account_can_sign_in(client, app):
     app.state.oauth.google.email = "stranger@example.com"
+    sign_in(client)
+    assert client.get("/api/auth/me").json()["id"] == "id-stranger@example.com"
+
+
+def test_unverified_google_accounts_are_rejected(client, app):
+    app.state.oauth.google.verified = False
     response = client.get("/api/auth/callback", follow_redirects=False)
-    assert response.headers["location"].endswith("?error=not_allowed")
+    assert response.headers["location"].endswith("?error=not_verified")
     assert client.get("/api/auth/me").status_code == 401
 
 

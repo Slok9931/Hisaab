@@ -12,12 +12,10 @@ class Settings(BaseSettings):
 
     google_client_id: str = Field(min_length=1)
     google_client_secret: SecretStr
-    allowed_emails: str = Field(min_length=3)
 
-    telegram_api_id: int
-    telegram_api_hash: SecretStr
-    telegram_session: SecretStr
-    telegram_bot_username: str = Field(min_length=3)
+    # Protects everyone's stored Telegram credentials. Losing it means reconnecting them all.
+    encryption_key: SecretStr = Field(min_length=32)
+    database_url: SecretStr = SecretStr("sqlite+aiosqlite:///./hisaab.db")
 
     @field_validator("public_url")
     @classmethod
@@ -25,8 +23,13 @@ class Settings(BaseSettings):
         return value.rstrip("/")
 
     @property
-    def allowed_email_set(self) -> frozenset[str]:
-        return frozenset(e.strip().lower() for e in self.allowed_emails.split(",") if e.strip())
+    def database(self) -> str:
+        """Hosts hand out postgres:// addresses. SQLAlchemy also needs the driver's name."""
+        url = self.database_url.get_secret_value()
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url.removeprefix(prefix)
+        return url
 
     @property
     def secure_cookies(self) -> bool:

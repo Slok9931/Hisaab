@@ -1,4 +1,4 @@
-"""Talks to the bot through the owner's own Telegram account (MTProto)."""
+"""Talks to one person's bot through their own Telegram account (MTProto)."""
 
 import asyncio
 import mimetypes
@@ -11,8 +11,9 @@ from telethon import TelegramClient, events, functions, types
 from telethon.errors import MessageNotModifiedError
 from telethon.sessions import StringSession
 
-from app.config import Settings
+from app.accounts import Credentials
 from app.convert import to_voice_note, video_details
+from app.failures import TelegramDisconnected
 from app.messages import Media, Message, to_button, to_message
 
 CHUNK = 512 * 1024
@@ -41,8 +42,13 @@ class Updates(BaseModel):
     read_up_to: int
 
 
-class TelegramUnavailable(Exception):
-    pass
+def make_client(credentials: Credentials) -> TelegramClient:
+    return TelegramClient(
+        StringSession(credentials.session),
+        credentials.api_id,
+        credentials.api_hash,
+        device_model="Hisaab",  # the name shown in Telegram > Settings > Devices
+    )
 
 
 _MESSAGE_UPDATES = (
@@ -54,10 +60,11 @@ _MESSAGE_UPDATES = (
 
 
 class TelegramGateway:
-    def __init__(self, settings: Settings) -> None:
-        self._settings = settings
-        self._bot = settings.telegram_bot_username.lstrip("@")
+    def __init__(self, credentials: Credentials, bot: str) -> None:
+        self._credentials = credentials
+        self._bot = bot
         self._client: TelegramClient | None = None
+        self._closed = False
         self._peer: types.InputPeerUser | None = None
         self._info: BotInfo | None = None
         self._lock = asyncio.Lock()
@@ -71,18 +78,15 @@ class TelegramGateway:
 
     async def _connected(self) -> TelegramClient:
         async with self._lock:
+            if self._closed:
+                raise ConnectionError("This connection was closed")
             if self._client is None:
-                s = self._settings
-                self._client = TelegramClient(
-                    StringSession(s.telegram_session.get_secret_value()),
-                    s.telegram_api_id,
-                    s.telegram_api_hash.get_secret_value(),
-                )
+                self._client = make_client(self._credentials)
                 self._client.add_event_handler(self._on_update, events.Raw())
             if not self._client.is_connected():
                 await self._client.connect()
             if not await self._client.is_user_authorized():
-                raise TelegramUnavailable("Telegram session expired. Run the login script again.")
+                raise TelegramDisconnected
             if self._peer is None:
                 peer = await self._client.get_input_entity(self._bot)
                 dialogs = await self._client(
@@ -341,6 +345,8 @@ class TelegramGateway:
         return notice if isinstance(notice, str) else None
 
     async def close(self) -> None:
+        self._closed = True
         self._notify(messages=False)
-        if self._client is not None:
-            await self._client.disconnect()
+        async with self._lock:
+            if self._client is not None:
+                await self._client.disconnect()

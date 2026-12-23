@@ -1,6 +1,5 @@
-import logging
 import re
-from collections.abc import Awaitable
+from collections.abc import AsyncIterator
 from typing import get_args
 from urllib.parse import quote
 
@@ -9,19 +8,18 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 from starlette.datastructures import UploadFile
-from telethon import errors
 
-from app.auth import current_user, require_app_request
+from app.auth import User, current_user, require_app_request
+from app.connect import get_connections
+from app.connections import Connections
+from app.failures import RECONNECT, telegram
 from app.messages import Message
 from app.telegram import (
     BotInfo,
     SendMode,
     TelegramGateway,
-    TelegramUnavailable,
     Updates,
 )
-
-logger = logging.getLogger(__name__)
 
 MAX_FILE_BYTES = 50 * 1024 * 1024
 MAX_CAPTION = 1024
@@ -35,36 +33,20 @@ INLINE_TYPES = {
     "audio/wav", "audio/x-wav", "audio/flac",
 }  # fmt: skip
 
-REJECTED = {
-    errors.MessageEditTimeExpiredError: "Telegram no longer allows editing that message",
-    errors.ReactionInvalidError: "Telegram doesn't allow that reaction here",
-    errors.PhotoInvalidDimensionsError: "That image is an unusual shape. Send it as a file instead",
-}
-
 router = APIRouter(prefix="/api/chat", tags=["chat"], dependencies=[Depends(current_user)])
 
 
-def get_gateway(request: Request) -> TelegramGateway:
-    return request.app.state.telegram
-
-
-async def _telegram[T](call: Awaitable[T]) -> T:
-    """Turns Telegram failures into clear HTTP errors."""
+async def get_gateway(
+    user: User = Depends(current_user), connections: Connections = Depends(get_connections)
+) -> AsyncIterator[TelegramGateway]:
+    """The signed-in person's own connection. Nobody can reach anyone else's."""
+    gateway = await telegram(connections.gateway(user.id))
     try:
-        return await call
-    except LookupError as error:
-        raise HTTPException(404, str(error)) from error
-    except TelegramUnavailable as error:
-        raise HTTPException(503, str(error)) from error
-    except errors.FloodWaitError as error:
-        raise HTTPException(429, f"Telegram asks you to wait {error.seconds}s") from error
-    except errors.BadRequestError as error:
-        logger.warning("Telegram rejected a request: %s", type(error).__name__)
-        detail = REJECTED.get(type(error), "Telegram didn't accept that")
-        raise HTTPException(400, detail) from error
-    except Exception as error:
-        logger.exception("Telegram request failed")
-        raise HTTPException(502, "Could not reach Telegram") from error
+        yield gateway
+    except HTTPException as error:
+        if error.status_code == RECONNECT:
+            await connections.drop(user.id)
+        raise
 
 
 class History(BaseModel):
@@ -106,12 +88,12 @@ class PressResult(BaseModel):
 
 @router.get("/info")
 async def info(gateway: TelegramGateway = Depends(get_gateway)) -> BotInfo:
-    return await _telegram(gateway.info())
+    return await telegram(gateway.info())
 
 
 @router.get("/avatar")
 async def avatar(gateway: TelegramGateway = Depends(get_gateway)) -> Response:
-    data = await _telegram(gateway.avatar())
+    data = await telegram(gateway.avatar())
     return Response(data, media_type=_image_type(data), headers=SAFE_HEADERS)
 
 
@@ -120,7 +102,7 @@ async def updates(
     since: int | None = None, gateway: TelegramGateway = Depends(get_gateway)
 ) -> Updates:
     """Waits for the next change, so the page can react at once without constant polling."""
-    return await _telegram(gateway.updates(since, POLL_SECONDS))
+    return await telegram(gateway.updates(since, POLL_SECONDS))
 
 
 @router.get("/messages")
@@ -129,7 +111,7 @@ async def history(
     before: int | None = Query(None, ge=1),
     gateway: TelegramGateway = Depends(get_gateway),
 ) -> History:
-    messages, has_more = await _telegram(gateway.history(limit, before))
+    messages, has_more = await telegram(gateway.history(limit, before))
     return History(messages=messages, has_more=has_more)
 
 
@@ -142,12 +124,12 @@ class SearchRequest(BaseModel):
 async def search(
     body: SearchRequest, gateway: TelegramGateway = Depends(get_gateway)
 ) -> list[Message]:
-    return await _telegram(gateway.search(body.query))
+    return await telegram(gateway.search(body.query))
 
 
 @router.post("/messages", status_code=201, dependencies=[Depends(require_app_request)])
 async def send(body: SendRequest, gateway: TelegramGateway = Depends(get_gateway)) -> Message:
-    return await _telegram(gateway.send(body.text, body.reply_to))
+    return await telegram(gateway.send(body.text, body.reply_to))
 
 
 @router.post("/files", status_code=201, dependencies=[Depends(require_app_request)])
@@ -176,7 +158,7 @@ async def send_file(request: Request, gateway: TelegramGateway = Depends(get_gat
             raise HTTPException(422, f"Captions can be up to {MAX_CAPTION} characters")
         name = re.sub(r"[\x00-\x1f/\\\\]", "_", file.filename or "file")[-200:]
         try:
-            return await _telegram(
+            return await telegram(
                 gateway.send_file(
                     file.file, file.size, name, mode, caption, int(reply_to) if reply_to else None
                 )
@@ -191,26 +173,26 @@ async def send_file(request: Request, gateway: TelegramGateway = Depends(get_gat
 async def edit(
     message_id: int, body: TextRequest, gateway: TelegramGateway = Depends(get_gateway)
 ) -> Message:
-    return await _telegram(gateway.edit(message_id, body.text))
+    return await telegram(gateway.edit(message_id, body.text))
 
 
 @router.delete(
     "/messages/{message_id}", status_code=204, dependencies=[Depends(require_app_request)]
 )
 async def delete(message_id: int, gateway: TelegramGateway = Depends(get_gateway)) -> None:
-    await _telegram(gateway.delete(message_id))
+    await telegram(gateway.delete(message_id))
 
 
 @router.put("/messages/{message_id}/reaction", dependencies=[Depends(require_app_request)])
 async def react(
     message_id: int, body: ReactRequest, gateway: TelegramGateway = Depends(get_gateway)
 ) -> Message:
-    return await _telegram(gateway.react(message_id, body.emoji))
+    return await telegram(gateway.react(message_id, body.emoji))
 
 
 @router.post("/read", status_code=204, dependencies=[Depends(require_app_request)])
 async def mark_read(body: ReadRequest, gateway: TelegramGateway = Depends(get_gateway)) -> None:
-    await _telegram(gateway.mark_read(body.up_to))
+    await telegram(gateway.mark_read(body.up_to))
 
 
 def _byte_range(header: str | None, size: int) -> tuple[int, int] | None:
@@ -244,7 +226,7 @@ async def media(
     download: bool = False,
     gateway: TelegramGateway = Depends(get_gateway),
 ) -> Response:
-    details, raw = await _telegram(gateway.media(message_id))
+    details, raw = await telegram(gateway.media(message_id))
     inline = details.mime in INLINE_TYPES and not download
     headers = SAFE_HEADERS | {
         "Content-Disposition": f"{'inline' if inline else 'attachment'}; "
@@ -252,7 +234,7 @@ async def media(
     }
     mime = details.mime if inline else "application/octet-stream"
     if details.kind == "photo":
-        data = await _telegram(gateway.picture(raw, thumb=False))
+        data = await telegram(gateway.picture(raw, thumb=False))
         return Response(data, media_type=mime, headers=headers)
 
     size = details.size or 0
@@ -271,14 +253,14 @@ async def media(
 
 @router.get("/messages/{message_id}/thumb")
 async def thumb(message_id: int, gateway: TelegramGateway = Depends(get_gateway)) -> Response:
-    _, raw = await _telegram(gateway.media(message_id))
-    data = await _telegram(gateway.picture(raw, thumb=True))
+    _, raw = await telegram(gateway.media(message_id))
+    data = await telegram(gateway.picture(raw, thumb=True))
     return Response(data, media_type=_image_type(data), headers=SAFE_HEADERS)
 
 
 @router.get("/messages/{message_id}/preview")
 async def preview(message_id: int, gateway: TelegramGateway = Depends(get_gateway)) -> Response:
-    data = await _telegram(gateway.preview_picture(message_id))
+    data = await telegram(gateway.preview_picture(message_id))
     return Response(data, media_type=_image_type(data), headers=SAFE_HEADERS)
 
 
@@ -290,4 +272,4 @@ def _image_type(data: bytes) -> str:
 async def press(
     message_id: int, body: PressRequest, gateway: TelegramGateway = Depends(get_gateway)
 ) -> PressResult:
-    return PressResult(notice=await _telegram(gateway.press(message_id, body.row, body.column)))
+    return PressResult(notice=await telegram(gateway.press(message_id, body.row, body.column)))

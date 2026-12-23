@@ -4,6 +4,10 @@
 !.env.example
 *.session
 
+# Local database
+*.db
+*.db-journal
+
 # Python
 __pycache__/
 .venv/

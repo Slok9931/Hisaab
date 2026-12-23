@@ -6,6 +6,7 @@ import pytest
 from telethon import types
 from telethon.tl.custom.message import Message as RawMessage
 
+from app.accounts import Credentials
 from app.messages import to_message
 from app.telegram import CHUNK, TelegramGateway
 
@@ -24,7 +25,7 @@ def reactions(*results):
 
 @pytest.fixture
 def gateway():
-    gateway = TelegramGateway(SimpleNamespace(telegram_bot_username="@bot"))
+    gateway = TelegramGateway(Credentials(api_id=1, api_hash="h", session=""), "bot")
     gateway._peer = types.InputPeerUser(BOT, 0)
 
     async def connected():
