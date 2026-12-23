@@ -1,50 +1,92 @@
 import { useState } from "react";
-import type { Message } from "../types";
-
-const URL_PATTERN = /(https?:\/\/[^\s<>]+[^\s<>.,!?)\]])/g;
-
-/** Renders text as React nodes (never as HTML), turning web addresses into links. */
-function linkify(text: string) {
-  return text.split(URL_PATTERN).map((part, i) =>
-    i % 2 ? (
-      <a key={i} href={part} target="_blank" rel="noreferrer noopener">{part}</a>
-    ) : (
-      part
-    ),
-  );
-}
-
-export const formatTime = (iso: string) =>
-  new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+import { previewUrl } from "../api";
+import { colourEmoji, formatTime, summary } from "../format";
+import type { Message, MessageActions } from "../types";
+import { MoreIcon, ReplyIcon } from "./Icons";
+import { MediaView } from "./MediaView";
+import { MessageMenu } from "./MessageMenu";
+import { Popover, usePopover } from "./Popover";
+import { RichText } from "./RichText";
 
 interface Props {
   message: Message;
-  onPress: (id: number, row: number, column: number) => Promise<void>;
+  /** The message this one answers, when it is loaded. */
+  original?: Message;
+  read: boolean;
+  highlighted: boolean;
+  reactions: string[];
+  actions: MessageActions;
 }
 
-export function MessageBubble({ message, onPress }: Props) {
+export function MessageBubble({ message, original, read, highlighted, reactions, actions }: Props) {
   const [busy, setBusy] = useState(false);
+  const menu = usePopover();
+  const { media, preview, extra } = message;
+  const bare = media?.kind === "sticker" || media?.kind === "round";
 
   const press = async (row: number, column: number) => {
     setBusy(true);
-    await onPress(message.id, row, column);
+    await actions.press(message.id, row, column);
     setBusy(false);
   };
 
   return (
-    <div className={`row ${message.outgoing ? "mine" : "theirs"}`}>
+    <div
+      className={`row ${message.outgoing ? "mine" : "theirs"} ${highlighted ? "highlighted" : ""}`}
+      data-message={message.id}
+    >
       <div className="stack">
-        <div className="bubble">
-          <span className="sr-only">{message.outgoing ? "You said: " : "Instinct said: "}</span>
-          {message.attachment && (
-            <span className="attachment">{message.attachment} · open in Telegram</span>
-          )}
-          {message.text && <p>{linkify(message.text)}</p>}
-          <time dateTime={message.sent_at}>
-            {message.edited && "edited · "}
-            {formatTime(message.sent_at)}
-          </time>
+        <div className="bubble-line">
+          <div className={bare ? "bubble bare" : "bubble"}>
+            <span className="sr-only">{message.outgoing ? "You said: " : "Instinct said: "}</span>
+            {message.forwarded && <span className="forwarded">Forwarded</span>}
+            {message.reply_to && (
+              <button className="quote" onClick={() => actions.jumpTo(message.reply_to!)}>
+                <strong>{original ? (original.outgoing ? "You" : "Instinct") : "Reply"}</strong>
+                <span>{original ? summary(original) : "Go to the earlier message"}</span>
+              </button>
+            )}
+            {media && <MediaView message={message} onOpenPhoto={actions.openPhoto} />}
+            {extra && (extra.url
+              ? <a href={extra.url} target="_blank" rel="noreferrer noopener">{extra.label} ↗</a>
+              : <span className="extra">{extra.label}</span>)}
+            {message.text && (
+              <RichText text={message.text} entities={message.entities} onCommand={actions.send} />
+            )}
+            {preview && (
+              <a className="link-preview" href={preview.url} target="_blank" rel="noreferrer noopener">
+                {preview.has_image && <img src={previewUrl(message)} alt="" loading="lazy" />}
+                {preview.site && <small>{preview.site}</small>}
+                {preview.title && <strong>{preview.title}</strong>}
+                {preview.description && <span>{preview.description}</span>}
+              </a>
+            )}
+            <time dateTime={message.sent_at}>
+              {message.edited && "edited · "}
+              {formatTime(message.sent_at)}
+              {message.outgoing && (
+                <span aria-label={read ? "Read" : "Sent"}>{read ? " ✓✓" : " ✓"}</span>
+              )}
+            </time>
+          </div>
+          <div className="bubble-actions">
+            <button className="reply-button" onClick={() => actions.reply(message)} aria-label="Reply" title="Reply">
+              <ReplyIcon />
+            </button>
+            <button {...menu.trigger} aria-label="React and more" title="React and more"><MoreIcon /></button>
+          </div>
         </div>
+        {message.reactions.length > 0 && (
+          <div className="reactions">
+            {message.reactions.map((r) => (
+              <button key={r.emoji} aria-pressed={r.mine} aria-label={`${r.emoji} ${r.count}`}
+                title={r.mine ? "Remove your reaction" : "React with this too"}
+                onClick={() => actions.react(message, r.emoji)}>
+                {colourEmoji(r.emoji)}{r.count > 1 && ` ${r.count}`}
+              </button>
+            ))}
+          </div>
+        )}
         {message.buttons.map((row, i) => (
           <div className="bot-buttons" key={i}>
             {row.map((button) =>
@@ -66,6 +108,11 @@ export function MessageBubble({ message, onPress }: Props) {
           </div>
         ))}
       </div>
+      {menu.anchor && (
+        <Popover anchor={menu.anchor} label="Message options" onClose={menu.close}>
+          <MessageMenu message={message} reactions={reactions} actions={actions} onDone={menu.close} />
+        </Popover>
+      )}
     </div>
   );
 }

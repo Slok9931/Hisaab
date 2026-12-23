@@ -1,23 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError } from "../api";
-import type { History, Message, PendingMessage } from "../types";
+import { api, ApiError, MAX_CAPTION } from "../api";
+import type { BotInfo, History, Message, PendingMessage, SendMode, Updates } from "../types";
 
-const POLL_MS = 3000;
+const RETRY_MS = 3000;
+const SETTLE_MS = 300;
+const JUST_SENT_MS = 10_000;
+const MAX_JUMP_PAGES = 30;
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const isAbort = (cause: unknown) => cause instanceof DOMException && cause.name === "AbortError";
+
+/** Too much arrived while away: start again rather than leave a silent gap. */
+const hasGap = (current: Message[], page: History) =>
+  page.has_more && !!page.messages.length && (current.at(-1)?.id ?? 0) < page.messages[0].id;
 
 /** Folds the newest page into what is on screen, keeping older pages already loaded. */
 function mergeLatest(current: Message[], page: History): Message[] {
-  const { messages, has_more } = page;
-  if (!messages.length) return current;
-  const first = messages[0].id;
-  const last = messages[messages.length - 1].id;
-  const newestShown = current.at(-1)?.id ?? 0;
-  // Too much arrived while away: start again rather than leave a silent gap.
-  if (has_more && newestShown < first) return messages;
-  return [
-    ...current.filter((m) => m.id < first),
-    ...messages,
-    ...current.filter((m) => m.id > last),
-  ];
+  const { messages } = page;
+  if (hasGap(current, page)) return messages;
+  const first = messages[0]?.id ?? 0;
+  const last = messages.at(-1)?.id ?? 0;
+  // A message sent a moment ago may be missing from this page. Anything else newer was deleted.
+  const justSent = (m: Message) =>
+    m.id > last && m.outgoing && Date.now() - Date.parse(m.sent_at) < JUST_SENT_MS;
+  return [...current.filter((m) => m.id < first), ...messages, ...current.filter(justSent)];
 }
 
 export function useChat(onUnauthorized: () => void) {
@@ -27,112 +33,256 @@ export function useChat(onUnauthorized: () => void) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const firstLoad = useRef(true);
+  const [info, setInfo] = useState<BotInfo>({ commands: [], reactions: [] });
+  const [live, setLive] = useState<Pick<Updates, "typing" | "draft" | "read_up_to">>({
+    typing: false, draft: null, read_up_to: 0,
+  });
 
-  const report = useCallback(
+  const current = useRef<Message[]>([]);
+  const more = useRef(false);
+  const deleted = useRef(new Set<number>());
+  const loaded = useRef(false);
+  const lastRead = useRef(0);
+  const uploads = useRef(new Map<string, AbortController>());
+  const uploadQueue = useRef(Promise.resolve());
+
+  const update = useCallback((change: (messages: Message[]) => Message[]) => {
+    current.current = change(current.current).filter((m) => !deleted.current.has(m.id));
+    setMessages(current.current);
+  }, []);
+  const updateMore = useCallback((value: boolean) => {
+    more.current = value;
+    setHasMore(value);
+  }, []);
+  const replace = useCallback(
+    (message: Message) => update((all) => all.map((m) => (m.id === message.id ? message : m))),
+    [update],
+  );
+
+  /** For something you did. Connection trouble is shown separately, by the update loop. */
+  const reportAction = useCallback(
     (cause: unknown) => {
       if (cause instanceof ApiError && cause.status === 401) return onUnauthorized();
-      setError(cause instanceof ApiError ? cause.message : "You appear to be offline");
+      setNotice(cause instanceof ApiError ? cause.message : "You appear to be offline");
     },
     [onUnauthorized],
   );
 
   const refresh = useCallback(async () => {
-    try {
-      const page = await api.history();
-      setMessages((current) => mergeLatest(current, page));
-      if (firstLoad.current) {
-        firstLoad.current = false;
-        setHasMore(page.has_more);
-      }
-      setError(null);
-    } catch (cause) {
-      report(cause);
-    } finally {
-      setLoading(false);
-    }
-  }, [report]);
+    const page = await api.history();
+    if (!loaded.current || hasGap(current.current, page)) updateMore(page.has_more);
+    loaded.current = true;
+    update((all) => mergeLatest(all, page));
+  }, [update, updateMore]);
+
+  const markRead = useCallback(() => {
+    const newest = current.current.findLast((m) => !m.outgoing)?.id ?? 0;
+    if (document.hidden || newest <= lastRead.current) return;
+    lastRead.current = newest;
+    api.read(newest).catch(() => (lastRead.current = 0));
+  }, []);
 
   useEffect(() => {
-    let timer: number;
-    let stopped = false;
-    const tick = async () => {
-      if (!document.hidden) await refresh();
-      if (!stopped) timer = window.setTimeout(tick, POLL_MS);
+    const stop = new AbortController();
+    const run = async () => {
+      let cursor: number | null = null;
+      let version: number | null = null;
+      let failed = false;
+      while (!stop.signal.aborted) {
+        try {
+          const next: Updates = await api.updates(cursor, stop.signal);
+          setLive(next);
+          // An unchanged cursor means the wait ran out: refresh anyway, in case one was missed.
+          const quiet = next.cursor === cursor && !document.hidden;
+          if (next.version !== version || quiet || failed) {
+            await refresh();
+            markRead();
+            await sleep(SETTLE_MS);
+          }
+          ({ cursor, version } = next);
+          failed = false;
+          setError(null);
+        } catch (cause) {
+          if (stop.signal.aborted) return;
+          if (cause instanceof ApiError && cause.status === 401) return onUnauthorized();
+          failed = true;
+          setError(cause instanceof ApiError ? cause.message : "You appear to be offline");
+          await sleep(RETRY_MS);
+        } finally {
+          setLoading(false);
+        }
+      }
     };
-    void tick();
+    void run();
+    api.info().then(setInfo, () => undefined);
+    document.addEventListener("visibilitychange", markRead);
     return () => {
-      stopped = true;
-      window.clearTimeout(timer);
+      stop.abort();
+      document.removeEventListener("visibilitychange", markRead);
     };
-  }, [refresh]);
+  }, [refresh, markRead, onUnauthorized]);
 
   const loadOlder = useCallback(async () => {
-    const oldest = messages[0]?.id;
+    const oldest = current.current[0]?.id;
     if (!oldest) return;
     try {
       const page = await api.history(oldest);
-      setMessages((current) => [...page.messages, ...current]);
-      setHasMore(page.has_more);
+      update((all) => [...page.messages.filter((m) => m.id < (all[0]?.id ?? Infinity)), ...all]);
+      updateMore(page.has_more);
     } catch (cause) {
-      report(cause);
+      reportAction(cause);
     }
-  }, [messages, report]);
+  }, [update, updateMore, reportAction]);
+
+  /** Loads history back to a message. Resolves to false if it can't be found. */
+  const loadUntil = useCallback(
+    async (id: number) => {
+      const found = () => current.current.some((m) => m.id === id);
+      try {
+        for (let i = 0; i < MAX_JUMP_PAGES && !found() && more.current; i++) {
+          const oldest = current.current[0]?.id;
+          if (!oldest || oldest < id) break;
+          const page = await api.history(oldest, 100);
+          update((all) => [...page.messages, ...all]);
+          updateMore(page.has_more && page.messages.length > 0);
+        }
+      } catch (cause) {
+        reportAction(cause);
+        return false;
+      }
+      if (!found()) setNotice("That message isn't available any more");
+      return found();
+    },
+    [update, updateMore, reportAction],
+  );
+
+  const patchPending = useCallback(
+    (key: string, patch: Partial<PendingMessage>) =>
+      setPending((items) => items.map((p) => (p.key === key ? { ...p, ...patch } : p))),
+    [],
+  );
+  const discard = useCallback((key: string) => {
+    uploads.current.get(key)?.abort();
+    uploads.current.delete(key);
+    setPending((items) => items.filter((p) => p.key !== key));
+  }, []);
 
   const deliver = useCallback(
-    async (key: string, text: string) => {
-      try {
-        const sent = await api.send(text);
-        setMessages((current) =>
-          current.some((m) => m.id === sent.id) ? current : [...current, sent],
-        );
-        setPending((items) => items.filter((p) => p.key !== key));
-      } catch (cause) {
-        setPending((items) => items.map((p) => (p.key === key ? { ...p, failed: true } : p)));
-        report(cause);
-      }
+    (item: PendingMessage) => {
+      const finish = async (sending: Promise<Message>) => {
+        try {
+          const sent = await sending;
+          update((all) => (all.some((m) => m.id === sent.id) ? all : [...all, sent]));
+          discard(item.key);
+        } catch (cause) {
+          if (isAbort(cause)) return;
+          patchPending(item.key, { failed: true });
+          reportAction(cause);
+        }
+      };
+      const { file } = item;
+      if (!file) return void finish(api.send(item.text, item.replyTo));
+
+      // One upload at a time keeps files in the order you chose them.
+      const abort = new AbortController();
+      uploads.current.set(item.key, abort);
+      uploadQueue.current = uploadQueue.current.then(() => {
+        if (abort.signal.aborted) return;
+        const onProgress = (progress: number) => patchPending(item.key, { progress });
+        return finish(api.upload({ ...item, file }, onProgress, abort.signal));
+      });
     },
-    [report],
+    [update, discard, patchPending, reportAction],
+  );
+
+  const enqueue = useCallback(
+    (item: Omit<PendingMessage, "key" | "failed">) => {
+      const full = { ...item, key: crypto.randomUUID(), failed: false };
+      setPending((items) => [...items, full]);
+      deliver(full);
+    },
+    [deliver],
   );
 
   const send = useCallback(
-    (text: string) => {
-      const key = crypto.randomUUID();
-      setPending((items) => [...items, { key, text, failed: false }]);
-      void deliver(key, text);
+    (text: string, replyTo: number | null = null, files: File[] = [], mode: SendMode = "auto") => {
+      const captioned = files.length > 0 && text.length <= MAX_CAPTION;
+      if (text && !captioned) enqueue({ text, replyTo });
+      files.forEach((file, i) =>
+        enqueue({
+          text: captioned && i === 0 ? text : "",
+          replyTo: i === 0 && (captioned || !text) ? replyTo : null,
+          file,
+          mode,
+          progress: 0,
+        }),
+      );
     },
-    [deliver],
+    [enqueue],
   );
 
   const retry = useCallback(
     (item: PendingMessage) => {
-      setPending((items) => items.map((p) => (p.key === item.key ? { ...p, failed: false } : p)));
-      void deliver(item.key, item.text);
+      patchPending(item.key, { failed: false, progress: 0 });
+      deliver(item);
     },
-    [deliver],
+    [deliver, patchPending],
   );
 
-  const discard = useCallback(
-    (key: string) => setPending((items) => items.filter((p) => p.key !== key)),
-    [],
+  const edit = useCallback(
+    async (id: number, text: string) => {
+      try {
+        replace(await api.edit(id, text));
+        return true;
+      } catch (cause) {
+        reportAction(cause);
+        return false;
+      }
+    },
+    [replace, reportAction],
+  );
+
+  const remove = useCallback(
+    async (id: number) => {
+      try {
+        await api.remove(id);
+        deleted.current.add(id);
+        update((all) => all);
+      } catch (cause) {
+        reportAction(cause);
+      }
+    },
+    [update, reportAction],
+  );
+
+  /** Choosing your current reaction again removes it. */
+  const react = useCallback(
+    async (message: Message, emoji: string) => {
+      const mine = message.reactions.some((r) => r.mine && r.emoji === emoji);
+      try {
+        replace(await api.react(message.id, mine ? null : emoji));
+      } catch (cause) {
+        reportAction(cause);
+      }
+    },
+    [replace, reportAction],
   );
 
   const press = useCallback(
     async (id: number, row: number, column: number) => {
       try {
-        setNotice((await api.press(id, row, column)).notice);
+        const result = await api.press(id, row, column);
+        if (result.notice) setNotice(result.notice);
         await refresh();
       } catch (cause) {
-        report(cause);
+        reportAction(cause);
       }
     },
-    [refresh, report],
+    [refresh, reportAction],
   );
 
-  const dismissNotice = useCallback(() => setNotice(null), []);
-
   return {
-    messages, pending, hasMore, loading, error, notice,
-    send, retry, discard, press, loadOlder, dismissNotice,
+    messages, pending, hasMore, loading, error, notice, info, live,
+    send, retry, discard, edit, remove, react, press, loadOlder, loadUntil, setNotice,
   };
 }

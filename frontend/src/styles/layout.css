@@ -76,6 +76,6 @@
   .login-hero p { font-size: 17px; }
   .shell { grid-template-columns: minmax(0, 1fr); }
   .sidebar { display: none; }
-  .mobile-only { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .mobile-only { display: flex; align-items: center; gap: 8px; }
   .mobile-only img { border-radius: 7px; }
 }

@@ -12,23 +12,94 @@ export interface BotButton {
   url: string | null;
 }
 
+export interface Entity {
+  type: string;
+  offset: number;
+  length: number;
+  url: string | null;
+}
+
+export interface Media {
+  key: string;
+  kind: "photo" | "video" | "gif" | "round" | "voice" | "audio" | "sticker" | "file";
+  name: string | null;
+  mime: string;
+  size: number | null;
+  width: number | null;
+  height: number | null;
+  duration: number | null;
+  has_thumb: boolean;
+}
+
+export interface LinkPreview {
+  url: string;
+  site: string | null;
+  title: string | null;
+  description: string | null;
+  has_image: boolean;
+}
+
+export interface Reaction {
+  emoji: string;
+  count: number;
+  mine: boolean;
+}
+
 export interface Message {
   id: number;
   outgoing: boolean;
   text: string;
   sent_at: string;
   edited: boolean;
-  attachment: string | null;
+  forwarded: boolean;
+  reply_to: number | null;
+  entities: Entity[];
+  media: Media | null;
+  preview: LinkPreview | null;
+  extra: { label: string; url: string | null } | null;
+  reactions: Reaction[];
   buttons: BotButton[][];
 }
+
+export type SendMode = "auto" | "file" | "voice";
 
 export interface PendingMessage {
   key: string;
   text: string;
+  replyTo: number | null;
   failed: boolean;
+  file?: File;
+  mode?: SendMode;
+  /** Upload progress from 0 to 1. */
+  progress?: number;
 }
 
 export interface History {
   messages: Message[];
   has_more: boolean;
+}
+
+export interface BotInfo {
+  commands: { command: string; description: string }[];
+  reactions: string[];
+}
+
+export interface Updates {
+  cursor: number;
+  version: number;
+  typing: boolean;
+  draft: string | null;
+  read_up_to: number;
+}
+
+/** What you can do to a message, passed down to each bubble. */
+export interface MessageActions {
+  press: (id: number, row: number, column: number) => Promise<void>;
+  react: (message: Message, emoji: string) => void;
+  reply: (message: Message) => void;
+  edit: (message: Message) => void;
+  remove: (message: Message) => void;
+  send: (text: string) => void;
+  jumpTo: (id: number) => void;
+  openPhoto: (id: number) => void;
 }
