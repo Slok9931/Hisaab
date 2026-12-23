@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { isPhone } from "../device";
 
 const GAP = 6;
 const EDGE = 8;
@@ -10,6 +11,7 @@ export function usePopover() {
   return {
     anchor,
     close: () => setAnchor(null),
+    openAt: (element: Element) => setAnchor(element.getBoundingClientRect()),
     trigger: {
       "aria-haspopup": true,
       "aria-expanded": !!anchor,
@@ -23,12 +25,40 @@ export function usePopover() {
   };
 }
 
-export function Popover({ anchor, label, onClose, children }: {
+interface Props {
   anchor: DOMRect;
   label: string;
   onClose: () => void;
   children: ReactNode;
-}) {
+}
+
+/** A small menu next to its button, or a sheet from the bottom of the screen on phones. */
+export function Popover(props: Props) {
+  const [sheet] = useState(isPhone);
+  return sheet ? <Sheet {...props} /> : <Floating {...props} />;
+}
+
+function Sheet({ label, onClose, children }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    dialog.current!.showModal();
+    dialog.current!.focus(); // Not the first button, which would look selected.
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      className="sheet"
+      tabIndex={-1}
+      aria-label={label}
+      onClose={onClose}
+      onClick={(event) => event.target === event.currentTarget && onClose()}
+    >
+      <div className="sheet-body">{children}</div>
+    </dialog>
+  );
+}
+
+function Floating({ anchor, label, onClose, children }: Props) {
   const box = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {

@@ -47,7 +47,9 @@
   }
 }
 
-* { box-sizing: border-box; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+button, a, label { touch-action: manipulation; }
 body {
   margin: 0;
   font-family: "Inter Variable", system-ui, sans-serif;
@@ -56,6 +58,7 @@ body {
   background: var(--canvas);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
 }
 h1, h2, h3, p { margin: 0; }
 h1 { font-family: var(--display); font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }

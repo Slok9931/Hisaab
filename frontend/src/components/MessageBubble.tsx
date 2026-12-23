@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { previewUrl } from "../api";
 import { colourEmoji, formatFull, formatTime, summary } from "../format";
 import { useBot } from "../hooks/useBot";
+import { useMessageGestures } from "../hooks/useMessageGestures";
 import type { Message, MessageActions } from "../types";
 import { MoreIcon, ReplyIcon, TicksIcon } from "./Icons";
 import { MediaView } from "./MediaView";
@@ -27,6 +28,8 @@ export function MessageBubble({ message, original, read, highlighted, follows, f
   const bot = useBot();
   const [busy, setBusy] = useState(false);
   const menu = usePopover();
+  const row = useRef<HTMLDivElement>(null);
+  const gestures = useMessageGestures(() => menu.openAt(row.current!), () => actions.reply(message));
   const { media, preview, extra } = message;
   const bare = media?.kind === "sticker" || media?.kind === "round";
   const visual = media?.kind === "photo" || media?.kind === "video" || media?.kind === "gif";
@@ -44,8 +47,11 @@ export function MessageBubble({ message, original, read, highlighted, follows, f
   return (
     <div
       className={`row ${message.outgoing ? "mine" : "theirs"} ${highlighted ? "highlighted" : ""} ${follows ? "follows" : ""} ${followed ? "followed" : ""}`}
+      ref={row}
       data-message={message.id}
+      {...gestures}
     >
+      <span className="swipe-hint" aria-hidden="true"><ReplyIcon /></span>
       <div className="stack">
         <div className="bubble-line">
           <div className={`bubble ${bare ? "bare" : ""} ${visual ? "has-visual" : ""}`}>

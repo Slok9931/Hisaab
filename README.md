@@ -28,8 +28,12 @@ through the server and never stored on it.
 - Text formatting, link previews, bot buttons and `/` commands
 - Search, jump to a replied message, typing status and read ticks
 - Unread count in the tab, and desktop notifications you can turn on in the **⋯** menu
+- On phones: hold a message for its menu, swipe it right to reply, and swipe between photos
 
 Opening the chat marks Instinct's messages as read in Telegram.
+
+Once deployed, you can install it on a phone: open the site and choose **Add to Home Screen**
+(Safari's Share menu, or Chrome's menu).
 
 ## Setup
 
@@ -104,4 +108,6 @@ Free Render services sleep when idle, so the first visit afterwards takes about 
   text is sent as its own message.
 - Polls, payments and web-app buttons need Telegram itself. Animated `.tgs` stickers show as a
   still picture.
+- Notifications work only while Hisaab is open in a browser, so there are none on a phone when it
+  is closed.
 - Reactions follow Telegram's rules, so without Premium you have one per message.

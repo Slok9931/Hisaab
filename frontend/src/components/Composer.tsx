@@ -1,6 +1,7 @@
 import {
   useCallback, useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent,
 } from "react";
+import { isTouch } from "../device";
 import { formatDuration, formatSize, summary } from "../format";
 import { useBot } from "../hooks/useBot";
 import { useRecorder } from "../hooks/useRecorder";
@@ -109,8 +110,7 @@ export function Composer(props: Props) {
       return setActive((commands.indexOf(chosen) + step + commands.length) % commands.length);
     }
     // On touch keyboards Enter adds a new line; the button sends.
-    const touch = matchMedia("(pointer: coarse)").matches;
-    if (event.key === "Enter" && !event.shiftKey && !touch) {
+    if (event.key === "Enter" && !event.shiftKey && !isTouch()) {
       event.preventDefault();
       void submit(chosen && `/${chosen.command}`);
     }
@@ -169,24 +169,27 @@ export function Composer(props: Props) {
         </div>
       )}
       <div className="composer-box">
-        {!editing && (
-          <button type="button" className="plain" onClick={() => picker.current!.click()} aria-label="Attach files" title="Attach files"><AttachIcon /></button>
-        )}
-        <input ref={picker} type="file" multiple hidden
-          onChange={(e) => { props.onAddFiles([...e.target.files!]); e.target.value = ""; }} />
-        <textarea
-          ref={input}
-          rows={1}
-          maxLength={4096}
-          value={text}
-          onChange={(e) => { setText(e.target.value); setActive(0); }}
-          onKeyDown={onKeyDown}
-          onPaste={onPaste}
-          placeholder={files.length ? "Add a caption…" : `Message ${bot.name}…`}
-          aria-label={`Message ${bot.name}`}
-          autoFocus
-        />
-        <button type="button" className="plain" {...emoji.trigger} aria-label="Emoji" title="Emoji"><SmileIcon /></button>
+        <div className="field">
+          {!editing && (
+            <button type="button" className="plain" onClick={() => picker.current!.click()} aria-label="Attach files" title="Attach files"><AttachIcon /></button>
+          )}
+          <input ref={picker} type="file" multiple hidden
+            onChange={(e) => { props.onAddFiles([...e.target.files!]); e.target.value = ""; }} />
+          <textarea
+            ref={input}
+            rows={1}
+            maxLength={4096}
+            value={text}
+            onChange={(e) => { setText(e.target.value); setActive(0); }}
+            onKeyDown={onKeyDown}
+            onPaste={onPaste}
+            placeholder={files.length ? "Add a caption…" : `Message ${bot.name}…`}
+            aria-label={`Message ${bot.name}`}
+            autoFocus={!isTouch()}
+            enterKeyHint={isTouch() ? "enter" : "send"}
+          />
+          <button type="button" className="plain emoji-button" {...emoji.trigger} aria-label="Emoji" title="Emoji"><SmileIcon /></button>
+        </div>
         {canSend || editing ? (
           <button type="submit" className="primary" disabled={!canSend || saving} aria-label={editing ? "Save changes" : "Send message"}>
             {editing ? <CheckIcon /> : <SendIcon />}

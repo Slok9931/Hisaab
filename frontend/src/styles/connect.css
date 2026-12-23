@@ -22,4 +22,8 @@
 .text-button:hover { text-decoration: underline; }
 .connect-card > .text-button, .connect-links { margin-top: 14px; }
 .connect-links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-@media (max-width: 480px) { .connect-card { padding: 22px 20px 24px; } }
+@media (max-width: 560px) {
+  .connect { display: block; padding: 0; background: var(--surface); }
+  .connect-card { width: 100%; padding: calc(18px + env(safe-area-inset-top)) 22px calc(28px + env(safe-area-inset-bottom)); border-radius: 0; box-shadow: none; }
+  .primary-button { padding: 15px; border-radius: 14px; }
+}

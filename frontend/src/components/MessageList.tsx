@@ -81,6 +81,13 @@ export function MessageList(props: Props) {
     fromBottom.current = el.scrollHeight - el.scrollTop;
   }, [messages, pending, typing, draft]);
 
+  // Opening the keyboard or a taller message box makes the list shorter.
+  useEffect(() => {
+    const resized = new ResizeObserver(() => atBottom.current && scrollToBottom());
+    resized.observe(box.current!);
+    return () => resized.disconnect();
+  }, []);
+
   useEffect(() => {
     if (!target) return;
     atBottom.current = false;
