@@ -11,6 +11,7 @@ from app import auth, chat, connect
 from app.accounts import AccountStore
 from app.config import Settings, get_settings
 from app.connections import Connections
+from app.headers import SecurityHeaders
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +46,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         same_site="lax",
         https_only=settings.secure_cookies,
     )
+    app.add_middleware(SecurityHeaders, https=settings.secure_cookies)
     app.include_router(auth.router)
     app.include_router(connect.router)
     app.include_router(chat.router)

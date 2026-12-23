@@ -119,3 +119,13 @@ def test_bot_photo(client, app):
     response = client.get("/api/chat/avatar")
     assert response.content == b"\xff\xd8jpeg"
     assert response.headers["content-type"] == "image/jpeg"
+
+
+def test_browser_protections(client):
+    page = client.get("/api/health").headers
+    assert "frame-ancestors 'none'" in page["content-security-policy"]
+    assert page["x-frame-options"] == "DENY"
+    assert "strict-transport-security" not in page  # only when served over https
+    sign_in(client)
+    file = client.get("/api/chat/messages/5/media").headers
+    assert file["content-security-policy"] == "default-src 'none'; sandbox"
