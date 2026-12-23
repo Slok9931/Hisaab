@@ -5,3 +5,4 @@ Authlib==1.10.0
 httpx==0.29.0
 itsdangerous==2.2.0
 telethon==1.46.0
+av==19.1.0
