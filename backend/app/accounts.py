@@ -7,8 +7,8 @@ from datetime import UTC, datetime
 
 from cryptography.fernet import Fernet, InvalidToken
 from pydantic import BaseModel
-from sqlalchemy import DateTime, String, Text, delete, update
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy import DateTime, String, Text, delete, make_url, text, update
+from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from app.config import Settings
@@ -41,9 +41,34 @@ class AccountRow(Base):
     connected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+def make_engine(database: str) -> AsyncEngine:
+    url = make_url(database)
+    if url.get_backend_name() != "postgresql":
+        return create_async_engine(url)
+    # Supabase's poolers may hand each query to a different connection, which breaks prepared
+    # statements, and its free plan allows few connections.
+    options: dict = {"prepare_threshold": None}
+    if (url.host or "").endswith((".supabase.com", ".supabase.co")) and "sslmode" not in url.query:
+        options["sslmode"] = "require"
+    return create_async_engine(
+        url, pool_pre_ping=True, pool_size=3, max_overflow=2, connect_args=options
+    )
+
+
+async def create_tables(engine: AsyncEngine) -> None:
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+        if engine.dialect.name == "postgresql":
+            # Supabase can publish tables through its web API. With row level security and no
+            # policies, that API sees nothing, while this server, as the owner, is unaffected.
+            await connection.execute(
+                text(f"ALTER TABLE {AccountRow.__tablename__} ENABLE ROW LEVEL SECURITY")
+            )
+
+
 class AccountStore:
     def __init__(self, settings: Settings) -> None:
-        self._engine = create_async_engine(settings.database, pool_pre_ping=True)
+        self._engine = make_engine(settings.database)
         self._session = async_sessionmaker(self._engine, expire_on_commit=False)
         self._key = settings.encryption_key.get_secret_value().encode()
 
@@ -53,8 +78,7 @@ class AccountStore:
         return Fernet(base64.urlsafe_b64encode(key))
 
     async def open(self) -> None:
-        async with self._engine.begin() as connection:
-            await connection.run_sync(Base.metadata.create_all)
+        await create_tables(self._engine)
 
     async def close(self) -> None:
         await self._engine.dispose()

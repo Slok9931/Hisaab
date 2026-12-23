@@ -22,6 +22,15 @@ class Settings(BaseSettings):
     def strip_slash(cls, value: str) -> str:
         return value.rstrip("/")
 
+    @field_validator("database_url")
+    @classmethod
+    def has_password(cls, value: SecretStr) -> SecretStr:
+        if not value.get_secret_value():
+            return cls.model_fields["database_url"].default
+        if "[YOUR-PASSWORD]" in value.get_secret_value():
+            raise ValueError("Replace [YOUR-PASSWORD] with your Supabase database password")
+        return value
+
     @property
     def database(self) -> str:
         """Hosts hand out postgres:// addresses. SQLAlchemy also needs the driver's name."""

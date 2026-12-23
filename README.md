@@ -53,6 +53,23 @@ https://my.telegram.org), your phone number, the login code and your bot's usern
 **Letting anyone in:** while the Google consent screen is in testing mode, only listed test users
 can sign in. Choose **Publish app** in Google Cloud Console to open it to everyone.
 
+## Database (Supabase)
+
+1. Create a project at https://supabase.com and save its database password.
+2. Choose **Connect > Session pooler** and copy the address. The direct address is IPv6 only on the
+   free plan, which Render can't reach.
+3. Put it in `DATABASE_URL`, with your password in place of `[YOUR-PASSWORD]`. If the password has
+   symbols such as `@`, `#` or `/`, percent-encode them.
+
+The server creates its table on first start and turns on row level security, so Supabase's public
+API can't read it. Without `DATABASE_URL`, a local SQLite file is used, which is enough for
+development. To move accounts from that file, keep the same `ENCRYPTION_KEY` and run:
+
+    cd backend && python -m scripts.copy_to_database
+
+Don't run your local server and the deployed one on the same database at once. Telegram can end a
+session that is used from two places. Give development its own database or the SQLite file.
+
 ## Checks
 
     cd backend && pytest && ruff check .
@@ -60,8 +77,8 @@ can sign in. Choose **Publish app** in Google Cloud Console to open it to everyo
 
 ## Deploy on Render
 
-1. Create a Postgres database, for example on Render or Neon, and copy its connection address.
-   Render's disks are wiped on each deploy, so SQLite would lose everyone's connection.
+1. Set up the database as described above. Render's disks are wiped on each deploy, so the local
+   SQLite file would lose everyone's connection.
 2. In Render, choose **New > Blueprint** and pick this repository (`render.yaml`).
 3. Fill in the variables. `PUBLIC_URL` is your `https://….onrender.com` address, without a slash.
 4. Add `<PUBLIC_URL>/api/auth/callback` to the Google OAuth client.
