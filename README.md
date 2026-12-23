@@ -27,6 +27,7 @@ through the server and never stored on it.
 - Reactions, replies, edit, delete (for both sides), copy and download
 - Text formatting, link previews, bot buttons and `/` commands
 - Search, jump to a replied message, typing status and read ticks
+- Unread count in the tab, and desktop notifications you can turn on in the **⋯** menu
 
 Opening the chat marks Instinct's messages as read in Telegram.
 

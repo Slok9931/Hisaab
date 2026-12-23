@@ -8,6 +8,7 @@ import { Logo } from "../components/Logo";
 import { MessageList } from "../components/MessageList";
 import { Popover, usePopover } from "../components/Popover";
 import { SearchPanel } from "../components/SearchPanel";
+import { useAlerts } from "../hooks/useAlerts";
 import { useBot } from "../hooks/useBot";
 import { useChat } from "../hooks/useChat";
 import type { Message, MessageActions, SendMode } from "../types";
@@ -24,6 +25,7 @@ export function ChatPage({ onAccessLost, onChangeBot, onDisconnect, onLogout }: 
   const settings = usePopover();
   const chat = useChat(onAccessLost);
   const { send, edit, remove, react, press, loadUntil, setNotice, live } = chat;
+  const alerts = useAlerts(chat.messages, bot, setNotice);
   const [files, setFiles] = useState<File[]>([]);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [editing, setEditing] = useState<Message | null>(null);
@@ -159,6 +161,11 @@ export function ChatPage({ onAccessLost, onChangeBot, onDisconnect, onLogout }: 
         <Popover anchor={settings.anchor} label="Telegram settings" onClose={settings.close}>
           <div className="menu-items plain-menu">
             <span>@{bot.username}</span>
+            {alerts.supported && (
+              <button role="switch" aria-checked={alerts.on} onClick={() => void alerts.toggle()}>
+                Notifications <small>{alerts.on ? "On" : "Off"}</small>
+              </button>
+            )}
             <button onClick={onChangeBot}>Change bot</button>
             <button className="danger" onClick={disconnect}>Disconnect Telegram</button>
           </div>

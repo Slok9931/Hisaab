@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import type { ApiError } from "./api";
 import { Logo } from "./components/Logo";
 import { Sidebar } from "./components/Sidebar";
@@ -32,6 +32,10 @@ function Home({ user, onSignedOut, onLogout }: {
     [onSignedOut, reconnect],
   );
 
+  const username = status?.bot_username ?? "";
+  const name = status?.bot_name ?? username;
+  const bot = useMemo(() => ({ username, name }), [username, name]);
+
   if (!status) return <Splash problem={message} onRetry={telegram.load} />;
   if (status.step !== "ready" || !status.bot_username) {
     return (
@@ -46,7 +50,6 @@ function Home({ user, onSignedOut, onLogout }: {
     );
   }
 
-  const bot = { username: status.bot_username, name: status.bot_name ?? status.bot_username };
   return (
     <BotContext value={bot}>
       <div className="shell">
