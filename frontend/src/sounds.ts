@@ -21,31 +21,22 @@ function wake() {
   if (context.state !== "running") void context.resume().catch(() => undefined);
 }
 
-/** A solid knock, like a firm key: a low body, and a moment of noise where it hits. */
+/** A knock on wood: a clear note, and a lower one under it that fades sooner. */
 function knock(audio: AudioContext) {
   const start = audio.currentTime;
-  const end = start + 0.07;
-  // Phone speakers can't play much below this, so a deeper one would only sound weaker.
-  const body = new OscillatorNode(audio, { type: "triangle", frequency: 420 });
-  body.frequency.exponentialRampToValueAtTime(170, start + 0.04);
-  const bodyLevel = new GainNode(audio, { gain: 0 });
-  bodyLevel.gain.setValueAtTime(0, start);
-  bodyLevel.gain.linearRampToValueAtTime(0.32, start + 0.002);
-  bodyLevel.gain.exponentialRampToValueAtTime(0.0001, end);
-  body.connect(bodyLevel).connect(audio.destination);
-  body.start(start);
-  body.stop(end);
-
-  const noise = new AudioBuffer({ length: Math.ceil(audio.sampleRate * 0.012), sampleRate: audio.sampleRate });
-  const samples = noise.getChannelData(0);
-  for (let i = 0; i < samples.length; i++) {
-    samples[i] = (Math.random() * 2 - 1) * (1 - i / samples.length) ** 3;
-  }
-  const hit = new AudioBufferSourceNode(audio, { buffer: noise });
-  hit.connect(new BiquadFilterNode(audio, { type: "lowpass", frequency: 2200 }))
-    .connect(new GainNode(audio, { gain: 0.22 }))
-    .connect(audio.destination);
-  hit.start(start);
+  const strike = (type: OscillatorType, from: number, to: number, volume: number, length: number) => {
+    const tone = new OscillatorNode(audio, { type, frequency: from });
+    const level = new GainNode(audio, { gain: 0 });
+    tone.frequency.exponentialRampToValueAtTime(to, start + 0.03);
+    level.gain.setValueAtTime(0, start);
+    level.gain.linearRampToValueAtTime(volume, start + 0.002);
+    level.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    tone.connect(level).connect(audio.destination);
+    tone.start(start);
+    tone.stop(start + length);
+  };
+  strike("sine", 900, 780, 0.24, 0.06);
+  strike("triangle", 380, 300, 0.14, 0.04);
 }
 
 /** On phones only. */
