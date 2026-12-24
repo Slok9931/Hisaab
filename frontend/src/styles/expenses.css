@@ -171,6 +171,7 @@
 .money-hint button { font-weight: 600; color: var(--accent); }
 .category-options { max-height: min(430px, 70dvh); overflow-y: auto; }
 .category-options .category-icon { width: 30px; height: 30px; border-radius: 10px; }
+.category-options .options button > svg:first-child { box-sizing: border-box; width: 30px; height: 20px; padding-inline: 5px; } /* In line with the categories */
 .category-options .category-icon svg, .categories-menu .category-icon svg { width: 17px; color: inherit; }
 .categories-menu .category-icon { width: 30px; height: 30px; margin: -4px; border-radius: 10px; }
 .category-form { padding: 6px; }
