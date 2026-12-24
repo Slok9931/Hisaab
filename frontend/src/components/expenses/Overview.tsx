@@ -1,11 +1,11 @@
 import { useCallback, useMemo, type ReactNode } from "react";
 import {
-  ALL, byCategory, daysIn, findCategory, freshTrend, money, monthName, moveMonth, perMonth, runningTotal, spentIn, sum,
+  ALL, byCategory, FALLBACK, daysIn, findCategory, freshTrend, money, monthName, moveMonth, perMonth, runningTotal, spentIn, sum,
   thisMonth, titleOf, totalSpent,
 } from "../../expenses";
 import { dayName, toDate, today } from "../../tasks";
-import type { Book, Entry, MonthTotal, Rule } from "../../types";
-import { ForwardIcon, PieIcon, RepeatIcon, TargetIcon, TrendIcon, WalletIcon } from "../Icons";
+import type { Book, Entry, Kind, MonthTotal, Rule } from "../../types";
+import { CoinsIcon, ForwardIcon, PieIcon, RepeatIcon, TargetIcon, TrendIcon, WalletIcon } from "../Icons";
 import { CategoryIcon } from "./CategoryIcon";
 import { Chart, textStyle, tip, tooltip, type Colours } from "./Chart";
 import { EntryRow } from "./EntryRow";
@@ -88,18 +88,19 @@ function MonthLine({ book }: { book: Book }) {
   );
 }
 
-function Donut({ book, onCategory }: { book: Book; onCategory: (id: string) => void }) {
+/** What was spent or received, by category. */
+function Donut({ book, kind, onCategory }: { book: Book; kind: Kind; onCategory: (id: string) => void }) {
   const { currency, categories, entries } = book;
-  const totals = useMemo(() => byCategory(spentIn(entries)), [entries]);
+  const totals = useMemo(() => byCategory(entries.filter((e) => e.kind === kind)), [entries, kind]);
   const total = sum(totals);
   const slices = useMemo(() => {
-    const top = totals.filter((t) => t.category !== "other").slice(0, SLICES);
+    const top = totals.filter((t) => t.category !== FALLBACK[kind]).slice(0, SLICES);
     const rest = total - sum(top);
     return [
       ...top.map((t) => ({ id: t.category, name: findCategory(categories, t.category).name, colour: `c-${findCategory(categories, t.category).colour}`, amount: t.amount })),
       ...(rest > 0 ? [{ id: null, name: "Everything else", colour: "c-grey", amount: rest }] : []),
     ];
-  }, [totals, total, categories]);
+  }, [totals, total, categories, kind]);
   const share = (amount: number) => `${Math.round((amount / total) * 100)}%`;
   const build = useCallback((colour: Colours) => ({
     tooltip: {
@@ -113,14 +114,12 @@ function Donut({ book, onCategory }: { book: Book; onCategory: (id: string) => v
       data: slices.map((s) => ({ value: s.amount, name: s.name, itemStyle: { color: colour(s.colour) } })),
     }],
   }), [slices, currency, total]);
-  const before = new Map<string, number>();
-  for (const p of book.previous) before.set(p.category, (before.get(p.category) ?? 0) + p.amount);
 
   return (
     <div className="by-category">
       <div className="donut">
-        <Chart build={build} onPick={(i) => slices[i].id && onCategory(slices[i].id)} label={`Spending by category: ${slices.map((s) => `${s.name} ${share(s.amount)}`).join(", ")}`} />
-        <p><strong>{money(total, currency, total >= 10_000_000 ? "short" : "full")}</strong><small>spent</small></p>
+        <Chart build={build} onPick={(i) => slices[i].id && onCategory(slices[i].id)} label={`${kind === "income" ? "Income" : "Spending"} by category: ${slices.map((s) => `${s.name} ${share(s.amount)}`).join(", ")}`} />
+        <p><strong>{money(total, currency, total >= 10_000_000 ? "short" : "full")}</strong><small>{kind === "income" ? "received" : "spent"}</small></p>
       </div>
       <ul>
         {totals.map(({ category: id, amount }) => {
@@ -140,17 +139,24 @@ function Donut({ book, onCategory }: { book: Book; onCategory: (id: string) => v
   );
 }
 
-/** Twelve months. Press one to go there. */
-export function MonthBars({ trend, month, currency, colour: token = "accent", measure, onMonth }: {
+/** The same in every theme, so that the two always differ from each other. */
+const INCOME = "c-blue";
+const SPENT = "c-orange";
+
+/** Twelve months, of income next to spending or of one thing. Press one to go there. */
+export function MonthBars({ trend, month, currency, only, onMonth }: {
   trend: MonthTotal[];
   month: string;
   currency: string;
-  colour?: string;
-  measure?: (total: MonthTotal) => number;
+  /** Must stay the same object while it means the same. */
+  only?: { name: string; colour: string; measure: (total: MonthTotal) => number };
   onMonth: (month: string) => void;
 }) {
+  const bars = useMemo(() => only ? [only] : [
+    { name: "income", colour: INCOME, measure: (t: MonthTotal) => t.income },
+    { name: "spent", colour: SPENT, measure: totalSpent },
+  ], [only]);
   const build = useCallback((colour: Colours) => {
-    const values = trend.map((t) => (measure ?? totalSpent)(t));
     return {
       grid: { left: 4, right: 4, top: 12, bottom: 2, outerBoundsMode: "same", outerBoundsContain: "axisLabel" },
       xAxis: {
@@ -164,19 +170,21 @@ export function MonthBars({ trend, month, currency, colour: token = "accent", me
       tooltip: {
         ...tooltip(colour), trigger: "axis", axisPointer: { type: "none" },
         formatter: ([{ dataIndex: i }]: { dataIndex: number }[]) => tip(monthName(trend[i].month), [
-          { value: money(values[i], currency), name: "spent", colour: colour(token) },
-          ...(!measure && trend[i].income ? [{ value: money(trend[i].income, currency), name: "income" }] : []),
+          ...bars.map((bar) => ({ value: money(bar.measure(trend[i]), currency), name: bar.name, colour: colour(bar.colour) })),
         ]),
       },
-      series: [{
-        type: "bar", barMaxWidth: 26, barCategoryGap: "32%", cursor: "pointer",
-        data: values.map((v, i) => ({ value: v / 100, itemStyle: { color: colour(token), opacity: trend[i].month === month ? 1 : 0.38, borderRadius: [4, 4, 0, 0] } })),
-      }],
+      series: bars.map((bar) => ({
+        type: "bar", name: bar.name, barMaxWidth: 26, barGap: "12%", barCategoryGap: "32%", cursor: "pointer",
+        data: trend.map((t) => ({ value: bar.measure(t) / 100, itemStyle: { color: colour(bar.colour), opacity: t.month === month ? 1 : 0.45, borderRadius: [4, 4, 0, 0] } })),
+      })),
     };
-  }, [trend, month, currency, token, measure]);
+  }, [trend, month, currency, bars]);
   return (
-    <Chart className="bar-chart" build={build} onPick={(i) => onMonth(trend[i].month)}
-      label={`Spending by month: ${trend.map((t) => `${monthName(t.month)} ${money((measure ?? totalSpent)(t), currency)}`).join(", ")}`} />
+    <>
+      <Chart className="bar-chart" build={build} onPick={(i) => onMonth(trend[i].month)}
+        label={`By month: ${trend.map((t) => `${monthName(t.month)} ${bars.map((bar) => `${money(bar.measure(t), currency)} ${bar.name}`).join(" and ")}`).join(", ")}`} />
+      {!only && <p className="legend"><span><i className="block c-blue" />Income</span><span><i className="block c-orange" />Spent</span></p>}
+    </>
   );
 }
 
@@ -204,7 +212,7 @@ export function Overview({ book, onEntry, onRule, onCategory, onMonth, onView }:
   const difference = spent - samePoint;
   const budget = book.budgets[ALL];
   const trend = useMemo(() => freshTrend(book), [book]);
-  const shownTrend = trend.filter((t) => t.income || totalSpent(t)).length > 1;
+  const shownTrend = trend.some((t) => t.income || totalSpent(t));
   const coming = current ? book.rules.slice(0, COMING) : [];
 
   return (
@@ -223,11 +231,15 @@ export function Overview({ book, onEntry, onRule, onCategory, onMonth, onView }:
             <div><dt>{income >= spent ? "Left over" : "Overspent"}</dt><dd className={income > 0 && income < spent ? "over" : ""}>{income ? brief(Math.abs(income - spent), currency) : "–"}</dd></div>
             <div><dt>A day</dt><dd>{brief(spent / passed, currency)}</dd></div>
           </dl>
-          <MonthLine book={book} />
+          {(spent > 0 || book.previous.length > 0) && <MonthLine book={book} />}
         </Card>
 
         {spent > 0 && (
-          <Card className="categories" title="Where it went" icon={<PieIcon />}><Donut book={book} onCategory={onCategory} /></Card>
+          <Card className="categories" title="Where it went" icon={<PieIcon />}><Donut book={book} kind="expense" onCategory={onCategory} /></Card>
+        )}
+
+        {income > 0 && (
+          <Card className="sources" title="Where it came from" icon={<CoinsIcon />}><Donut book={book} kind="income" onCategory={onCategory} /></Card>
         )}
 
         {shownTrend && (

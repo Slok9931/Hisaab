@@ -61,7 +61,7 @@ function press(text: string, key: string) {
 }
 
 export type Editing =
-  | { type: "new"; start: Partial<EntryFields> & { repeat?: EntryRepeat | null } }
+  | { type: "new"; /** Another one replaces what was filled in. */ key: number; start: Partial<EntryFields> & { repeat?: EntryRepeat | null } }
   | { type: "entry"; id: string; start: EntryFields }
   | { type: "rule"; id: string; start: Rule };
 
@@ -110,7 +110,12 @@ export function EntryEditor({ editing, book, ruleName, onSave, onRemove, onOpenR
     <>
     <form className="editor money-editor" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <div className="editor-title">
-        <div className="segments" role="radiogroup" aria-label="Kind">
+        <div className="segments" role="radiogroup" aria-label="Kind" onKeyDown={(e) => {
+          if (!e.key.startsWith("Arrow")) return;
+          e.preventDefault();
+          turn(kind === "expense" ? "income" : "expense");
+          e.currentTarget.querySelector<HTMLElement>('[aria-checked="false"]')?.focus(); // About to be the chosen one.
+        }}>
           {(["expense", "income"] as const).map((k) => (
             <button key={k} type="button" role="radio" aria-checked={k === kind} onClick={() => turn(k)}>{k === "expense" ? "Expense" : "Income"}</button>
           ))}

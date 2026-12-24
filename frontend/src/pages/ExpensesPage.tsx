@@ -8,7 +8,7 @@ import { EntryRow } from "../components/expenses/EntryRow";
 import { MonthBars, Overview } from "../components/expenses/Overview";
 import {
   BackIcon, CloseIcon, CoinsIcon, DoneIcon, DownloadIcon, ForwardIcon, ListIcon, MoreIcon, OptionsIcon, PieIcon, PlusIcon,
-  RepeatIcon, RetryIcon, SearchIcon, TagIcon, TargetIcon, UndoIcon, WalletIcon,
+  RepeatIcon, RetryIcon, SearchIcon, TagIcon, TargetIcon, TrendIcon, UndoIcon, WalletIcon,
 } from "../components/Icons";
 import { Popover, Sheet, usePopover } from "../components/Popover";
 import { Banner } from "../components/ui/Banner";
@@ -17,7 +17,7 @@ import { Options } from "../components/ui/Options";
 import { isPhone } from "../device";
 import {
   budgetWarning, CURRENCIES, currencyName, findCategory, freshTrend, money, monthName, moveMonth, perMonth, readLine,
-  REPEATS, sum, symbolOf, thisMonth, titleOf,
+  REPEATS, sum, symbolOf, thisMonth, titleOf, totalSpent,
 } from "../expenses";
 import { useExpenses } from "../hooks/useExpenses";
 import { addDays, dayName, today } from "../tasks";
@@ -163,14 +163,22 @@ export function ExpensesPage({ onSignedOut }: { onSignedOut: () => void }) {
     setLine("");
     if (!(await addEntry(read))) setLine(typed);
   };
+  const opened = useRef(0);
   /** A new one goes into the month you are looking at. */
   const firstDay = () => (month === thisMonth() ? today() : month < thisMonth() ? addDays(`${moveMonth(month, 1)}-01`, -1) : today());
+  /** And is of the kind and category you are looking at. */
   const startNew = (start: Partial<EntryFields> & { repeat?: EntryRepeat | null } = {}) =>
-    setEditing({ type: "new", start: { day: firstDay(), ...(category && book ? { category, kind: findCategory(book.categories, category).kind } : {}), ...start } });
+    setEditing({ type: "new", key: ++opened.current, start: { day: firstDay(), ...(kind && { kind }), ...(category && book ? { category, kind: findCategory(book.categories, category).kind } : {}), ...start } });
 
   const trend = useMemo(() => book && freshTrend(book), [book]);
   const chosen = book && category ? findCategory(book.categories, category) : null;
-  const measure = useCallback((t: MonthTotal) => (category ? t.spent[category] ?? 0 : 0), [category]);
+  // What the chart above the entries shows. By month, income is only known in all.
+  const colour = chosen?.colour;
+  const charted = useMemo(() => {
+    if (category) return chosen?.kind === "expense" ? { name: "spent", colour: `c-${colour}`, measure: (t: MonthTotal) => t.spent[category] ?? 0 } : null;
+    if (kind === "income") return { name: "received", colour: "c-blue", measure: (t: MonthTotal) => t.income };
+    return kind && { name: "spent", colour: "c-orange", measure: totalSpent };
+  }, [category, kind, chosen?.kind, colour]);
   const editingId = editing && editing.type !== "new" ? editing.id : null;
 
   const byDay = (entries: Entry[]) => {
@@ -224,22 +232,22 @@ export function ExpensesPage({ onSignedOut }: { onSignedOut: () => void }) {
     }
     if (view === "entries") {
       const shown = book.entries.filter((e) => (!kind || e.kind === kind) && (!category || e.category === category));
-      const total = sum(shown.filter((e) => e.kind === "expense"));
+      const total = sum(shown);
       return (
         <>
           <div className="filters">
             <div className="segments" role="radiogroup" aria-label="Show">
-              {([[null, "All"], ["expense", "Spent"], ["income", "Income"]] as const).map(([k, name]) => (
+              {([[null, "All"], ["expense", "Spent"], ["income", "Received"]] as const).map(([k, name]) => (
                 <button key={name} role="radio" aria-checked={k === kind} onClick={() => { setKind(k); if (chosen && k && chosen.kind !== k) setCategory(null); }}>{name}</button>
               ))}
             </div>
             <button className={chosen ? "choice set" : "choice"} {...filter.trigger}><TagIcon /><span>{chosen?.name ?? "Category"}</span></button>
             {chosen && <button className="icon-button" onClick={() => setCategory(null)} aria-label="All categories"><CloseIcon /></button>}
           </div>
-          {chosen?.kind === "expense" && (
+          {charted && (
             <section className="money-card">
-              <header><h2><CategoryIcon category={chosen} />{chosen.name}</h2><strong>{money(total, book.currency)}</strong></header>
-              <MonthBars trend={trend} month={book.month} currency={book.currency} colour={`c-${chosen.colour}`} measure={measure} onMonth={setMonth} />
+              <header><h2>{chosen ? <><CategoryIcon category={chosen} />{chosen.name}</> : <><TrendIcon />{kind === "income" ? "Received" : "Spent"}</>}</h2><strong>{money(total, book.currency)}</strong></header>
+              <MonthBars trend={trend} month={book.month} currency={book.currency} only={charted} onMonth={setMonth} />
             </section>
           )}
           {shown.length ? byDay(shown) : empty(`Nothing in ${monthName(book.month)}`, "What you add appears here, day by day.", <ListIcon />)}
@@ -261,7 +269,7 @@ export function ExpensesPage({ onSignedOut }: { onSignedOut: () => void }) {
   const editedEntry = editing?.type === "entry" ? book?.entries.concat(found ?? []).find((e) => e.id === editing.id) : undefined;
   const rule = book?.rules.find((r) => r.id === (editing?.type === "rule" ? editing.id : editedEntry?.rule_id));
   const editor = editing && book && (
-    <EntryEditor key={editing.type === "new" ? "new" : editing.id} editing={editing} book={book} onClose={close} onSave={saveEditing}
+    <EntryEditor key={editing.type === "new" ? editing.key : editing.id} editing={editing} book={book} onClose={close} onSave={saveEditing}
       ruleName={editing.type === "entry" && rule ? REPEATS[rule.repeat] : undefined} onOpenRule={() => rule && openRule(rule)}
       onRemove={editing.type === "entry" ? () => removeEntry(editing.id, editing.start) : editing.type === "rule" && rule ? () => void removeRule(rule) : undefined}
       onAddCategory={async (details) => (await save(() => api.expenses.addCategory(details)))?.result} />
@@ -320,7 +328,11 @@ export function ExpensesPage({ onSignedOut }: { onSignedOut: () => void }) {
                   </span>
                 ) : line.trim() && <span className="read">Start with the amount in {symbolOf(book.currency)}</span>}
                 <button type="button" className="icon-button" aria-label="More options" title="More options"
-                  onClick={() => { startNew(read ?? { note: line.trim() }); setLine(""); }}><OptionsIcon /></button>
+                  onClick={() => {
+                    if (!line.trim() && editing?.type === "new") return; // Keeps what is filled in already.
+                    startNew(read ?? { note: line.trim() });
+                    setLine("");
+                  }}><OptionsIcon /></button>
                 {read && <button type="submit" className="pill">Add</button>}
               </form>
             )}
