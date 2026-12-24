@@ -1,8 +1,8 @@
 import {
   AlignLeft, ArrowDown, ArrowLeftRight, ArrowUp, Bell, BellOff, Briefcase, ChartColumn, ChartPie, Coins, Delete, ReceiptText, Tag, Target, CalendarArrowUp,
   CalendarClock, CalendarDays, CalendarX, Check, ChevronLeft, ChevronRight, CircleAlert,
-  CircleCheckBig, Clock, CodeXml, Copy, Download, Ellipsis, ExternalLink, FileText, Flag, FlagTriangleRight, Folder,
-  FolderPlus, Forward, Image, Info, Layers, ListTodo, LogOut, MessageCircle, Mic, Minus, Moon, Music,
+  CircleCheckBig, Clock, CodeXml, Copy, Download, Ellipsis, ExternalLink, FileText, Flag, FlagTriangleRight, Flame, Folder,
+  FolderPlus, Forward, Image, Info, Layers, LayoutDashboard, ListTodo, LogOut, MessageCircle, Mic, Minus, Moon, Music, Newspaper, NotebookPen,
   Palette, Paperclip, Pencil, Plus, Repeat, Reply, RotateCw, Search, SendHorizontal, Settings,
   ShieldCheck, Shuffle, SlidersHorizontal, Smile, SquareSlash, Sticker, Sun, SunMoon, Sunrise,
   Sunset, Trash2, TriangleAlert, Undo2, Unlink, Upload, User, Video, Volume2, Wallet, X,
@@ -13,6 +13,10 @@ const icon = (Shape: LucideIcon) => () => <Shape size={20} strokeWidth={1.8} ari
 
 export const ChatIcon = icon(MessageCircle);
 export const BriefcaseIcon = icon(Briefcase);
+export const NewsIcon = icon(Newspaper);
+export const DashboardIcon = icon(LayoutDashboard);
+export const HabitsIcon = icon(Flame);
+export const NotebookIcon = icon(NotebookPen);
 export const WalletIcon = icon(Wallet);
 export const TasksIcon = icon(ListTodo);
 export const MinusIcon = icon(Minus);

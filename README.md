@@ -4,7 +4,7 @@
 
 A dashboard for tracking everything. So far it has a web chat with your **Instinct** Telegram bot,
 tasks with reminders, and expenses with budgets. Anyone can sign in with Google and connect their own
-Telegram account. Jobs come next.
+Telegram account. A dashboard, jobs, news, habits and notes come next.
 
 ## How it works
 

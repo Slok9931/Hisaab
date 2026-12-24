@@ -1,11 +1,17 @@
 import type { ReactNode } from "react";
 import type { Route } from "../hooks/useRoute";
 import type { User } from "../types";
-import { BriefcaseIcon, ChatIcon, LogoutIcon, SettingsIcon, TasksIcon, WalletIcon } from "./Icons";
+import {
+  BriefcaseIcon, ChatIcon, DashboardIcon, HabitsIcon, LogoutIcon, NewsIcon, NotebookIcon, SettingsIcon, TasksIcon, WalletIcon,
+} from "./Icons";
 import { Logo } from "./Logo";
 
 const UPCOMING = [
+  { label: "Dashboard", icon: <DashboardIcon /> },
   { label: "Jobs", icon: <BriefcaseIcon /> },
+  { label: "News", icon: <NewsIcon /> },
+  { label: "Habits", icon: <HabitsIcon /> },
+  { label: "Notes", icon: <NotebookIcon /> },
 ];
 
 const PAGES = [
