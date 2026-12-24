@@ -51,9 +51,12 @@ class Pusher:
         # Push services want a contact address for the sender.
         self._contact = settings.public_url if settings.secure_cookies else "https://example.com"
 
-    async def send(self, user_id: str, title: str, body: str, tag: str) -> int:
-        """Returns how many devices the push services accepted it for."""
-        data = json.dumps({"title": title, "body": body[:MAX_TEXT], "tag": tag})
+    async def send(
+        self, user_id: str, title: str, body: str, tag: str, url: str = "/#chat", **details
+    ) -> int:
+        """Opens `url` when pressed. Returns how many devices the push services accepted it for."""
+        message = {"title": title[:MAX_TEXT], "body": body[:MAX_TEXT], "tag": tag, "url": url}
+        data = json.dumps(message | details)
         devices = await self._store.devices(user_id)
         sent = await asyncio.gather(*(self._send_one(user_id, d, data) for d in devices))
         return sum(sent)

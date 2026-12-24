@@ -188,10 +188,10 @@ def test_unread_messages_are_sent_even_when_nobody_has_the_page_open(servers, po
         gateway.receive(3, "Second")
         await asyncio.sleep(0.3)
         assert [phone.read(data) for _, data, _ in posted.items] == [
-            {"title": "Instinct", "body": "Second", "tag": "a_bot-message"}
+            {"title": "Instinct", "body": "Second", "tag": "a_bot-message", "url": "/#chat"}
         ]
 
-        await store.remove_devices("me")
+        await store.remove_device("me", phone.subscription["endpoint"])
         await server.watch()
         await server.tidy()
         assert not gateway.open
@@ -210,6 +210,8 @@ def test_a_lost_session_is_announced_once(servers, posted):
         await server.watch()
         assert len(posted.items) == 1
         assert "signed Hisaab out" in phone.read(posted.items[0][1])["body"]
+        assert await store.get("me") is None
+        assert await store.devices("me")  # task reminders still arrive
 
     servers(scenario)
 

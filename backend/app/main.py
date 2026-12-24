@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import auth, chat, connect, push
+from app import auth, chat, connect, push, tasks
 from app.accounts import AccountStore
 from app.config import Settings, get_settings
 from app.connections import Connections
@@ -21,6 +21,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     store = AccountStore(settings)
     pusher = push.Pusher(store, settings)
     connections = Connections(store, pusher)
+    task_store = tasks.TaskStore(store.sessions)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -28,7 +29,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             logger.warning("Using SQLite. Connections are lost on redeploy without a disk.")
         await store.open()
         tidying = asyncio.create_task(connections.tend_forever())
+        reminding = asyncio.create_task(tasks.remind_forever(task_store, pusher))
         yield
+        reminding.cancel()
         tidying.cancel()
         await connections.close()
         await store.close()
@@ -41,6 +44,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.connections = connections
     app.state.store = store
     app.state.pusher = pusher
+    app.state.tasks = task_store
     app.add_middleware(
         SessionMiddleware,
         secret_key=settings.session_secret.get_secret_value(),
@@ -54,6 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(connect.router)
     app.include_router(chat.router)
     app.include_router(push.router)
+    app.include_router(tasks.router)
 
     @app.get("/api/health")
     async def health() -> dict[str, str]:

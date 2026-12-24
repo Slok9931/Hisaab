@@ -275,10 +275,13 @@ class Connections:
                     gateway = self._open(user_id, account)
             await asyncio.wait_for(gateway.stay_connected(), 30)
         except (TelegramDisconnected, errors.UnauthorizedError, errors.AuthKeyDuplicatedError):
+            async with self._locks[user_id]:
+                if self._gateways.get(user_id) is not gateway:
+                    return  # You have connected again meanwhile.
+                await self._drop(user_id)
+                await self._store.delete(user_id)  # It can't be used again.
             text = "Telegram has signed Hisaab out. Open Hisaab to connect again"
             await self._pusher.send(user_id, "Hisaab", text, "hisaab")
-            await self._store.remove_devices(user_id)  # The page adds it back when opened.
-            await self.drop(user_id)
         except Exception as error:
             logger.warning("Could not watch for new messages: %s", type(error).__name__)
 

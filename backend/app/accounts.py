@@ -113,6 +113,10 @@ class AccountStore:
         key = hmac.new(self._key, user_id.encode(), hashlib.sha256).digest()
         return Fernet(base64.urlsafe_b64encode(key))
 
+    @property
+    def sessions(self) -> async_sessionmaker:
+        return self._session
+
     async def open(self) -> None:
         await create_tables(self._engine)
 
@@ -159,7 +163,6 @@ class AccountStore:
     async def delete(self, user_id: str) -> None:
         async with self._session.begin() as session:
             await session.execute(delete(AccountRow).where(AccountRow.user_id == user_id))
-            await session.execute(delete(DeviceRow).where(DeviceRow.user_id == user_id))
 
     # Devices that get notifications
 
@@ -188,10 +191,6 @@ class AccountStore:
                     DeviceRow.id == device_id(endpoint), DeviceRow.user_id == user_id
                 )
             )
-
-    async def remove_devices(self, user_id: str) -> None:
-        async with self._session.begin() as session:
-            await session.execute(delete(DeviceRow).where(DeviceRow.user_id == user_id))
 
     async def devices(self, user_id: str) -> list[dict]:
         async with self._session() as session:
