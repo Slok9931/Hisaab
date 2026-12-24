@@ -9,6 +9,7 @@ import { useTelegram } from "./hooks/useTelegram";
 import { ChatPage } from "./pages/ChatPage";
 import { ConnectPage } from "./pages/ConnectPage";
 import { LoginPage } from "./pages/LoginPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { TasksPage } from "./pages/TasksPage";
 import type { User } from "./types";
 
@@ -58,7 +59,9 @@ function Home({ user, onSignedOut, onLogout }: {
       <BotContext value={bot}>
         <div className="shell">
           <Sidebar user={user} page={page} onLogout={onLogout} />
-          {page === "tasks" ? (
+          {page === "settings" ? (
+            <SettingsPage user={user} onLogout={onLogout} />
+          ) : page === "tasks" ? (
             <TasksPage openId={task} onSignedOut={onSignedOut} onLogout={onLogout} />
           ) : (
             <ChatPage

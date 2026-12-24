@@ -25,8 +25,10 @@ function Growing({ value, onChange, ...rest }: {
 }) {
   const box = useRef<HTMLTextAreaElement>(null);
   const fit = () => {
-    box.current!.style.height = "auto";
-    box.current!.style.height = `${box.current!.scrollHeight}px`;
+    const el = box.current;
+    if (!el) return; // The editor was just closed.
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
   };
   useLayoutEffect(fit, [value]);
   // Also once the sheet it is in has opened, and when the phone is turned.

@@ -1,11 +1,11 @@
 import {
   AlignLeft, ArrowDown, ArrowLeftRight, ArrowUp, Bell, BellOff, Briefcase, CalendarArrowUp,
   CalendarClock, CalendarDays, CalendarX, Check, ChevronLeft, ChevronRight, CircleAlert,
-  CircleCheckBig, Clock, Copy, Download, Ellipsis, ExternalLink, FileText, Flag, Folder,
+  CircleCheckBig, Clock, CodeXml, Copy, Download, Ellipsis, ExternalLink, FileText, Flag, Folder,
   FolderPlus, Forward, Image, Info, Layers, ListTodo, LogOut, MessageCircle, Mic, Moon, Music,
-  Paperclip, Pencil, Plus, Repeat, Reply, RotateCw, Search, SendHorizontal, SlidersHorizontal,
-  Smile, SquareSlash, Sticker, Sun, Sunrise, Sunset, Trash2, TriangleAlert, Undo2, Unlink, Upload,
-  Video, Volume2, Wallet, X,
+  Palette, Paperclip, Pencil, Plus, Repeat, Reply, RotateCw, Search, SendHorizontal, Settings,
+  ShieldCheck, Shuffle, SlidersHorizontal, Smile, SquareSlash, Sticker, Sun, SunMoon, Sunrise,
+  Sunset, Trash2, TriangleAlert, Undo2, Unlink, Upload, Video, Volume2, Wallet, X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -70,6 +70,12 @@ export const VideoIcon = icon(Video);
 export const MusicIcon = icon(Music);
 export const StickerIcon = icon(Sticker);
 export const InfoIcon = icon(Info);
+export const SettingsIcon = icon(Settings);
+export const PaletteIcon = icon(Palette);
+export const ShuffleIcon = icon(Shuffle);
+export const ShieldIcon = icon(ShieldCheck);
+export const CodeIcon = icon(CodeXml);
+export const AutoIcon = icon(SunMoon);
 
 /** One tick for sent, two overlapping ticks for read. */
 export const TicksIcon = ({ double }: { double: boolean }) => (

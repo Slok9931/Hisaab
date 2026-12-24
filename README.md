@@ -55,6 +55,16 @@ Reminders go to every device where you have turned on notifications. The server 
 every 20 seconds and sends each one once. If it was down, they arrive when it is back, unless they
 are more than a day old.
 
+## Themes
+
+**Settings > Theme** has 23 looks: Hisaab's own (automatic, light and dark), and 20 with palettes from
+[daisyUI](https://daisyui.com) (MIT). It can also pick a new one every day. The logo and the browser
+tab's icon follow the theme. The icon on a phone's home screen can't, because phones keep the one from
+when you added it. Each device remembers its own choice.
+
+To add or change themes, edit `frontend/scripts/make-themes.mjs` and run `npm run themes`. It also
+adjusts colours that would be hard to read.
+
 ## Setup
 
 1. **Google OAuth:** in Google Cloud Console, create an OAuth client of type *Web application*

@@ -1,6 +1,6 @@
 import type { Route } from "../hooks/useRoute";
 import type { User } from "../types";
-import { BriefcaseIcon, ChatIcon, LogoutIcon, TasksIcon, WalletIcon } from "./Icons";
+import { BriefcaseIcon, ChatIcon, LogoutIcon, SettingsIcon, TasksIcon, WalletIcon } from "./Icons";
 import { Logo } from "./Logo";
 
 const UPCOMING = [
@@ -11,6 +11,7 @@ const UPCOMING = [
 const PAGES = [
   { page: "chat", label: "Chat", icon: <ChatIcon /> },
   { page: "tasks", label: "Tasks", icon: <TasksIcon /> },
+  { page: "settings", label: "Settings", icon: <SettingsIcon /> },
 ];
 
 /** The bar at the bottom of the screen on phones. */

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 export interface Route {
-  page: "chat" | "tasks";
+  page: "chat" | "tasks" | "settings";
   /** The task to open, for example from a reminder. */
   task: string | null;
 }
@@ -9,7 +9,7 @@ export interface Route {
 /** The address after the #, such as #tasks or #tasks/<id>. */
 function read(): Route {
   const [page, task] = location.hash.slice(1).split("/");
-  return { page: page === "tasks" ? "tasks" : "chat", task: task || null };
+  return { page: page === "tasks" || page === "settings" ? page : "chat", task: task || null };
 }
 
 export function useRoute() {

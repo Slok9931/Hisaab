@@ -3,14 +3,14 @@
 /* Header */
 .chat-header { position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
 .chat-header h1 { font-size: 16px; letter-spacing: -0.01em; }
-.bot-avatar { position: relative; flex: none; width: 42px; height: 42px; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: #fff; color: var(--teal); font: 650 18px var(--display); box-shadow: 0 0 0 1px var(--line); }
+.bot-avatar { position: relative; flex: none; width: 42px; height: 42px; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font: 650 18px var(--display); box-shadow: 0 0 0 1px var(--line); }
 .bot-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .status { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.4; color: var(--muted); }
 .status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #2ba673; }
 .status.down::before { background: var(--danger); }
 .header-tools { display: flex; gap: 4px; margin-left: auto; }
 
-.banner { z-index: 1; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 7px 16px; font-size: 14px; background: color-mix(in srgb, var(--marigold) 22%, var(--surface)); }
+.banner { z-index: 1; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 7px 16px; font-size: 14px; background: color-mix(in srgb, var(--highlight) 22%, var(--surface)); }
 .banner.error { background: color-mix(in srgb, var(--danger) 14%, var(--surface)); }
 .banner button { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; }
 .banner svg { flex: none; width: 18px; height: 18px; }
@@ -57,7 +57,7 @@
 .bubble.bare, .mine .bubble.bare { padding: 0; background: none; box-shadow: none; color: var(--text); }
 .bubble.sending, .bubble.drafting { opacity: 0.72; }
 .bubble.failed { box-shadow: 0 0 0 2px var(--danger); }
-.highlighted .bubble { box-shadow: 0 0 0 3px var(--marigold); }
+.highlighted .bubble { box-shadow: 0 0 0 3px var(--highlight); }
 .failed-actions { display: flex; gap: 14px; padding: 0 4px; font-size: 13px; font-weight: 550; color: var(--danger); }
 
 /* The time shares the last line of text. An invisible copy keeps the space free for it. */
@@ -81,7 +81,7 @@
 .spoiler span { opacity: 0; }
 .forwarded, .extra { display: block; font-size: 13px; opacity: 0.75; }
 .quote, .link-preview { display: block; padding: 6px 11px; border-radius: 10px; background: var(--accent-soft); font-size: 13.5px; line-height: 1.4; text-align: left; text-decoration: none; }
-.mine .quote, .mine .link-preview { background: rgb(255 255 255 / 0.14); }
+.mine .quote, .mine .link-preview { background: color-mix(in srgb, var(--mine-text) 14%, transparent); }
 .quote { width: 100%; margin: 1px 0 6px; }
 .quote strong, .quote span { display: block; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .quote strong, .link-preview small { font-weight: 600; color: var(--accent); }
@@ -107,7 +107,7 @@
 .sticker { display: block; width: 160px; height: 160px; object-fit: contain; }
 .audio { display: flex; align-items: center; gap: 12px; width: 270px; max-width: 100%; padding: 3px 0; }
 .audio > button { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
-.mine .audio > button { background: #fff; color: var(--teal); }
+.mine .audio > button { background: var(--mine-text); color: var(--mine); }
 .audio > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .audio-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 550; }
 .audio small { font-size: 12px; opacity: 0.75; font-variant-numeric: tabular-nums; }
@@ -118,13 +118,13 @@
 .audio input::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: currentColor; }
 .file { display: flex; align-items: center; gap: 12px; padding: 3px 0; text-decoration: none; }
 .file > span:first-child, .file > img { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 12px; object-fit: cover; background: var(--accent-soft); color: var(--accent); }
-.mine .file > span:first-child { background: rgb(255 255 255 / 0.16); color: inherit; }
+.mine .file > span:first-child { background: color-mix(in srgb, var(--mine-text) 16%, transparent); color: inherit; }
 .file > svg { flex: none; opacity: 0.7; }
 .file ~ time { margin-top: -4px; }
 .file-text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14px; line-height: 1.4; }
 .file-text strong { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
 .file-text small { font-size: 12.5px; opacity: 0.75; }
-.bubble progress { display: block; width: 100%; height: 5px; margin: 7px 0; accent-color: var(--marigold); }
+.bubble progress { display: block; width: 100%; height: 5px; margin: 7px 0; accent-color: var(--highlight); }
 
 /* Actions, reactions and bot buttons */
 .bubble-actions { display: flex; flex: none; opacity: 0; color: var(--muted); transition: opacity 0.12s; }
