@@ -1,5 +1,5 @@
 import { addDays, toDate, toDay, today } from "./tasks";
-import type { Importance, Story } from "./types";
+import type { Importance, Message, Story } from "./types";
 
 export const IMPORTANCE: Record<Importance, { name: string; colour: string; means: string }> = {
   high: { name: "High", colour: "red", means: "Worth reading now" },
@@ -33,4 +33,18 @@ export function sourceOf(story: Story) {
 export function found(story: Story, words: string[]) {
   const text = [story.title, story.what, story.why, story.topic, sourceOf(story)].join(" ").toLowerCase();
   return words.every((word) => text.includes(word));
+}
+
+/** The first line of a message that adds stories, see read_stories in backend/app/news.py. */
+const NEWS_BLOCK = /^\W{0,4}#news\b/im;
+
+const isNews = (message: Message) => NEWS_BLOCK.test(message.text);
+
+/** Leaves out what the bot writes to add stories, which the News page shows instead. */
+export function withoutNews(messages: Message[]) {
+  const hidden = new Set(messages.filter(isNews).map((m) => m.id));
+  if (!hidden.size) return messages;
+  return messages
+    .filter((m) => !hidden.has(m.id))
+    .map((m) => (m.reply_to && hidden.has(m.reply_to) ? { ...m, reply_to: null } : m));
 }
