@@ -8,7 +8,6 @@ import { Logo } from "./Logo";
 
 const UPCOMING = [
   { label: "Dashboard", icon: <DashboardIcon /> },
-  { label: "Jobs", icon: <BriefcaseIcon /> },
   { label: "News", icon: <NewsIcon /> },
   { label: "Habits", icon: <HabitsIcon /> },
   { label: "Notes", icon: <NotebookIcon /> },
@@ -18,6 +17,7 @@ const PAGES = [
   { page: "chat", label: "Chat", icon: <ChatIcon /> },
   { page: "tasks", label: "Tasks", icon: <TasksIcon /> },
   { page: "expenses", label: "Expenses", icon: <WalletIcon /> },
+  { page: "jobs", label: "Jobs", icon: <BriefcaseIcon /> },
   { page: "settings", label: "Settings", icon: <SettingsIcon /> },
 ];
 

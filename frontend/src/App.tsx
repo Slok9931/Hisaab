@@ -10,6 +10,7 @@ import { useUnread } from "./hooks/useUnread";
 import { ChatPage } from "./pages/ChatPage";
 import { ConnectPage } from "./pages/ConnectPage";
 import { ExpensesPage } from "./pages/ExpensesPage";
+import { JobsPage } from "./pages/JobsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { TasksPage } from "./pages/TasksPage";
@@ -38,7 +39,7 @@ function Home({ user, onSignedOut, onLogout }: {
   const bot = useMemo(() => ({ username, name }), [username, name]);
 
   const notifications = useNotificationSwitch();
-  const { page, task } = useRoute();
+  const { page, id } = useRoute();
   const connected = status?.step === "ready" && !!username;
   const unread = useUnread(connected && page !== "chat", telegram.accessLost);
 
@@ -67,8 +68,10 @@ function Home({ user, onSignedOut, onLogout }: {
             <SettingsPage user={user} onLogout={onLogout} />
           ) : page === "expenses" ? (
             <ExpensesPage onSignedOut={onSignedOut} />
+          ) : page === "jobs" ? (
+            <JobsPage openId={id} onSignedOut={onSignedOut} />
           ) : page === "tasks" ? (
-            <TasksPage openId={task} onSignedOut={onSignedOut} onLogout={onLogout} />
+            <TasksPage openId={id} onSignedOut={onSignedOut} onLogout={onLogout} />
           ) : (
             <ChatPage
               key={bot.username}

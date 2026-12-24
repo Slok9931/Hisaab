@@ -47,6 +47,7 @@ export function ConnectPage({ user, status, message, run, onDisconnect, onLogout
           <span>{user.email}</span>
           <a className="text-button" href="#tasks">Tasks</a>
           <a className="text-button" href="#expenses">Expenses</a>
+          <a className="text-button" href="#jobs">Jobs</a>
           <button className="text-button" onClick={onLogout}>Sign out</button>
         </header>
         <ol className="steps" aria-label="Progress">

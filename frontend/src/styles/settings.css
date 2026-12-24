@@ -10,7 +10,7 @@
 .settings h2 svg { width: 18px; height: 18px; color: var(--accent); }
 .settings-card { padding: 14px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-bubble); }
 .settings-card.menu-items { padding: 6px; }
-.menu-items a > svg:last-child { width: 17px; margin-left: auto; }
+.menu-items a > svg:last-child:not(:first-child) { width: 17px; margin-left: auto; }
 .profile { display: flex; align-items: center; gap: 12px; }
 .profile .avatar { width: 46px; height: 46px; font-size: 19px; }
 .profile .account-text { font-size: 15px; }

@@ -232,3 +232,59 @@ export interface MessageActions {
   jumpTo: (id: number) => void;
   openPhoto: (id: number) => void;
 }
+
+export type Stage = "saved" | "applied" | "test" | "interview" | "offer" | "rejected" | "withdrawn";
+export type JobEvent = "test" | "interview" | "talk" | "other";
+export type JobReminder = "deadline" | "test" | "interview" | "follow_up" | "other";
+export type EventResult = "cleared" | "waiting" | "failed";
+
+export interface Contact {
+  name: string;
+  /** A phone number, an address or a link. */
+  reach: string;
+}
+
+/** Something in the timeline of an application. */
+export interface Moment {
+  id: string;
+  type: "stage" | "event" | "note";
+  day: string;
+  /** When it was written down. */
+  at: string;
+  text: string;
+  stage: Stage | null;
+  event: JobEvent | null;
+  result: EventResult | null;
+}
+
+export interface JobFields {
+  company: string;
+  role: string;
+  website: string;
+  job_url: string;
+  stage: Stage;
+  starred: boolean;
+  kind: "full_time" | "internship" | "contract" | null;
+  /** How you applied. */
+  source: "campus" | "off_campus" | "referral" | null;
+  place: "office" | "hybrid" | "remote" | null;
+  location: string;
+  /** In your own words, such as "9 LPA". */
+  pay: string;
+  resume: string;
+  contacts: Contact[];
+  notes: string;
+  applied_on: string | null;
+  deadline: string | null;
+  event_kind: JobEvent | null;
+  event_date: string | null;
+  event_time: string | null;
+  remind_kind: JobReminder | null;
+  /** "2026-12-24T09:00" on your own clock. */
+  remind_local: string | null;
+}
+export interface Job extends JobFields {
+  id: string;
+  timeline: Moment[];
+  created_at: string;
+}

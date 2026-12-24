@@ -1,5 +1,5 @@
 import type {
-  Book, Bot, BotInfo, Category, CategoryDetails, Entry, EntryFields, EntryRepeat, History, Message, PendingMessage, Rule, SectionDetails, SendMode, Task, TaskChange, TaskList, TaskSection, TelegramStatus, Updates, User,
+  Book, Bot, BotInfo, Category, CategoryDetails, Entry, EntryFields, EntryRepeat, EventResult, History, Job, JobFields, Message, PendingMessage, Rule, SectionDetails, SendMode, Task, TaskChange, TaskList, TaskSection, TelegramStatus, Updates, User,
 } from "./types";
 
 export const MAX_FILE_MB = 50;
@@ -115,6 +115,17 @@ export const api = {
     setBudget: (category: string, amount: number | null) => send<void>("PUT", "/expenses/budgets", { category, amount }),
     setCurrency: (currency: string) => send<void>("PUT", "/expenses/preferences", { currency }),
   },
+  jobs: {
+    all: () => request<Job[]>("/jobs"),
+    add: (job: Partial<JobFields>) => send<Job>("POST", "/jobs", { ...job, timezone: timezone() }),
+    change: (id: string, fields: Partial<JobFields>) => send<Job>("PATCH", `/jobs/${id}`, { ...fields, timezone: timezone() }),
+    remove: (id: string) => send<void>("DELETE", `/jobs/${id}`),
+    finishEvent: (id: string, result: EventResult) => send<Job>("POST", `/jobs/${id}/event`, { result }),
+    addNote: (id: string, note: { text: string; day: string }) => send<Job>("POST", `/jobs/${id}/timeline`, note),
+    changeMoment: (id: string, moment: string, change: { text?: string; day?: string }) =>
+      send<Job>("PATCH", `/jobs/${id}/timeline/${moment}`, change),
+    removeMoment: (id: string, moment: string) => send<Job>("DELETE", `/jobs/${id}/timeline/${moment}`),
+  },
   info: () => request<BotInfo>("/chat/info"),
   updates: (since: number | null, signal: AbortSignal) =>
     request<Updates>(`/chat/updates${since === null ? "" : `?since=${since}`}`, { signal }),
@@ -144,3 +155,4 @@ export const previewUrl = (m: Message) =>
   `${base(m.id)}/preview?v=${encodeURIComponent(m.preview!.url)}`;
 
 export const EXPORT_URL = "/api/expenses/export";
+export const JOBS_EXPORT_URL = "/api/jobs/export";

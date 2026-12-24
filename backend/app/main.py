@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import auth, chat, connect, expenses, push, tasks
+from app import auth, chat, connect, expenses, jobs, push, tasks
 from app.accounts import AccountStore
 from app.config import Settings, get_settings
 from app.connections import Connections
@@ -22,6 +22,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     pusher = push.Pusher(store, settings)
     connections = Connections(store, pusher)
     task_store = tasks.TaskStore(store.sessions)
+    job_store = jobs.JobStore(store.sessions)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -29,9 +30,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             logger.warning("Using SQLite. Connections are lost on redeploy without a disk.")
         await store.open()
         tidying = asyncio.create_task(connections.tend_forever())
-        reminding = asyncio.create_task(tasks.remind_forever(task_store, pusher))
+        reminding = [
+            asyncio.create_task(tasks.remind_forever(task_store, pusher)),
+            asyncio.create_task(jobs.remind_forever(job_store, pusher)),
+        ]
         yield
-        reminding.cancel()
+        for loop in reminding:
+            loop.cancel()
         tidying.cancel()
         await connections.close()
         await store.close()
@@ -46,6 +51,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.pusher = pusher
     app.state.tasks = task_store
     app.state.expenses = expenses.ExpenseStore(store.sessions)
+    app.state.jobs = job_store
     app.add_middleware(
         SessionMiddleware,
         secret_key=settings.session_secret.get_secret_value(),
@@ -61,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(push.router)
     app.include_router(tasks.router)
     app.include_router(expenses.router)
+    app.include_router(jobs.router)
 
     @app.get("/api/health")
     async def health() -> dict[str, str]:

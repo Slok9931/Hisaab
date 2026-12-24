@@ -311,7 +311,7 @@ class FakePusher:
     def __init__(self):
         self.sent, self.works = [], True
 
-    async def send(self, user_id, title, body, tag, url, task):
+    async def send(self, user_id, title, body, tag, url, task=None):
         self.sent.append((title, body, url))
         return int(self.works)
 

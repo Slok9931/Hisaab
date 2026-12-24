@@ -1,5 +1,5 @@
 import {
-  AlignLeft, ArrowDown, ArrowLeftRight, ArrowUp, Bell, BellOff, Briefcase, ChartColumn, ChartPie, Coins, Delete, ReceiptText, Tag, Target, CalendarArrowUp,
+  AlignLeft, ArrowDown, ArrowLeftRight, ArrowUp, Award, Bell, BellOff, Bookmark, Briefcase, Building2, CirclePause, CircleX, FileUser, Globe, Kanban, Laptop, Link, MapPin, MessagesSquare, Presentation, Send, Star, Users, ChartColumn, ChartPie, Coins, Delete, ReceiptText, Tag, Target, CalendarArrowUp,
   CalendarClock, CalendarDays, CalendarX, Check, ChevronLeft, ChevronRight, CircleAlert,
   CircleCheckBig, Clock, CodeXml, Copy, Download, Ellipsis, ExternalLink, FileText, Flag, FlagTriangleRight, Flame, Folder,
   FolderPlus, Forward, Image, Info, Layers, LayoutDashboard, ListTodo, LogOut, MessageCircle, Mic, Minus, Moon, Music, Newspaper, NotebookPen,
@@ -13,6 +13,22 @@ const icon = (Shape: LucideIcon) => () => <Shape size={20} strokeWidth={1.8} ari
 
 export const ChatIcon = icon(MessageCircle);
 export const BriefcaseIcon = icon(Briefcase);
+export const BoardIcon = icon(Kanban);
+export const SavedIcon = icon(Bookmark);
+export const AppliedIcon = icon(Send);
+export const TestIcon = icon(Laptop);
+export const InterviewIcon = icon(MessagesSquare);
+export const OfferIcon = icon(Award);
+export const RejectedIcon = icon(CircleX);
+export const WithdrawnIcon = icon(CirclePause);
+export const TalkIcon = icon(Presentation);
+export const CompanyIcon = icon(Building2);
+export const WebsiteIcon = icon(Globe);
+export const LinkIcon = icon(Link);
+export const PlaceIcon = icon(MapPin);
+export const ResumeIcon = icon(FileUser);
+export const StarIcon = icon(Star);
+export const PeopleIcon = icon(Users);
 export const NewsIcon = icon(Newspaper);
 export const DashboardIcon = icon(LayoutDashboard);
 export const HabitsIcon = icon(Flame);

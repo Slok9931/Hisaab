@@ -35,9 +35,9 @@ export async function stopPush() {
 }
 
 /** Removes a task's reminder, or otherwise everything about the chat, once you have seen it. */
-export async function clearNotifications(task?: string) {
+export async function clearNotifications(tag?: string) {
   const registration = await navigator.serviceWorker?.getRegistration();
   for (const shown of (await registration?.getNotifications()) ?? []) {
-    if (task ? shown.tag === `task-${task}` : !shown.tag.startsWith("task-")) shown.close();
+    if (tag ? shown.tag === tag : !/^(task|job)-/.test(shown.tag)) shown.close();
   }
 }

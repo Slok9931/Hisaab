@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isTouch } from "../../device";
 import { useNotifications } from "../../hooks/useNotifications";
 import {
@@ -10,46 +10,11 @@ import {
   TrashIcon,
 } from "../Icons";
 import { CategoryIcon } from "../ui/CategoryIcon";
+import { Growing } from "../ui/Growing";
 import { Options } from "../ui/Options";
 import { DuePicker, EndPicker, Property, ReminderPicker, RepeatPicker, TimePicker } from "./pickers";
 
 const NO_REPEAT = { repeat: "none", repeat_days: null, repeat_until: null, repeat_left: null } as const;
-
-/** Text that grows with what you type. */
-function Growing({ value, onChange, ...rest }: {
-  value: string;
-  onChange: (value: string) => void;
-  className: string;
-  placeholder: string;
-  maxLength: number;
-  autoFocus?: boolean;
-  "data-focus"?: true;
-  onKeyDown?: (event: KeyboardEvent) => void;
-}) {
-  const box = useRef<HTMLTextAreaElement>(null);
-  const fit = () => {
-    const el = box.current;
-    if (!el) return; // The editor was just closed.
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
-  };
-  useLayoutEffect(fit, [value]);
-  // Also once the sheet it is in has opened, and when the phone is turned.
-  useEffect(() => {
-    let width = 0;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry.contentRect.width === width) return;
-      width = entry.contentRect.width;
-      fit();
-    });
-    observer.observe(box.current!);
-    return () => observer.disconnect();
-  }, []);
-  return (
-    <textarea ref={box} rows={1} value={value} aria-label={rest.placeholder}
-      onChange={(e) => onChange(e.target.value)} {...rest} />
-  );
-}
 
 /** Sets everything about a task. Changes to an existing one are saved when you leave it. */
 export function TaskEditor({ task, start, sections, onSave, onRemove, onToggle, onClose, onProblem }: {

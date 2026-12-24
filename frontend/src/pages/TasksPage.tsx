@@ -107,7 +107,7 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
     if (!openId || !loaded) return;
     setAdding(null);
     setEditing(openId);
-    void clearNotifications(openId);
+    void clearNotifications(`task-${openId}`);
     location.replace("#tasks");
   }, [openId, loaded]);
 

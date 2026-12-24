@@ -129,7 +129,7 @@ export const reminderAt = (day: string, time: string | null, minutesBefore: numb
   toLocal(new Date(dueMoment(day, time).getTime() - minutesBefore * MINUTE));
 
 /** How long before the task is due, or null if it isn't tied to that. */
-export function minutesBefore({ due_date, due_time, remind_local }: TaskFields) {
+export function minutesBefore({ due_date, due_time, remind_local }: Pick<TaskFields, "due_date" | "due_time" | "remind_local">) {
   if (!due_date || !remind_local) return null;
   const minutes = (dueMoment(due_date, due_time).getTime() - new Date(remind_local).getTime()) / MINUTE;
   return reminderChoices(due_time).some(([m]) => m === minutes) ? minutes : null;

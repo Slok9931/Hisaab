@@ -3,8 +3,8 @@
 *Not in Qitaab*
 
 A dashboard for tracking everything. So far it has a web chat with your **Instinct** Telegram bot,
-tasks with reminders, and expenses with budgets. Anyone can sign in with Google and connect their own
-Telegram account. A dashboard, jobs, news, habits and notes come next.
+tasks with reminders, expenses with budgets, and job applications. Anyone can sign in with Google and
+connect their own Telegram account. A dashboard, news, habits and notes come next.
 
 ## How it works
 
@@ -12,7 +12,7 @@ Telegram account. A dashboard, jobs, news, habits and notes come next.
 
 The bot has no API, so the server signs in as your own Telegram account and only reads and
 writes the chat with the bot you choose. Telegram stores the messages. The database holds each
-person's encrypted Telegram credentials, their bot's name, their tasks and their expenses.
+person's encrypted Telegram credentials, their bot's name, their tasks, expenses and job applications.
 
 Each person has their own Telegram connection, closed after 10 idle minutes. Connections and
 half-finished logins live in memory, so run a single server process.
@@ -72,6 +72,24 @@ Expenses work without connecting Telegram.
   convert amounts), search, and a spreadsheet download
 
 Charts are drawn with [Apache ECharts](https://echarts.apache.org), loaded only on this page.
+
+## Jobs
+
+Jobs work without connecting Telegram.
+
+- **Board:** saved, applied, online test, interview, offer, and what is closed. On computers, drag an
+  application to another stage. On phones, swipe it right for the next one, or hold it for all of them
+- **Adding:** on computers, type a line such as "Infosys SDE 9 LPA by 5 Jan", or paste a link
+- Each application has its company, role, links, pay, location, dates, the next event and reminder,
+  the résumé you sent, people and notes
+- **Timeline:** stages add themselves, and you can write down anything else that happened. After a test
+  or an interview, Hisaab asks how it went
+- **Upcoming:** last days to apply, tests, interviews and reminders by date. What waits for you comes
+  first, such as an application without news for two weeks
+- **Progress:** how far your applications get, and which way of applying works
+- Search, and a download of everything as a spreadsheet
+
+Reminders are notifications, as for tasks.
 
 ## Themes
 
@@ -147,8 +165,8 @@ instance, which doesn't sleep.
   database and `ENCRYPTION_KEY`, could use every connected account. Protect both, and keep them
   apart.
 - Credentials are encrypted with a key specific to each person. Two-step passwords are never stored.
-- Tasks and expenses are not encrypted by Hisaab, so whoever can open the database can read them.
-- **Disconnect Telegram** ends the session and deletes the stored details. Tasks and expenses are kept. People can also
+- Tasks, expenses and job applications are not encrypted by Hisaab, so whoever can open the database can read them.
+- **Disconnect Telegram** ends the session and deletes the stored details. Everything else is kept. People can also
   end it themselves in Telegram > Settings > Devices.
 - Each person can ask for 5 login codes an hour.
 - Sessions are signed, HTTP-only cookies lasting 7 days.
