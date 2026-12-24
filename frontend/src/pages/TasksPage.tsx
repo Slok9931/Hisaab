@@ -8,7 +8,7 @@ import { NotificationsItem } from "../components/NotificationsItem";
 import { Popover, Sheet, usePopover } from "../components/Popover";
 import { Calendar } from "../components/tasks/Calendar";
 import { TaskEditor } from "../components/tasks/TaskEditor";
-import { TaskRow, type TaskActions } from "../components/tasks/TaskRow";
+import { LaterRow, TaskRow, type TaskActions } from "../components/tasks/TaskRow";
 import { SoundsItem } from "../components/SoundsItem";
 import { Banner } from "../components/ui/Banner";
 import { useConfirm } from "../components/ui/Confirm";
@@ -16,7 +16,7 @@ import { Ring } from "../components/ui/Ring";
 import { isPhone } from "../device";
 import { useTasks } from "../hooks/useTasks";
 import { clearNotifications } from "../push";
-import { addDays, blankTask, byUrgency, dayName, groupByDay, isOverdue, today, toDay } from "../tasks";
+import { addDays, blankTask, byUrgency, dayName, groupByDay, isOverdue, today, toDay, withoutLaterTimes } from "../tasks";
 import type { Task, TaskFields, TaskSection } from "../types";
 
 const VIEWS = {
@@ -29,6 +29,8 @@ const VIEWS = {
 type View = keyof typeof VIEWS;
 const VIEW_KEY = "hisaab:tasks-view";
 const UNDO_MS = 5000;
+/** How many days ahead Upcoming shows the later times of repeating tasks. */
+const DAYS_AHEAD = 7;
 
 const savedView = () => {
   const saved = sessionStorage.getItem(VIEW_KEY);
@@ -101,6 +103,7 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
   const sections = list?.sections ?? [];
   const tasks = useMemo(() => [...(list?.tasks ?? [])].sort(byUrgency), [list]);
   const open = tasks.filter((t) => !t.completed_at);
+  const laterOn = (d: string) => open.filter((t) => t.later.includes(d));
   const edited = tasks.find((t) => t.id === editing);
   const now = today();
 
@@ -130,10 +133,13 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
       void change(task.id, fields);
     },
     remove: async (task) => {
-      const text = `“${task.title}” will be gone for good.`;
-      if (!(await confirm({ title: "Delete this task?", text, action: "Delete" }))) return false;
+      const goesOn = task.repeat !== "none" && !task.completed_at;
+      const answer = await confirm(goesOn
+        ? { title: "Delete this repeating task?", text: `“${task.title}” will be gone for good.`, action: "Only this one", more: "This and all later ones" }
+        : { title: "Delete this task?", text: `“${task.title}” will be gone for good.`, action: "Delete" });
+      if (!answer) return false;
       setEditing((id) => (id === task.id ? null : id));
-      void remove(task.id);
+      void remove(task.id, answer === "more");
       return true;
     },
   }), [change, remove, confirm]);
@@ -178,10 +184,11 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
       ))}
     </ul>
   );
-  const group = (title: string, items: Task[], icon?: ReactNode, className = "") => items.length > 0 && (
+  const group = (title: string, items: Task[], icon?: ReactNode, className = "", later: Task[] = []) => items.length + later.length > 0 && (
     <section key={title} className={`group ${className}`}>
-      <div className="group-heading"><h2>{icon}{title} <small>{items.length}</small></h2></div>
-      {rows(items)}
+      <div className="group-heading"><h2>{icon}{title} <small>{items.length + later.length}</small></h2></div>
+      {items.length > 0 && rows(items)}
+      {later.length > 0 && <ul className="task-list">{later.map((t) => <LaterRow key={t.id} task={t} onOpen={actions.open} />)}</ul>}
     </section>
   );
   const empty = (title: string, text: string, icon = VIEWS[view].icon) => (
@@ -206,7 +213,10 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
     if (view === "upcoming") {
       const coming = open.filter((t) => t.due_date && t.due_date > now);
       if (!coming.length) return empty("Nothing coming up", "Tasks with a later date appear here.");
-      return [...groupByDay(coming, (t) => t.due_date!)].map(([d, items]) => group(dayName(d), items));
+      const byDay = groupByDay(coming, (t) => t.due_date!);
+      const soon = Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(now, i + 1)).filter((d) => laterOn(d).length);
+      return [...new Set([...byDay.keys(), ...soon])].sort()
+        .map((d) => group(dayName(d), byDay.get(d) ?? [], undefined, "", soon.includes(d) ? laterOn(d) : []));
     }
     if (view === "completed") {
       const closed = tasks.filter((t) => t.completed_at).sort((a, b) => b.completed_at!.localeCompare(a.completed_at!));
@@ -223,17 +233,18 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
       return (
         <>
           <Calendar tasks={tasks} day={day} onDay={setDay} onOpen={actions.open} />
-          {group(dayName(day), due) || <p className="day-empty">Nothing due {dayName(day).toLowerCase().replace(/^(?!today|tomorrow|yesterday)/, "on ")}</p>}
+          {group(dayName(day), due, undefined, "", laterOn(day)) || <p className="day-empty">Nothing due {dayName(day).toLowerCase().replace(/^(?!today|tomorrow|yesterday)/, "on ")}</p>}
         </>
       );
     }
-    const loose = open.filter((t) => !t.section_id);
+    const listed = withoutLaterTimes(open);
+    const loose = listed.filter((t) => !t.section_id);
     return (
       <>
         {loose.length > 0 && (sections.length ? group("No section", loose) : <section className="group">{rows(loose)}</section>)}
         {!open.length && !sections.length && empty("No open tasks", "Add your first one, and sort them into sections if you like.")}
         {sections.map((s) => {
-          const items = open.filter((t) => t.section_id === s.id);
+          const items = listed.filter((t) => t.section_id === s.id);
           return (
             <section key={s.id} className="group">
               {naming === s.id ? (
@@ -351,4 +362,4 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
   );
 }
 
-const fieldsOf = ({ id: _id, created_at: _created, completed_at: _completed, ...fields }: Task): TaskFields => fields;
+const fieldsOf = ({ id: _id, series: _series, later: _later, created_at: _created, completed_at: _completed, ...fields }: Task): TaskFields => fields;

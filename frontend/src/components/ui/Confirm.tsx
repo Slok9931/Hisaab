@@ -9,18 +9,21 @@ interface Question {
   /** What the button that goes ahead says. */
   action: string;
   icon?: ReactNode;
+  /** A second way to go ahead, for more than the first. */
+  more?: string;
 }
+type Answer = false | "yes" | "more";
 
-const ConfirmContext = createContext<(question: Question) => Promise<boolean>>(null!);
-/** Asks before something that can't be undone. Resolves to whether to go ahead. */
+const ConfirmContext = createContext<(question: Question) => Promise<Answer>>(null!);
+/** Asks before something that can't be undone. Resolves to false, or how to go ahead. */
 export const useConfirm = () => useContext(ConfirmContext);
 
 export function ConfirmProvider({ children }: { children: ReactNode }) {
-  const [asked, setAsked] = useState<(Question & { answer: (yes: boolean) => void }) | null>(null);
+  const [asked, setAsked] = useState<(Question & { answer: (answer: Answer) => void }) | null>(null);
   const ask = useCallback(
     (question: Question) =>
-      new Promise<boolean>((resolve) => {
-        setAsked({ ...question, answer: (yes) => { setAsked(null); resolve(yes); } });
+      new Promise<Answer>((resolve) => {
+        setAsked({ ...question, answer: (answer) => { setAsked(null); resolve(answer); } });
       }),
     [],
   );
@@ -32,8 +35,8 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   );
 }
 
-function ConfirmDialog({ title, text, action, icon = <TrashIcon />, answer }: Question & {
-  answer: (yes: boolean) => void;
+function ConfirmDialog({ title, text, action, more, icon = <TrashIcon />, answer }: Question & {
+  answer: (answer: Answer) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
@@ -49,9 +52,10 @@ function ConfirmDialog({ title, text, action, icon = <TrashIcon />, answer }: Qu
         <span className="confirm-icon">{icon}</span>
         <h2 id="confirm-title">{title}</h2>
         <p id="confirm-text">{text}</p>
-        <div>
+        <div className={more && "stacked"}>
           <button ref={cancel} onClick={() => answer(false)}>Cancel</button>
-          <button className="go" onClick={() => answer(true)}>{action}</button>
+          <button className="go" onClick={() => answer("yes")}>{action}</button>
+          {more && <button className="go" onClick={() => answer("more")}>{more}</button>}
         </div>
       </div>
     </dialog>

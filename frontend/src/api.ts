@@ -94,7 +94,7 @@ export const api = {
     add: (task: TaskChange) => send<Task>("POST", "/tasks", { ...task, timezone: timezone() }),
     change: (id: string, change: TaskChange) =>
       send<Task>("PATCH", `/tasks/${id}`, { ...change, timezone: timezone() }),
-    remove: (id: string) => send<void>("DELETE", `/tasks/${id}`),
+    remove: (id: string, later = false) => send<void>("DELETE", `/tasks/${id}${later ? "?later=true" : ""}`),
     removeCompleted: () => send<void>("DELETE", "/tasks/completed"),
     addSection: (name: string) => send<TaskSection>("POST", "/tasks/sections", { name }),
     renameSection: (id: string, name: string) =>

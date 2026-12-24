@@ -1,10 +1,6 @@
-import type { Repeat, Task, TaskFields } from "./types";
+import type { Task, TaskFields } from "./types";
 
 export const PRIORITIES = ["None", "Low", "Medium", "High"];
-export const REPEATS: Record<Repeat, string> = {
-  none: "Never", daily: "Every day", weekdays: "Every weekday", weekly: "Every week",
-  monthly: "Every month", yearly: "Every year",
-};
 /** Reminders for a task without a time are counted from this. */
 const MORNING = "09:00";
 
@@ -60,6 +56,64 @@ export function byUrgency(a: Task, b: Task) {
     || a.created_at.localeCompare(b.created_at);
 }
 
+/** The open tasks without the later times of one that is shown already. */
+export function withoutLaterTimes(open: Task[]) {
+  const now = today();
+  const next = new Map<string, Task>();
+  for (const task of open) {
+    if (!task.series || !task.due_date || task.due_date < now) continue;
+    const first = next.get(task.series);
+    if (!first || task.due_date < first.due_date!) next.set(task.series, task);
+  }
+  return open.filter((t) => !t.series || !t.due_date || t.due_date < now || next.get(t.series) === t);
+}
+
+// Repeating. Weekdays count from 0 for Monday.
+
+const WORKDAYS = [0, 1, 2, 3, 4];
+export const weekdayOf = (day: string) => (toDate(day).getDay() + 6) % 7;
+/** 1 January 2024 was a Monday. */
+export const weekdayName = (weekday: number, style: "narrow" | "short" | "long" = "short") =>
+  new Date(2024, 0, 1 + weekday).toLocaleDateString([], { weekday: style });
+
+/** The first of these weekdays, from `day` on. */
+export function firstOn(day: string, weekdays: number[]) {
+  for (let i = 0; i < 7; i++) if (weekdays.includes(weekdayOf(addDays(day, i)))) return addDays(day, i);
+  return day;
+}
+
+/** The weekdays a task repeats on, or an empty list if that isn't by weekday. */
+export function repeatDays({ repeat, repeat_days, due_date }: Pick<TaskFields, "repeat" | "repeat_days" | "due_date">) {
+  if (repeat === "daily") return [...WORKDAYS, 5, 6];
+  if (repeat === "weekdays") return WORKDAYS;
+  if (repeat === "weekly") return repeat_days ?? (due_date ? [weekdayOf(due_date)] : []);
+  return [];
+}
+
+/** The simplest way to repeat on these weekdays. */
+export function repeatOn(weekdays: number[]): Pick<TaskFields, "repeat" | "repeat_days"> {
+  const days = [...weekdays].sort();
+  if (!days.length) return { repeat: "none", repeat_days: null };
+  if (days.length === 7) return { repeat: "daily", repeat_days: null };
+  if (days.join() === WORKDAYS.join()) return { repeat: "weekdays", repeat_days: null };
+  return { repeat: "weekly", repeat_days: days };
+}
+
+export function repeatName({ repeat, repeat_days }: Pick<TaskFields, "repeat" | "repeat_days">) {
+  if (repeat === "weekly" && repeat_days?.length) {
+    return repeat_days.length === 1
+      ? `Every ${weekdayName(repeat_days[0], "long")}`
+      : repeat_days.map((d) => weekdayName(d)).join(", ");
+  }
+  return { none: "Never", daily: "Every day", weekdays: "Every weekday", weekly: "Every week",
+    monthly: "Every month", yearly: "Every year" }[repeat];
+}
+
+export const timesName = (count: number) => (count === 1 ? "This is the last one" : `After ${count} times`);
+
+export const endName = ({ repeat_until, repeat_left }: Pick<TaskFields, "repeat_until" | "repeat_left">) =>
+  repeat_until ? dayName(repeat_until) : repeat_left ? timesName(repeat_left) : null;
+
 // Reminders are kept as a moment, and shown as "1 hour before" where that fits.
 
 const MINUTE = 60_000;
@@ -98,7 +152,7 @@ export const reminderName = (local: string) => `${dayName(local.slice(0, 10))}, 
 
 export const blankTask = (preset: Partial<TaskFields>): TaskFields => ({
   title: "", notes: "", section_id: null, steps: [], priority: 0, due_date: null, due_time: null,
-  repeat: "none", remind_local: null, ...preset,
+  repeat: "none", repeat_days: null, repeat_until: null, repeat_left: null, remind_local: null, ...preset,
 });
 
 /** Groups tasks under a day, keeping their order. */

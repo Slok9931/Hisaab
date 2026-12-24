@@ -2,15 +2,17 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { isTouch } from "../../device";
 import { useNotifications } from "../../hooks/useNotifications";
 import {
-  dayName, minutesBefore, PRIORITIES, reminderAt, reminderChoices, reminderName, REPEATS, timeName, today,
+  dayName, endName, minutesBefore, PRIORITIES, reminderAt, reminderChoices, reminderName, repeatName, timeName, today,
 } from "../../tasks";
-import type { Repeat, Task, TaskFields, TaskSection } from "../../types";
+import type { Task, TaskFields, TaskSection } from "../../types";
 import {
-  BellIcon, CalendarIcon, CheckIcon, ClockIcon, CloseIcon, FlagIcon, FolderIcon, NotesIcon, PlusIcon, RepeatIcon,
+  BellIcon, CalendarIcon, CheckIcon, ClockIcon, CloseIcon, EndIcon, FlagIcon, FolderIcon, NotesIcon, PlusIcon, RepeatIcon,
   TrashIcon,
 } from "../Icons";
 import { Options } from "../ui/Options";
-import { DuePicker, Property, ReminderPicker, TimePicker } from "./pickers";
+import { DuePicker, EndPicker, Property, ReminderPicker, RepeatPicker, TimePicker } from "./pickers";
+
+const NO_REPEAT = { repeat: "none", repeat_days: null, repeat_until: null, repeat_left: null } as const;
 
 /** Text that grows with what you type. */
 function Growing({ value, onChange, ...rest }: {
@@ -71,7 +73,9 @@ export function TaskEditor({ task, start, sections, onSave, onRemove, onToggle, 
   const setDue = (due_date: string | null, due_time: string | null) => {
     const time = due_date && due_time;
     const fields: Partial<TaskFields> = { due_date, due_time: time };
-    if (!due_date) fields.repeat = "none";
+    if (!due_date) Object.assign(fields, NO_REPEAT);
+    // Otherwise it would end before it starts.
+    else if (form.repeat_until && form.repeat_until < due_date) fields.repeat_until = null;
     if (before !== null) {
       const fits = reminderChoices(time).some(([m]) => m === before);
       fields.remind_local = due_date ? reminderAt(due_date, time, fits ? before : 0) : null;
@@ -184,11 +188,18 @@ export function TaskEditor({ task, start, sections, onSave, onRemove, onToggle, 
           {(close) => <TimePicker value={form.due_time} onPick={(time) => { setDue(form.due_date ?? today(), time); close(); }} />}
         </Property>
         {form.due_date && (
-          <Property icon={<RepeatIcon />} label="Repeat" value={form.repeat === "none" ? null : REPEATS[form.repeat]} onClear={() => set({ repeat: "none" })}>
+          <Property icon={<RepeatIcon />} label="Repeat" value={form.repeat === "none" ? null : repeatName(form)} onClear={() => set(NO_REPEAT)}>
             {(close) => (
-              <Options label="Repeat" value={form.repeat} onPick={(repeat) => { set({ repeat }); close(); }}
-                options={Object.entries(REPEATS).map(([value, label]) => ({ value: value as Repeat, label }))} />
+              <RepeatPicker form={form} onClose={close} onChange={(rule, due) => {
+                if (due !== form.due_date) setDue(due, form.due_time);
+                set(rule.repeat === "none" ? NO_REPEAT : rule);
+              }} />
             )}
+          </Property>
+        )}
+        {form.due_date && form.repeat !== "none" && (
+          <Property icon={<EndIcon />} label="Ends" empty="Never" value={endName(form)} onClear={() => set({ repeat_until: null, repeat_left: null })}>
+            {(close) => <EndPicker form={form} onPick={(end) => { set(end); close(); }} />}
           </Property>
         )}
       </div>

@@ -6,8 +6,13 @@ import { BackIcon, ForwardIcon } from "../Icons";
 const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 
 /** A small month to choose a day from. */
-export function DayPicker({ value, onPick }: { value: string | null; onPick: (day: string) => void }) {
-  const month = useMonth(value ?? today());
+export function DayPicker({ value, min = "", onPick }: {
+  value: string | null;
+  /** Earlier days can't be chosen. */
+  min?: string;
+  onPick: (day: string) => void;
+}) {
+  const month = useMonth(value ?? (min || today()));
   const now = today();
 
   const move = (event: KeyboardEvent<HTMLElement>) => {
@@ -28,7 +33,7 @@ export function DayPicker({ value, onPick }: { value: string | null; onPick: (da
       <div onKeyDown={move}>
         {month.weekdays.map((name) => <small key={name} aria-hidden="true">{name.slice(0, 2)}</small>)}
         {month.days.map((day) => (
-          <button key={day} type="button" aria-pressed={day === value} aria-label={dayName(day)} onClick={() => onPick(day)}
+          <button key={day} type="button" disabled={day < min} aria-pressed={day === value} aria-label={dayName(day)} onClick={() => onPick(day)}
             className={[!month.contains(day) && "outside", day === now && "now"].filter(Boolean).join(" ")}>
             {toDate(day).getDate()}
           </button>

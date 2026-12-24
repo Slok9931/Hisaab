@@ -12,6 +12,8 @@
 .confirm h2 { font: 650 18.5px/1.35 var(--display); letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .confirm p { margin-top: 6px; color: var(--muted); overflow-wrap: anywhere; }
 .confirm-body > div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
+.confirm-body > .stacked { grid-template-columns: 1fr; }
+.stacked button:first-child { order: 1; }
 .confirm button { padding: 12px; border-radius: 14px; font-weight: 600; background: var(--sunken); }
 .confirm .go { color: var(--surface); background: var(--danger); }
 @keyframes pop { from { opacity: 0; transform: scale(0.92); } }
@@ -47,6 +49,15 @@
 .wheel::-webkit-scrollbar { display: none; }
 .wheel span { display: grid; place-items: center; height: 38px; scroll-snap-align: center; font-size: 18px; font-variant-numeric: tabular-nums; color: var(--muted); cursor: pointer; user-select: none; -webkit-user-select: none; }
 .wheel .current { font-size: 21px; font-weight: 650; color: var(--accent); }
+.weekdays { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; gap: 8px 0; margin-top: 6px; padding: 10px 4px 6px; border-top: 1px solid var(--line); }
+.weekdays span { grid-column: 1 / -1; justify-self: start; padding-left: 7px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.weekdays button { width: 37px; height: 37px; border-radius: 50%; font-size: 13.5px; font-weight: 600; background: var(--sunken); }
+.weekdays [aria-pressed="true"] { color: var(--on-accent); background: var(--accent); }
+.stepper { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 10px 0 6px; }
+.stepper button { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: var(--accent); background: var(--accent-soft); }
+.stepper button:disabled, .day-picker button:disabled { opacity: 0.3; }
+.stepper input { width: 86px; padding: 6px 0; border: 0; border-radius: 12px; text-align: center; font: 650 27px var(--display); color: var(--text); background: var(--sunken); }
+.picker-note { padding: 6px 10px; font-size: 13.5px; text-align: center; color: var(--muted); }
 .time-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .time-cards button { display: flex; flex-direction: column; align-items: center; padding: 10px 2px 8px; border-radius: 14px; font-size: 12.5px; font-weight: 600; background: var(--sunken); }
 .time-cards svg { margin-bottom: 4px; color: var(--accent); }
@@ -64,6 +75,7 @@
   .day-picker div button { width: 44px; height: 44px; font-size: 16px; }
   .day-picker .icon-button { width: 44px; height: 44px; }
   .options button:active, .day-picker button:active, .picker-back:active { background: var(--hover); }
+  .weekdays button { width: 44px; height: 44px; font-size: 15px; }
   .time-cards button { padding-block: 13px 11px; font-size: 13.5px; }
 }
 input[type="search"]::-webkit-search-cancel-button { display: none; } /* There is a close button of our own. */

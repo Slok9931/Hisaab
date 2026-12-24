@@ -1,12 +1,17 @@
 import asyncio
+import re
+import sqlite3
 from datetime import UTC, date, datetime, timedelta
+from itertools import islice
 from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.dialects import sqlite
+from sqlalchemy.schema import CreateTable
 
 from app.accounts import AccountStore
-from app.tasks import TaskChange, TaskStore, next_due, send_reminders
+from app.tasks import TaskChange, TaskRow, TaskStore, later_times, send_reminders
 from tests.conftest import HEADERS, FakeGoogle, sign_in
 from tests.test_accounts import make_settings
 
@@ -104,6 +109,9 @@ def test_people_never_see_or_change_each_others_tasks(app, me):
         {"remind_local": "tomorrow"},
         {"remind_local": "2026-13-01T10:00"},
         {"repeat": "hourly"},
+        {"repeat": "weekly", "repeat_days": [7]},
+        {"repeat": "daily", "repeat_left": 0},
+        {"repeat": "daily", "repeat_left": 3, "repeat_until": "2030-01-01"},
     ],
 )
 def test_invalid_details_are_rejected(me, fields):
@@ -140,21 +148,136 @@ def test_completing_a_repeating_task_creates_the_next_once(me):
 
 
 @pytest.mark.parametrize(
-    "due,repeat,today,expected",
+    "repeat,days,first,expected",
     [
-        ("2026-12-24", "daily", "2026-12-24", "2026-12-25"),
-        ("2026-12-20", "daily", "2026-12-24", "2026-12-25"),
-        ("2026-12-30", "daily", "2026-12-24", "2026-12-31"),
-        ("2026-12-25", "weekdays", "2026-12-25", "2026-12-28"),
-        ("2026-12-10", "weekly", "2026-12-24", "2026-12-31"),
-        ("2026-12-24", "weekly", "2026-12-20", "2026-12-31"),
-        ("2026-10-31", "monthly", "2026-12-24", "2026-12-31"),
-        ("2028-02-29", "yearly", "2028-02-29", "2029-02-28"),
+        ("daily", None, "2026-12-30", "12-31 01-01 01-02"),
+        ("weekdays", None, "2026-12-24", "12-25 12-28 12-29"),
+        ("weekly", None, "2026-12-24", "12-31 01-07 01-14"),
+        ("weekly", [0, 2, 4], "2026-12-25", "12-28 12-30 01-01"),
+        ("weekly", [3], "2026-12-24", "12-31 01-07 01-14"),
+        ("monthly", None, "2026-12-31", "01-31 02-28 03-31"),
+        ("yearly", None, "2027-02-28", "02-29 02-28 02-28"),
     ],
 )
-def test_next_due(due, repeat, today, expected):
-    due = date.fromisoformat(due)
-    assert next_due(due, repeat, due.day, date.fromisoformat(today)).isoformat() == expected
+def test_days_a_task_repeats_on(repeat, days, first, expected):
+    due = date.fromisoformat(first)
+    row = TaskRow(
+        due_date=due, repeat=repeat, repeat_days=days, month_day=29 if due.month == 2 else due.day
+    )
+    assert [f"{day:%m-%d}" for day, _ in islice(later_times(row), 3)] == expected.split()
+
+
+def test_repeating_can_end():
+    row = TaskRow(due_date=date(2026, 12, 24), repeat="daily", repeat_until=date(2026, 12, 26))
+    assert [day.day for day, _ in later_times(row)] == [25, 26]
+    row = TaskRow(due_date=date(2026, 12, 24), repeat="daily", repeat_left=3)
+    assert [(day.day, left) for day, left in later_times(row)] == [(25, 2), (26, 1)]
+
+
+def in_days(count):
+    return (datetime.now(UTC).date() + timedelta(days=count)).isoformat()
+
+
+def due(client):
+    return [t["due_date"] for t in sorted(tasks(client), key=lambda t: t["due_date"])]
+
+
+def test_a_missed_day_does_not_hold_up_the_next(me):
+    add(me, due_date=in_days(-2), repeat="daily", steps=[{"text": "Warm up", "done": True}])
+    assert due(me) == [in_days(n) for n in (-2, -1, 0, 1)]
+    assert due(me) == [in_days(n) for n in (-2, -1, 0, 1)]  # and only once
+    oldest, *others = sorted(tasks(me), key=lambda t: t["due_date"])
+    assert len({t["series"] for t in tasks(me)}) == 1
+    assert not any(t["steps"][0]["done"] for t in others)
+    assert others[-1]["later"][:2] == [in_days(2), in_days(3)] and others[0]["later"] == []
+
+    change(me, others[1], done=True)
+    assert due(me) == [in_days(n) for n in (-2, -1, 1)]
+    change(me, others[1], done=False)
+    assert due(me) == [in_days(n) for n in (-2, -1, 0, 1)]
+
+
+def test_a_long_absence_adds_only_the_last_week(me):
+    add(me, due_date=in_days(-60), repeat="daily")
+    assert due(me) == [in_days(-60), *(in_days(n) for n in range(-7, 2))]
+
+
+def test_the_last_time_is_the_last(me):
+    task = add(me, due_date=in_days(0), repeat="daily", repeat_left=2)
+    first, last = sorted(tasks(me), key=lambda t: t["due_date"])
+    assert (first["id"], last["repeat_left"], last["later"]) == (task["id"], 1, [])
+    change(me, first, done=True)
+    change(me, last, done=True)
+    assert tasks(me) == []
+
+
+def test_changes_reach_the_later_ones_but_not_a_new_day(me):
+    task = add(me, title="Run", due_date=in_days(0), repeat="daily", steps=[{"text": "Shoes"}])
+    change(me, task, title="Run 5 km", priority=2, remind_local=f"{in_days(0)}T07:00")
+    today, tomorrow = sorted(tasks(me), key=lambda t: t["due_date"])
+    assert (tomorrow["title"], tomorrow["priority"]) == ("Run 5 km", 2)
+    assert tomorrow["remind_local"] == f"{in_days(1)}T07:00"
+    change(me, today, steps=[{"text": "Shoes", "done": True}])
+    change(me, today, due_date=in_days(3), remind_local=f"{in_days(3)}T07:00")
+    assert due(me) == [in_days(1), in_days(3)]
+    assert [t["steps"][0]["done"] for t in tasks(me)].count(True) == 1
+
+    # Changing the last one's day moves what comes after it.
+    change(me, tomorrow, due_date=in_days(2))
+    assert next(t for t in tasks(me) if t["id"] == tomorrow["id"])["later"][0] == in_days(3)
+
+
+def test_a_new_rule_replaces_the_later_ones(me):
+    task = add(me, due_date=in_days(-1), repeat="daily")
+    done = next(t for t in tasks(me) if t["due_date"] == in_days(0))
+    change(me, done, done=True)
+    change(me, task, repeat="daily", repeat_until=in_days(2))
+    assert due(me) == [in_days(-1), in_days(1)]  # today's is done already
+    assert max(tasks(me), key=lambda t: t["due_date"])["later"] == [in_days(2)]
+    change(me, task, repeat="none")
+    assert due(me) == [in_days(-1)]
+    assert tasks(me)[0]["repeat_until"] is None
+
+
+def test_delete_one_time_or_all_later_ones(me):
+    task = add(me, due_date=in_days(0), repeat="weekly")
+    following = max(tasks(me), key=lambda t: t["due_date"])
+    me.delete(f"/api/tasks/{following['id']}")
+    assert due(me) == [in_days(0), in_days(14)]
+    me.delete(f"/api/tasks/{task['id']}?later=true")
+    assert tasks(me) == []
+
+    task = add(me, due_date=in_days(-1), repeat="daily")
+    today = next(t for t in tasks(me) if t["due_date"] == in_days(0))
+    me.delete(f"/api/tasks/{today['id']}?later=true")
+    assert due(me) == [in_days(-1)]
+    assert me.delete(f"/api/tasks/{task['id']}").status_code == 204
+    assert tasks(me) == []
+
+
+def test_an_older_database_gets_the_new_columns(tmp_path):
+    path = tmp_path / "old.db"
+    with sqlite3.connect(path) as old:
+        create = str(CreateTable(TaskRow.__table__).compile(dialect=sqlite.dialect()))
+        for name in ("repeat_days", "repeat_until", "repeat_left", "series", "slot"):
+            create = re.sub(rf"\n\t{name} [^\n]*", "", create)
+        old.execute(create)
+        old.execute(
+            "INSERT INTO tasks (id, user_id, title, notes, steps, priority, due_date, timezone,"
+            " repeat, reminded, created_at) VALUES ('a', 'me', 'Old', '', '[]', 0, ?, 'UTC',"
+            " 'daily', 0, '2026-01-01 00:00:00')",
+            [in_days(-1)],
+        )
+
+    async def scenario():
+        for _ in range(2):  # Starting again changes nothing.
+            accounts = AccountStore(make_settings(f"sqlite+aiosqlite:///{path}"))
+            await accounts.open()
+            found = (await TaskStore(accounts.sessions).everything("me")).tasks
+            await accounts.close()
+            assert [str(t.due_date) for t in found] == [in_days(n) for n in (-1, 0, 1)]
+
+    asyncio.run(scenario())
 
 
 # Reminders
@@ -210,6 +333,33 @@ def test_reminders_are_sent_once_and_only_when_due(run):
         assert snoozed.remind_local == local(60)["remind_local"]
         await send_reminders(store, pusher)
         assert len(pusher.sent) == 1
+
+    run(scenario)
+
+
+def test_the_reminder_of_a_missed_task_does_not_need_you(run, monkeypatch):
+    """Nobody opens Hisaab or ticks anything, yet each day's reminder is sent."""
+
+    async def scenario(store, pusher):
+        when = datetime.now(UTC).replace(second=0, microsecond=0)
+        await store.add(
+            "me",
+            TaskChange(
+                title="Pill",
+                due_date=when.date(),
+                repeat="daily",
+                remind_local=when.strftime("%Y-%m-%dT%H:%M"),
+            ),
+        )
+        for days in range(3):
+            now = when + timedelta(days=days, seconds=30)
+            clock = SimpleNamespace(
+                now=lambda zone=None, now=now: now, fromisoformat=datetime.fromisoformat
+            )
+            monkeypatch.setattr("app.tasks.datetime", clock)
+            await store.prepare()
+            await send_reminders(store, pusher)
+            assert len(pusher.sent) == days + 1
 
     run(scenario)
 

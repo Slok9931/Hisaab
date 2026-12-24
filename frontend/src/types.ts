@@ -93,13 +93,22 @@ export interface Task {
   due_date: string | null;
   due_time: string | null;
   repeat: Repeat;
+  /** Of a weekly one. 0 is Monday. */
+  repeat_days: number[] | null;
+  repeat_until: string | null;
+  /** How many times in all from here, with this one. */
+  repeat_left: number | null;
   remind_local: string | null;
+  /** Shared by all times of one repeating task. */
+  series: string | null;
+  /** Coming days that don't have a task of their own yet. */
+  later: string[];
   created_at: string;
   completed_at: string | null;
 }
 
 /** What you can set on a task. */
-export type TaskFields = Omit<Task, "id" | "created_at" | "completed_at">;
+export type TaskFields = Omit<Task, "id" | "series" | "later" | "created_at" | "completed_at">;
 export type TaskChange = Partial<TaskFields> & { done?: boolean };
 
 export interface TaskSection {

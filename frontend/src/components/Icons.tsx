@@ -1,8 +1,8 @@
 import {
   AlignLeft, ArrowDown, ArrowLeftRight, ArrowUp, Bell, BellOff, Briefcase, CalendarArrowUp,
   CalendarClock, CalendarDays, CalendarX, Check, ChevronLeft, ChevronRight, CircleAlert,
-  CircleCheckBig, Clock, CodeXml, Copy, Download, Ellipsis, ExternalLink, FileText, Flag, Folder,
-  FolderPlus, Forward, Image, Info, Layers, ListTodo, LogOut, MessageCircle, Mic, Moon, Music,
+  CircleCheckBig, Clock, CodeXml, Copy, Download, Ellipsis, ExternalLink, FileText, Flag, FlagTriangleRight, Folder,
+  FolderPlus, Forward, Image, Info, Layers, ListTodo, LogOut, MessageCircle, Mic, Minus, Moon, Music,
   Palette, Paperclip, Pencil, Plus, Repeat, Reply, RotateCw, Search, SendHorizontal, Settings,
   ShieldCheck, Shuffle, SlidersHorizontal, Smile, SquareSlash, Sticker, Sun, SunMoon, Sunrise,
   Sunset, Trash2, TriangleAlert, Undo2, Unlink, Upload, User, Video, Volume2, Wallet, X,
@@ -15,6 +15,7 @@ export const ChatIcon = icon(MessageCircle);
 export const BriefcaseIcon = icon(Briefcase);
 export const WalletIcon = icon(Wallet);
 export const TasksIcon = icon(ListTodo);
+export const MinusIcon = icon(Minus);
 export const PlusIcon = icon(Plus);
 export const BackIcon = icon(ChevronLeft);
 export const ForwardIcon = icon(ChevronRight);
@@ -39,6 +40,7 @@ export const EditIcon = icon(Pencil);
 export const TrashIcon = icon(Trash2);
 export const CheckIcon = icon(Check);
 export const ClockIcon = icon(Clock);
+export const EndIcon = icon(FlagTriangleRight);
 export const FlagIcon = icon(Flag);
 export const FolderIcon = icon(Folder);
 export const FolderPlusIcon = icon(FolderPlus);

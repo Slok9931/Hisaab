@@ -9,10 +9,23 @@ from datetime import UTC, datetime
 
 from cryptography.fernet import Fernet, InvalidToken
 from pydantic import BaseModel
-from sqlalchemy import DateTime, Float, String, Text, delete, make_url, select, text, update
+from sqlalchemy import (
+    Connection,
+    DateTime,
+    Float,
+    String,
+    Text,
+    delete,
+    inspect,
+    make_url,
+    select,
+    text,
+    update,
+)  # fmt: skip
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.schema import CreateColumn
 
 from app.config import Settings
 
@@ -92,9 +105,25 @@ def make_engine(database: str) -> AsyncEngine:
     )
 
 
+def _add_missing_columns(connection: Connection) -> None:
+    """New tables are created whole, but existing ones only get their new columns this way."""
+    postgres = connection.dialect.name == "postgresql"
+    known = inspect(connection)
+    for table in Base.metadata.sorted_tables:
+        existing = {column["name"] for column in known.get_columns(table.name)}
+        for column in table.columns:
+            if column.name not in existing:
+                definition = CreateColumn(column).compile(dialect=connection.dialect)
+                unless = "IF NOT EXISTS " if postgres else ""  # Another server may be starting too.
+                connection.execute(
+                    text(f"ALTER TABLE {table.name} ADD COLUMN {unless}{definition}")
+                )
+
+
 async def create_tables(engine: AsyncEngine) -> None:
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
+        await connection.run_sync(_add_missing_columns)
         if engine.dialect.name == "postgresql":
             # Supabase can publish tables through its web API. With row level security and no
             # policies, that API sees nothing, while this server, as the owner, is unaffected.

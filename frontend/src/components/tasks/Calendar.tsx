@@ -19,6 +19,11 @@ export function Calendar({ tasks, day, onDay, onOpen }: {
   const now = today();
   const byDay = groupByDay(tasks.filter((t) => t.due_date), (t) => t.due_date!);
 
+  const laterByDay = new Map<string, Task[]>();
+  for (const task of tasks) {
+    for (const d of task.later) laterByDay.set(d, [...(laterByDay.get(d) ?? []), task]);
+  }
+
   const lifted = (event: TouchEvent) => {
     const from = finger.current;
     const { clientX, clientY } = event.changedTouches[0];
@@ -42,7 +47,8 @@ export function Calendar({ tasks, day, onDay, onOpen }: {
         {month.weekdays.map((name) => <span key={name} className="weekday" aria-hidden="true">{name}</span>)}
         {month.days.map((d) => {
           const due = byDay.get(d) ?? [];
-          const left = due.filter((t) => !t.completed_at).length;
+          const later = laterByDay.get(d) ?? [];
+          const left = due.filter((t) => !t.completed_at).length + later.length;
           const classes = ["day-cell", !month.contains(d) && "outside", d === now && "now", d === day && "chosen"];
           return (
             <div key={d} className={classes.filter(Boolean).join(" ")}>
@@ -54,7 +60,10 @@ export function Calendar({ tasks, day, onDay, onOpen }: {
                 <button key={t.id} className={`day-task p${t.priority}${t.completed_at ? " done" : ""}`}
                   onClick={() => onOpen(t)} tabIndex={-1}>{t.title}</button>
               ))}
-              {due.length > SHOWN && <small>{due.length - SHOWN} more</small>}
+              {later.slice(0, Math.max(SHOWN - due.length, 0)).map((t) => (
+                <button key={t.id} className={`day-task later p${t.priority}`} onClick={() => onOpen(t)} tabIndex={-1}>{t.title}</button>
+              ))}
+              {due.length + later.length > SHOWN && <small>{due.length + later.length - SHOWN} more</small>}
             </div>
           );
         })}

@@ -77,8 +77,8 @@ export function useTasks(onSignedOut: () => void) {
     [save],
   );
   const remove = useCallback(
-    (id: string) =>
-      save(() => api.tasks.remove(id), (now) => ({ ...now, tasks: now.tasks.filter((t) => t.id !== id) })),
+    (id: string, later = false) =>
+      save(() => api.tasks.remove(id, later), (now) => ({ ...now, tasks: now.tasks.filter((t) => t.id !== id) })),
     [save],
   );
   const add = useCallback((task: TaskChange) => save(() => api.tasks.add(task)), [save]);

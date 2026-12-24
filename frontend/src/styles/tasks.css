@@ -63,6 +63,11 @@
   .task:not(.active):hover { background: color-mix(in srgb, var(--surface) 96%, var(--text)); }
 }
 
+.task-list:has(> .later) { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.task.later :is(.check, strong) { color: var(--muted); }
+.task.later .check svg { width: 18px; height: 18px; padding: 0; border: 0; border-radius: 0; stroke-width: 1.8; }
+.task-list + .task-list { margin-top: 8px; }
+
 /* The ring shows the priority */
 .check { --ring: color-mix(in srgb, var(--muted) 70%, transparent); flex: none; width: 50px; height: 44px; display: grid; place-items: center; color: transparent; }
 .check svg { box-sizing: border-box; width: 22px; height: 22px; padding: 3px; border: 1.8px solid var(--ring); border-radius: 50%; stroke-width: 3; transition: background 0.15s, border-color 0.15s; }
@@ -109,6 +114,7 @@
 .chosen .day-button span { color: var(--on-accent); background: var(--accent); }
 .day-task { --ring: var(--accent); position: relative; padding: 1px 6px; overflow: hidden; border-radius: 6px; font-size: 12px; line-height: 1.5; text-align: left; text-overflow: ellipsis; white-space: nowrap; background: color-mix(in srgb, var(--ring) 15%, transparent); }
 .day-task.done { opacity: 0.55; text-decoration: line-through; }
+.day-task.later { color: var(--muted); background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ring) 40%, transparent); }
 .day-task.p0 { --ring: var(--accent); }
 .day-cell small { position: relative; padding-left: 6px; font-size: 11.5px; color: var(--muted); pointer-events: none; }
 
@@ -205,6 +211,7 @@
   .day-button { justify-content: center; }
   .day-button span { width: 32px; height: 32px; font-size: 15px; }
   /* Only room for dots */
+  .day-task.later { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ring) 70%, transparent); }
   .day-task { width: 6px; height: 6px; padding: 0; border-radius: 50%; font-size: 0; background: var(--ring); pointer-events: none; }
   .day-cell small { display: none; }
 

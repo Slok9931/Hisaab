@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { useMessageGestures } from "../../hooks/useMessageGestures";
-import { addDays, dueName, isOverdue, PRIORITIES, reminderName, today } from "../../tasks";
+import { addDays, dueName, isOverdue, PRIORITIES, reminderName, repeatName, timeName, today } from "../../tasks";
 import type { Task, TaskChange } from "../../types";
 import {
   BellIcon, CalendarIcon, CheckIcon, EditIcon, FlagIcon, FolderIcon, MoreIcon, NextWeekIcon, NotesIcon, RepeatIcon,
@@ -14,6 +14,21 @@ export interface TaskActions {
   change: (task: Task, fields: TaskChange) => void;
   /** Asks first. Resolves to whether it was removed. */
   remove: (task: Task) => Promise<boolean>;
+}
+
+/** A coming day of a repeating task. It becomes a task of its own once its turn is next. */
+export function LaterRow({ task, onOpen }: { task: Task; onOpen: (task: Task) => void }) {
+  return (
+    <li className="task later">
+      <div className="stack">
+        <span className="check"><RepeatIcon /></span>
+        <button className="task-text" onClick={() => onOpen(task)}>
+          <strong>{task.title}</strong>
+          <span className="task-meta"><span>{task.due_time && `${timeName(task.due_time)} · `}{repeatName(task)}</span></span>
+        </button>
+      </div>
+    </li>
+  );
 }
 
 /** One task. On phones: swipe right to complete it, or hold for quick changes. */
@@ -52,7 +67,7 @@ export function TaskRow({ task, section, active, actions }: {
             {(task.due_date || task.remind_local || task.steps.length > 0 || section) && (
               <span className="task-meta">
                 {task.due_date && <span className={isOverdue(task) ? "late" : ""}><CalendarIcon />{dueName(task)}</span>}
-                {task.repeat !== "none" && <span title="Repeats"><RepeatIcon /><span className="sr-only">Repeats</span></span>}
+                {task.repeat !== "none" && <span title={`Repeats: ${repeatName(task)}`}><RepeatIcon /><span className="sr-only">Repeats</span></span>}
                 {task.remind_local && !done && (
                   <span title={`Reminder: ${reminderName(task.remind_local)}`}><BellIcon /><span className="sr-only">Has a reminder</span></span>
                 )}
