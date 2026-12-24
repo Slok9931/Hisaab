@@ -77,8 +77,8 @@ Charts are drawn with [Apache ECharts](https://echarts.apache.org), loaded only 
 
 Jobs work without connecting Telegram.
 
-- **Board:** saved, applied, online test, interview, offer, and what is closed. On computers, drag an
-  application to another stage. On phones, swipe it right for the next one, or hold it for all of them
+- **Board:** your applications by stage: saved, applied, online test, interview, offer, and what is
+  closed. On computers, drag one onto another stage at the top, or press a stage to see only that. On phones, swipe it right for the next one, or hold it for all of them
 - **Adding:** on computers, type a line such as "Infosys SDE 9 LPA by 5 Jan", or paste a link
 - Each application has its company, role, links, pay, location, dates, the next event and reminder,
   the résumé you sent, people and notes

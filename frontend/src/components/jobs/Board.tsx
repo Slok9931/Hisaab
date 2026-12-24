@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { byNext, CLOSED_STAGES, OPEN_STAGES, STAGES } from "../../jobs";
 import type { Job, Stage } from "../../types";
-import { PlusIcon } from "../Icons";
+import { AllIcon, PlusIcon } from "../Icons";
 import { JobCard, type JobActions } from "./JobCard";
 import { StageIcon } from "./parts";
 
@@ -17,8 +17,12 @@ interface Props {
   actions: JobActions;
 }
 
-/** A column for each stage. Drag an application to another one to move it. */
+/** What needs you comes first, and the many that only wait come last, with all the room there is. */
+const GROUPS: Stage[] = ["offer", "interview", "test", "saved", "applied"];
+
+/** All stages on top, to choose one or to drop an application on, and the applications by stage below. */
 export function Board({ jobs, activeId, actions, onAdd }: Props & { onAdd: (stage: Stage) => void }) {
+  const [only, setOnly] = useState<Stage | null>(null);
   const [dragged, setDragged] = useState<Job | null>(null);
   const [over, setOver] = useState<Stage | null>(null);
   const stop = () => { setDragged(null); setOver(null); };
@@ -39,37 +43,40 @@ export function Board({ jobs, activeId, actions, onAdd }: Props & { onAdd: (stag
     },
   });
   const drag = { onStart: setDragged, onEnd: stop };
-  const list = (shown: Job[], stage = false) => (
-    <ul className="job-list">{shown.map((j) => <JobCard key={j.id} job={j} stage={stage} active={j.id === activeId} actions={actions} drag={drag} />)}</ul>
-  );
-  const closed = inStages(jobs, CLOSED_STAGES);
+  const open = inStages(jobs, OPEN_STAGES).length;
+  const groups = only ? [only] : GROUPS.filter((stage) => jobs.some((j) => j.stage === stage));
 
   return (
     <div className={dragged ? "board dragging" : "board"}>
-      {OPEN_STAGES.map((stage) => {
+      <div className="stage-rail" role="tablist" aria-label="Stages">
+        <button role="tab" aria-selected={!only} className="c-accent" onClick={() => setOnly(null)}>
+          <span className="category-icon stage-icon" aria-hidden="true"><AllIcon /></span><b>{open}</b><span>All open</span>
+        </button>
+        {[...OPEN_STAGES, ...CLOSED_STAGES].map((stage) => (
+          <button key={stage} role="tab" aria-selected={only === stage} onClick={() => setOnly(stage)} {...target(stage)}
+            className={`c-${STAGES[stage].colour}${over === stage && dragged?.stage !== stage ? " over" : ""}`}>
+            <StageIcon stage={stage} /><b>{inStages(jobs, [stage]).length}</b><span>{STAGES[stage].name}</span>
+          </button>
+        ))}
+      </div>
+      <div className="stage-groups"><div>{groups.map((stage) => {
         const shown = inStages(jobs, [stage]);
         const { name } = STAGES[stage];
         return (
-          <section key={stage} aria-label={name} className={over === stage && dragged?.stage !== stage ? "column over" : "column"} {...target(stage)}>
+          <section key={stage} aria-label={name} className={`stage-group${!only && shown.length < 4 ? ` cards-${shown.length}` : ""}`}>
             <header>
               <StageIcon stage={stage} /><h2>{name}</h2><small>{shown.length}</small>
-              <button className="icon-button" onClick={() => onAdd(stage)} aria-label={`Add to ${name}`} title={`Add to ${name}`}><PlusIcon /></button>
+              {!CLOSED_STAGES.includes(stage) && (
+                <button className="icon-button" onClick={() => onAdd(stage)} aria-label={`Add to ${name}`} title={`Add to ${name}`}><PlusIcon /></button>
+              )}
             </header>
-            {shown.length ? list(shown) : <p>{EMPTY[stage]}</p>}
+            {shown.length
+              ? <ul className="job-list card-grid">{shown.map((j) => <JobCard key={j.id} job={j} active={j.id === activeId} actions={actions} drag={drag} />)}</ul>
+              : <p className="stage-none">{EMPTY[stage]}</p>}
           </section>
         );
-      })}
-      <section aria-label="Closed" className="column">
-        <header><StageIcon stage="rejected" /><h2>Closed</h2><small>{closed.length}</small></header>
-        {dragged && (
-          <div className="drop-zones">
-            {CLOSED_STAGES.map((stage) => (
-              <div key={stage} className={over === stage ? "over" : ""} {...target(stage)}><StageIcon stage={stage} />{STAGES[stage].name}</div>
-            ))}
-          </div>
-        )}
-        {closed.length ? list(closed, true) : !dragged && <p>What ended without an offer</p>}
-      </section>
+      })}</div></div>
+      {!groups.length && <p className="stage-none">Nothing is open. What has ended is in Rejected and Withdrawn above.</p>}
     </div>
   );
 }
