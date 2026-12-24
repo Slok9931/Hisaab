@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import math
 import re
 import secrets
 import time
@@ -297,7 +298,7 @@ class Connections:
         """Closes connections nobody is using. An open page keeps its own in use."""
         now = time.monotonic()
         for user_id in list(self._gateways):
-            idle = now - self._used.get(user_id, 0) > IDLE_SECONDS
+            idle = now - self._used.get(user_id, -math.inf) > IDLE_SECONDS
             if idle and user_id not in self._watched:
                 await self.drop(user_id)
         for user_id in [u for u, x in self._logins.items() if now - x.started > LOGIN_SECONDS]:

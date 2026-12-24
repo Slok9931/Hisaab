@@ -1,6 +1,7 @@
 """Talks to one person's bot through their own Telegram account (MTProto)."""
 
 import asyncio
+import math
 import mimetypes
 import time
 from collections.abc import AsyncIterator, Callable
@@ -81,7 +82,7 @@ class TelegramGateway:
         self.on_message: Callable[[int, str], None] | None = None
         self.newest = 0  # the bot's newest message since connecting
         self.seen_up_to = 0  # the newest one you have read, here or in Telegram
-        self._checked = 0.0
+        self._checked = -math.inf
 
     async def _connected(self) -> TelegramClient:
         async with self._lock:
