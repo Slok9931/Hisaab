@@ -3,13 +3,14 @@ import { MAX_FILE_MB, type ApiError } from "../api";
 import { BotAvatar } from "../components/BotAvatar";
 import { Composer } from "../components/Composer";
 import {
-  CloseIcon, LogoutIcon, MoreIcon, SearchIcon, SoundIcon, SwapIcon, UnlinkIcon, UploadIcon,
+  CloseIcon, LogoutIcon, MoreIcon, SearchIcon, SwapIcon, UnlinkIcon, UploadIcon,
 } from "../components/Icons";
 import { Lightbox } from "../components/Lightbox";
 import { MessageList } from "../components/MessageList";
 import { NotificationsItem } from "../components/NotificationsItem";
 import { Popover, usePopover } from "../components/Popover";
 import { SearchPanel } from "../components/SearchPanel";
+import { SoundsItem } from "../components/SoundsItem";
 import { Banner } from "../components/ui/Banner";
 import { useConfirm } from "../components/ui/Confirm";
 import { useAlerts } from "../hooks/useAlerts";
@@ -31,7 +32,7 @@ export function ChatPage({ onAccessLost, onChangeBot, onDisconnect, onLogout }: 
   const chat = useChat(onAccessLost);
   const { send, edit, remove, react, press, loadUntil, setNotice, live } = chat;
   useAlerts(chat.messages, bot);
-  const sounds = useSounds(chat.messages);
+  useSounds(chat.messages);
   const [files, setFiles] = useState<File[]>([]);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [editing, setEditing] = useState<Message | null>(null);
@@ -167,9 +168,7 @@ export function ChatPage({ onAccessLost, onChangeBot, onDisconnect, onLogout }: 
           <div className="menu-items plain-menu">
             <span>@{bot.username}</span>
             <NotificationsItem onProblem={setNotice} />
-            <button role="switch" aria-checked={sounds.on} onClick={sounds.toggle}>
-              <SoundIcon /> Message sounds <i className="toggle" aria-hidden="true" />
-            </button>
+            <SoundsItem />
             <button onClick={onChangeBot}><SwapIcon /> Change bot</button>
             <button className="mobile-only" onClick={onLogout}><LogoutIcon /> Sign out</button>
             <button className="danger" onClick={() => void disconnect()}><UnlinkIcon /> Disconnect Telegram</button>

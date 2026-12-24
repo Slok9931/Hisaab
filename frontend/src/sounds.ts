@@ -1,6 +1,9 @@
 import { isTouch } from "./device";
 
 const KEY = "hisaab:sounds";
+/** A tap that comes later than this, because the sound system was asleep, stays silent. */
+const LATE_MS = 200;
+const TAPPABLE = "button, a[href], label, summary, [role=button], .wheel span";
 let context: AudioContext | null = null;
 
 /** On for phones unless turned off, and off for computers unless turned on. */
@@ -18,7 +21,22 @@ function wake() {
   if (context.state !== "running") void context.resume().catch(() => undefined);
 }
 
+/** A soft click, on phones only. */
+export function playTap() {
+  if (!isTouch()) return;
+  wake();
+  const click = () => play([[1500, 650, 0]], 0.07, 0.04);
+  if (!context || context.state === "running") return click();
+  const tapped = performance.now();
+  void context.resume().then(() => performance.now() - tapped < LATE_MS && click(), () => undefined);
+}
+
 export function prepareSounds() {
+  // A click only follows a real tap, not a scroll or a swipe.
+  document.addEventListener("click", ({ target, isTrusted }) => {
+    const control = isTrusted && (target as Element).closest?.(TAPPABLE);
+    if (control && !control.hasAttribute("data-own-sound")) playTap();
+  }, true);
   document.addEventListener("pointerup", wake);
   document.addEventListener("keydown", wake);
 }
@@ -30,17 +48,17 @@ export function setSounds(on: boolean) {
 }
 
 /** Each note is a pitch in hertz, sliding to a second one, and when it starts in seconds. */
-function play(notes: [from: number, to: number, at: number][], volume: number) {
+function play(notes: [from: number, to: number, at: number][], volume: number, length = 0.16) {
   // Not playing at all is better than playing late.
   if (!context || context.state !== "running" || !soundsOn()) return;
   for (const [from, to, at] of notes) {
     const start = context.currentTime + at;
-    const end = start + 0.16;
+    const end = start + length;
     const tone = new OscillatorNode(context, { frequency: from });
     const level = new GainNode(context, { gain: 0 });
-    tone.frequency.exponentialRampToValueAtTime(to, start + 0.08);
+    tone.frequency.exponentialRampToValueAtTime(to, start + length / 2);
     level.gain.setValueAtTime(0, start);
-    level.gain.linearRampToValueAtTime(volume, start + 0.008);
+    level.gain.linearRampToValueAtTime(volume, start + 0.004);
     level.gain.exponentialRampToValueAtTime(0.0001, end);
     tone.connect(level).connect(context.destination);
     tone.start(start);

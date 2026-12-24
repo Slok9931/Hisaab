@@ -1,4 +1,5 @@
 import { useRef, type TouchEvent } from "react";
+import { playTap } from "../sounds";
 
 const HOLD_MS = 420;
 const SLOP_PX = 10;
@@ -25,7 +26,10 @@ export function useMessageGestures(onHold: () => void, onReply: () => void) {
     pullTo(event.currentTarget, 0);
     if (!now || now.mode === "wait" || now.mode === "ignore") return;
     if (event.cancelable) event.preventDefault(); // Don't also open the link or photo underneath.
-    if (now.mode === "swipe" && now.pull >= REPLY_PX && !cancelled) onReply();
+    if (now.mode === "swipe" && now.pull >= REPLY_PX && !cancelled) {
+      playTap();
+      onReply();
+    }
   };
 
   return {
@@ -39,6 +43,7 @@ export function useMessageGestures(onHold: () => void, onReply: () => void) {
         if (touch.current?.mode !== "wait") return;
         touch.current.mode = "held";
         navigator.vibrate?.(12);
+        playTap();
         onHold();
       }, HOLD_MS);
     },

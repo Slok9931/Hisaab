@@ -134,7 +134,7 @@ export function Composer(props: Props) {
         <div className="composer-box recording">
           <button type="button" className="plain" onClick={() => recorder.stop(false)} aria-label="Discard recording"><TrashIcon /></button>
           <span className="recording-time" role="timer"><i /> Recording {formatDuration(recorder.seconds)}</span>
-          <button type="button" className="primary" onClick={() => recorder.stop(true)} aria-label="Send voice message" autoFocus><SendIcon /></button>
+          <button type="button" className="primary" data-own-sound onClick={() => recorder.stop(true)} aria-label="Send voice message" autoFocus><SendIcon /></button>
         </div>
       </div>
     );
@@ -195,7 +195,7 @@ export function Composer(props: Props) {
           <button type="button" className="plain emoji-button" {...emoji.trigger} aria-label="Emoji" title="Emoji"><SmileIcon /></button>
         </div>
         {canSend || editing ? (
-          <button type="submit" className="primary" disabled={!canSend || saving} onMouseDown={keepKeyboard} aria-label={editing ? "Save changes" : "Send message"}>
+          <button type="submit" className="primary" data-own-sound={editing ? undefined : true} disabled={!canSend || saving} onMouseDown={keepKeyboard} aria-label={editing ? "Save changes" : "Send message"}>
             {editing ? <CheckIcon /> : <SendIcon />}
           </button>
         ) : (

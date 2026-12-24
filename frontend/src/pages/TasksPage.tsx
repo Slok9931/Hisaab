@@ -9,6 +9,7 @@ import { Popover, Sheet, usePopover } from "../components/Popover";
 import { Calendar } from "../components/tasks/Calendar";
 import { TaskEditor } from "../components/tasks/TaskEditor";
 import { TaskRow, type TaskActions } from "../components/tasks/TaskRow";
+import { SoundsItem } from "../components/SoundsItem";
 import { Banner } from "../components/ui/Banner";
 import { useConfirm } from "../components/ui/Confirm";
 import { Ring } from "../components/ui/Ring";
@@ -341,6 +342,7 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
         <Popover anchor={settings.anchor} label="Task settings" onClose={settings.close}>
           <div className="menu-items plain-menu">
             <NotificationsItem onProblem={setError} />
+            <SoundsItem />
             <button className="mobile-only" onClick={onLogout}><LogoutIcon /> Sign out</button>
           </div>
         </Popover>
