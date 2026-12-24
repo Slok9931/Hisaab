@@ -17,6 +17,7 @@ import { useAlerts } from "../hooks/useAlerts";
 import { useBot } from "../hooks/useBot";
 import { useChat } from "../hooks/useChat";
 import { useSounds } from "../hooks/useSounds";
+import { withoutNews } from "../news";
 import { withoutSetup } from "../topics";
 import type { Message, MessageActions, SendMode } from "../types";
 
@@ -31,7 +32,7 @@ export function ChatPage({ onAccessLost, onDisconnect, onLogout }: {
   const settings = usePopover();
   const chat = useChat(onAccessLost);
   const { send, edit, remove, react, press, loadUntil, setNotice, live } = chat;
-  const messages = useMemo(() => withoutSetup(chat.messages), [chat.messages]);
+  const messages = useMemo(() => withoutNews(withoutSetup(chat.messages)), [chat.messages]);
   useAlerts(chat.messages, bot);
   useSounds(chat.messages);
   const [files, setFiles] = useState<File[]>([]);
