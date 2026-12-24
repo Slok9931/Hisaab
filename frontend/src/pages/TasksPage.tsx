@@ -128,7 +128,7 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
     open: (task) => { setAdding(null); setEditing(task.id); },
     change: (task, fields) => {
       if (fields.done !== undefined) setUndo(fields.done ? task : null);
-      if (fields.done) void clearNotifications(task.id);
+      if (fields.done) void clearNotifications(`task-${task.id}`);
       void change(task.id, fields);
     },
     remove: async (task) => {
