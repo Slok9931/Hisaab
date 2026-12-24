@@ -288,6 +288,30 @@ def test_telegram_updates_become_notifications():
     assert (gateway.newest, gateway.seen_up_to) == (5, 5)
 
 
+def test_unread_count_and_reading_elsewhere_reaches_open_pages():
+    gateway = TelegramGateway(None, "a_bot")
+    gateway._peer = types.InputPeerUser(7, 0)
+
+    class Client:
+        async def __call__(self, request):
+            return SimpleNamespace(dialogs=[SimpleNamespace(unread_count=3)])
+
+    async def connected():
+        return Client()
+
+    gateway._connected = connected
+    before = gateway._cursor, gateway._version
+
+    async def run():
+        assert await gateway.unread() == 3
+        read = types.UpdateReadHistoryInbox(types.PeerUser(7), 5, 0, 0, 0)
+        await gateway._on_update(read)
+        await gateway._on_update(read)  # Nothing new the second time.
+
+    asyncio.run(run())
+    assert (gateway._cursor, gateway._version) == (before[0] + 1, before[1])
+
+
 def test_only_the_bots_new_reactions_become_notifications():
     gateway = TelegramGateway(None, "a_bot")
     gateway._peer = types.InputPeerUser(7, 0)

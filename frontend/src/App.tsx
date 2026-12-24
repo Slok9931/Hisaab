@@ -6,6 +6,7 @@ import { NotificationsContext, useNotificationSwitch } from "./hooks/useNotifica
 import { useRoute } from "./hooks/useRoute";
 import { useSession } from "./hooks/useSession";
 import { useTelegram } from "./hooks/useTelegram";
+import { useUnread } from "./hooks/useUnread";
 import { ChatPage } from "./pages/ChatPage";
 import { ConnectPage } from "./pages/ConnectPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -37,6 +38,8 @@ function Home({ user, onSignedOut, onLogout }: {
 
   const notifications = useNotificationSwitch();
   const { page, task } = useRoute();
+  const connected = status?.step === "ready" && !!username;
+  const unread = useUnread(connected && page !== "chat", telegram.accessLost);
 
   if (page === "chat") {
     if (!status) return <Splash problem={message} onRetry={telegram.load} />;
@@ -58,7 +61,7 @@ function Home({ user, onSignedOut, onLogout }: {
     <NotificationsContext value={notifications}>
       <BotContext value={bot}>
         <div className="shell">
-          <Sidebar user={user} page={page} onLogout={onLogout} />
+          <Sidebar user={user} page={page} unread={unread} onLogout={onLogout} />
           {page === "settings" ? (
             <SettingsPage user={user} onLogout={onLogout} />
           ) : page === "tasks" ? (
@@ -72,7 +75,7 @@ function Home({ user, onSignedOut, onLogout }: {
               onLogout={onLogout}
             />
           )}
-          <TabBar page={page} />
+          <TabBar page={page} unread={unread} />
         </div>
       </BotContext>
     </NotificationsContext>

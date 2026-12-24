@@ -105,6 +105,15 @@ async def updates(
     return await telegram(gateway.updates(since, POLL_SECONDS))
 
 
+class Unread(BaseModel):
+    count: int
+
+
+@router.get("/unread")
+async def unread(gateway: TelegramGateway = Depends(get_gateway)) -> Unread:
+    return Unread(count=await telegram(gateway.unread()))
+
+
 @router.get("/messages")
 async def history(
     limit: int = Query(50, ge=1, le=100),

@@ -163,8 +163,10 @@ class TelegramGateway:
             self._notify(messages=False)
 
     def _saw(self, up_to: int) -> None:
-        self.seen_up_to = max(self.seen_up_to, up_to)
         self.looked_at = time.monotonic()
+        if up_to > self.seen_up_to:
+            self.seen_up_to = up_to
+            self._notify(messages=False)  # Another page may be showing that there is something new.
 
     def _announce_message(self, update) -> None:
         if isinstance(update, types.UpdateShortMessage):
@@ -304,6 +306,14 @@ class TelegramGateway:
         if read > self._read_up_to:
             self._read_up_to = read
             self._notify(messages=False)
+
+    async def unread(self) -> int:
+        """How many of the bot's messages you haven't read, here or in Telegram."""
+        client = await self._connected()
+        result = await client(
+            functions.messages.GetPeerDialogsRequest([types.InputDialogPeer(self._peer)])
+        )
+        return sum(d.unread_count for d in result.dialogs)
 
     async def search(self, query: str) -> list[Message]:
         """Newest first."""

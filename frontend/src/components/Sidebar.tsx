@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Route } from "../hooks/useRoute";
 import type { User } from "../types";
 import { BriefcaseIcon, ChatIcon, LogoutIcon, SettingsIcon, TasksIcon, WalletIcon } from "./Icons";
@@ -14,20 +15,35 @@ const PAGES = [
   { page: "settings", label: "Settings", icon: <SettingsIcon /> },
 ];
 
+/** A page's icon, with a dot when something new is waiting there. */
+function PageIcon({ icon, dot }: { icon: ReactNode; dot: boolean }) {
+  return (
+    <span className="page-icon">
+      {icon}
+      {dot && <i className="dot" role="status"><span className="sr-only">New messages</span></i>}
+    </span>
+  );
+}
+
 /** The bar at the bottom of the screen on phones. */
-export function TabBar({ page }: { page: Route["page"] }) {
+export function TabBar({ page, unread }: { page: Route["page"]; unread: boolean }) {
   return (
     <nav className="tab-bar" aria-label="Main">
       {PAGES.map((item) => (
         <a key={item.page} href={`#${item.page}`} aria-current={item.page === page ? "page" : undefined}>
-          {item.icon} {item.label}
+          <PageIcon icon={item.icon} dot={unread && item.page === "chat"} /> {item.label}
         </a>
       ))}
     </nav>
   );
 }
 
-export function Sidebar({ user, page, onLogout }: { user: User; page: Route["page"]; onLogout: () => void }) {
+export function Sidebar({ user, page, unread, onLogout }: {
+  user: User;
+  page: Route["page"];
+  unread: boolean;
+  onLogout: () => void;
+}) {
   return (
     <aside className="sidebar">
       <div className="brand">
@@ -38,7 +54,7 @@ export function Sidebar({ user, page, onLogout }: { user: User; page: Route["pag
         {PAGES.map((item) => (
           <a key={item.page} href={`#${item.page}`} aria-current={item.page === page ? "page" : undefined}
             className={item.page === page ? "nav-item active" : "nav-item"}>
-            {item.icon} {item.label}
+            <PageIcon icon={item.icon} dot={unread && item.page === "chat"} /> {item.label}
           </a>
         ))}
         <h2>Coming soon</h2>

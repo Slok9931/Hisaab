@@ -104,6 +104,7 @@ export const api = {
   info: () => request<BotInfo>("/chat/info"),
   updates: (since: number | null, signal: AbortSignal) =>
     request<Updates>(`/chat/updates${since === null ? "" : `?since=${since}`}`, { signal }),
+  unread: () => request<{ count: number }>("/chat/unread"),
   history: (before?: number, limit = 50) =>
     request<History>(`/chat/messages?limit=${limit}${before ? `&before=${before}` : ""}`),
   search: (query: string) => send<Message[]>("POST", "/chat/search", { query }),
