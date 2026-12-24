@@ -1,5 +1,6 @@
 """Turns Telegram failures into clear HTTP errors."""
 
+import asyncio
 import logging
 from collections.abc import Awaitable
 
@@ -39,6 +40,11 @@ async def telegram[T](call: Awaitable[T]) -> T:
         return await call
     except HTTPException:
         raise
+    except asyncio.CancelledError as error:
+        if asyncio.current_task().cancelling():
+            raise  # This request itself was cancelled.
+        # Telethon does this to what is under way when its connection closes.
+        raise HTTPException(503, "The connection to Telegram was closed. Try again") from error
     except LookupError as error:
         raise HTTPException(404, str(error)) from error
     except (TelegramDisconnected, errors.UnauthorizedError, errors.AuthKeyDuplicatedError) as error:

@@ -20,6 +20,7 @@ from app.failures import TelegramDisconnected
 from app.messages import Media, Message, summary, to_button, to_message
 
 CHUNK = 512 * 1024
+UPLOAD_PART_KB = 512  # The most Telegram allows. Fewer round trips make uploads much faster.
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
 TYPING_SECONDS = 6
 DRAFT_SECONDS = 30
@@ -79,6 +80,7 @@ class TelegramGateway:
         self._bot = bot
         self._client: TelegramClient | None = None
         self._closed = False
+        self.uploads = 0  # under way, during which the session must stay here
         self._peer: types.InputPeerUser | None = None
         self._info: BotInfo | None = None
         self._lock = asyncio.Lock()
@@ -387,6 +389,21 @@ class TelegramGateway:
         caption: str = "",
         reply_to: int | None = None,
     ) -> Message:
+        self.uploads += 1
+        try:
+            return await self._send_file(file, size, name, mode, caption, reply_to)
+        finally:
+            self.uploads -= 1
+
+    async def _send_file(
+        self,
+        file: BinaryIO,
+        size: int,
+        name: str,
+        mode: SendMode,
+        caption: str,
+        reply_to: int | None,
+    ) -> Message:
         client = await self._connected()
         mime = mimetypes.guess_type(name)[0] or "application/octet-stream"
         attributes = None
@@ -406,7 +423,9 @@ class TelegramGateway:
             seconds = await asyncio.to_thread(audio_seconds, file)
             if seconds is not None:
                 attributes = [types.DocumentAttributeAudio(duration=seconds)]
-        uploaded = await client.upload_file(file, file_size=size, file_name=name)
+        uploaded = await client.upload_file(
+            file, file_size=size, file_name=name, part_size_kb=UPLOAD_PART_KB
+        )
         too_big = mime.startswith("image/") and size > MAX_PHOTO_BYTES
         return to_message(
             await client.send_file(

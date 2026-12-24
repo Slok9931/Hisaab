@@ -226,18 +226,23 @@ class AccountStore:
         except IntegrityError:
             return False  # Another server claimed it at the same moment.
 
-    async def keep_holds(self, server: str, user_ids: list[str]) -> set[str]:
-        """Renews this server's holds. Returns the people whose session it must let go of."""
+    async def keep_holds(self, server: str, user_ids: list[str], busy: set[str]) -> set[str]:
+        """Renews this server's holds. Returns the people whose session it must let go of.
+
+        Another server has to wait for those who are `busy`, such as with an upload.
+        """
         async with self._session.begin() as session:
             query = select(HoldRow).where(HoldRow.user_id.in_(user_ids)).with_for_update()
             rows = {row.user_id: row for row in await session.scalars(query)}
             leave = set()
             for user_id in user_ids:
                 row = rows.get(user_id)
-                if row is None or row.server != server or row.wanted_by:
+                if row is None or row.server != server:
+                    leave.add(user_id)  # Already lost, so using it any longer would end it.
+                    continue
+                row.seen = time.time()
+                if row.wanted_by and user_id not in busy:
                     leave.add(user_id)
-                if row and row.server == server:
-                    row.seen = time.time()
             return leave
 
     async def let_go(self, user_id: str, server: str) -> None:

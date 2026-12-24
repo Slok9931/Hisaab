@@ -10,11 +10,13 @@ import pytest
 import pywebpush
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+from fastapi import HTTPException
 from telethon import errors, types
 
 from app import connections as module
 from app.accounts import AccountStore, Credentials
 from app.connections import Connections
+from app.failures import telegram
 from app.push import Pusher
 from app.telegram import News, TelegramGateway
 from tests.conftest import HEADERS, sign_in
@@ -122,6 +124,7 @@ def test_a_device_that_turned_them_off_is_forgotten(client, posted):
 
 class Gateway:
     made = []
+    uploads = 0
 
     def __init__(self, credentials, bot):
         self.newest = self.seen_up_to = 0
@@ -239,6 +242,45 @@ def test_two_servers_never_use_one_session_at_once(servers, monkeypatch):
         assert [g.open for g in Gateway.made] == [False, False, True]
 
     servers(scenario)
+
+
+def test_an_upload_finishes_before_the_session_moves(servers, monkeypatch):
+    async def scenario(store, first, second):
+        gateway = await first.gateway("me")
+        gateway.uploads = 1
+        opening = asyncio.create_task(second.gateway("me"))
+        await asyncio.sleep(0.1)
+        await first.keep_holds()
+        assert gateway.open and len(Gateway.made) == 1
+        gateway.uploads = 0
+        await first.keep_holds()
+        assert not gateway.open
+        await opening
+
+        # A session that was already lost is dropped even then.
+        Gateway.made[1].uploads = 1
+        await store.let_go("me", second._server)
+        await second.keep_holds()
+        assert not Gateway.made[1].open
+
+    servers(scenario)
+
+
+def test_a_closed_connection_is_a_clear_error():
+    async def scenario():
+        future = asyncio.get_running_loop().create_future()
+        future.cancel()
+        with pytest.raises(HTTPException) as failure:
+            await telegram(future)
+        assert failure.value.status_code == 503
+
+        waiting = asyncio.create_task(telegram(asyncio.sleep(9)))
+        await asyncio.sleep(0)
+        waiting.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await waiting
+
+    asyncio.run(scenario())
 
 
 def test_a_crashed_server_does_not_keep_the_session(servers, monkeypatch):

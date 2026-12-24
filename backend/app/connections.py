@@ -288,7 +288,9 @@ class Connections:
     async def keep_holds(self) -> None:
         """Lets go of sessions that another server needs."""
         if self._gateways:
-            for user_id in await self._store.keep_holds(self._server, list(self._gateways)):
+            busy = {user_id for user_id, g in self._gateways.items() if g.uploads}
+            holds = self._store.keep_holds(self._server, list(self._gateways), busy)
+            for user_id in await holds:
                 await self.drop(user_id)
 
     async def tidy(self) -> None:
