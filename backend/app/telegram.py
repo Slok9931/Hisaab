@@ -15,7 +15,7 @@ from telethon.errors import MessageNotModifiedError
 from telethon.sessions import StringSession
 
 from app.accounts import Credentials
-from app.convert import to_voice_note, video_details
+from app.convert import audio_seconds, to_voice_note, video_details
 from app.failures import TelegramDisconnected
 from app.messages import Media, Message, summary, to_button, to_message
 
@@ -402,6 +402,10 @@ class TelegramGateway:
                         duration=seconds, w=width, h=height, supports_streaming=True
                     )
                 ]
+        elif mode == "auto" and mime.startswith("audio/"):
+            seconds = await asyncio.to_thread(audio_seconds, file)
+            if seconds is not None:
+                attributes = [types.DocumentAttributeAudio(duration=seconds)]
         uploaded = await client.upload_file(file, file_size=size, file_name=name)
         too_big = mime.startswith("image/") and size > MAX_PHOTO_BYTES
         return to_message(

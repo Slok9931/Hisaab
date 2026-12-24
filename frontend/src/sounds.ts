@@ -9,13 +9,17 @@ let context: AudioContext | null = null;
 /** On for phones unless turned off, and off for computers unless turned on. */
 export const soundsOn = () => (localStorage.getItem(KEY) ?? (isTouch() ? "on" : "off")) === "on";
 
+/** iPhones: otherwise sounds let your music carry on and follow the silent switch, without a microphone. */
+export function allowRecording(on: boolean) {
+  const { audioSession } = navigator as { audioSession?: { type: string } };
+  if (audioSession) audioSession.type = on ? "play-and-record" : "ambient";
+}
+
 /** Browsers only allow sound after a touch, and phones pause it when you switch apps. */
 function wake() {
   if (!soundsOn()) return;
   if (!context) {
-    // Lets your music carry on, and follows the iPhone's silent switch.
-    const { audioSession } = navigator as { audioSession?: { type: string } };
-    if (audioSession) audioSession.type = "ambient";
+    allowRecording(false);
     context = new AudioContext();
   }
   if (context.state !== "running") void context.resume().catch(() => undefined);

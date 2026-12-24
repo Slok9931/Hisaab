@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { allowRecording } from "../sounds";
 
 const TYPES = ["audio/ogg;codecs=opus", "audio/webm;codecs=opus", "audio/mp4"];
 
@@ -18,8 +19,12 @@ export function useRecorder(onDone: (file: File) => void, onError: (message: str
     }
     starting.current = true;
     try {
+      allowRecording(true);
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const release = () => stream.getTracks().forEach((track) => track.stop());
+      const release = () => {
+        stream.getTracks().forEach((track) => track.stop());
+        allowRecording(false);
+      };
       if (unmounted.current) return release();
 
       const active = new MediaRecorder(stream, {
@@ -43,6 +48,7 @@ export function useRecorder(onDone: (file: File) => void, onError: (message: str
       recorder.current = active;
       setSeconds(0);
     } catch {
+      allowRecording(false);
       onError("Allow microphone access in your browser to record a voice message");
     } finally {
       starting.current = false;
