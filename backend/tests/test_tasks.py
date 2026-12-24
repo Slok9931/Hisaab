@@ -66,12 +66,27 @@ def test_add_change_complete_reopen_delete(me):
     assert me.patch(f"/api/tasks/{task['id']}", json={"done": True}).status_code == 404
 
 
+def test_sections_have_an_icon_and_a_colour(me):
+    look = {"icon": "work", "colour": "blue"}
+    work = me.post("/api/tasks/sections", json={"name": "Work", **look}).json()
+    assert work == {"id": work["id"], "name": "Work", **look}
+    url = f"/api/tasks/sections/{work['id']}"
+    assert me.patch(url, json={"name": "Office"}).json() == {**work, "name": "Office"}
+    changed = {"name": "Office", "icon": "code", "colour": "accent"}
+    assert me.patch(url, json=changed).json() == {"id": work["id"], **changed}
+    assert me.get("/api/tasks").json()["sections"] == [{"id": work["id"], **changed}]
+    for wrong in ({"icon": "nope"}, {"colour": "nope"}):
+        assert me.post("/api/tasks/sections", json={"name": "x", **wrong}).status_code == 422
+
+
 def test_sections_keep_their_tasks_when_removed(me):
     work = me.post("/api/tasks/sections", json={"name": " Work "}).json()
     assert work["name"] == "Work"
     add(me, section_id=work["id"])
     me.patch(f"/api/tasks/sections/{work['id']}", json={"name": "Office"})
-    assert me.get("/api/tasks").json()["sections"] == [{"id": work["id"], "name": "Office"}]
+    assert me.get("/api/tasks").json()["sections"] == [
+        {"id": work["id"], "name": "Office", "icon": "folder", "colour": "accent"}
+    ]
     assert me.delete(f"/api/tasks/sections/{work['id']}").status_code == 204
     assert tasks(me)[0]["section_id"] is None
 

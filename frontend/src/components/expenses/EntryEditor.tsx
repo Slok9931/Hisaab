@@ -11,8 +11,8 @@ import {
 import { Popover, usePopover } from "../Popover";
 import { DayPicker } from "../ui/DayPicker";
 import { Options } from "../ui/Options";
-import { CategoryForm } from "./CategoryForm";
-import { CategoryIcon } from "./CategoryIcon";
+import { CategoryForm } from "../ui/CategoryForm";
+import { CategoryIcon } from "../ui/CategoryIcon";
 
 const METHOD_KEY = "hisaab:paid-with";
 const lastMethod = () => {

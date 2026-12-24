@@ -1,5 +1,5 @@
 import type {
-  Book, Bot, BotInfo, Category, CategoryDetails, Entry, EntryFields, EntryRepeat, History, Message, PendingMessage, Rule, SendMode, Task, TaskChange, TaskList, TaskSection, TelegramStatus, Updates, User,
+  Book, Bot, BotInfo, Category, CategoryDetails, Entry, EntryFields, EntryRepeat, History, Message, PendingMessage, Rule, SectionDetails, SendMode, Task, TaskChange, TaskList, TaskSection, TelegramStatus, Updates, User,
 } from "./types";
 
 export const MAX_FILE_MB = 50;
@@ -95,9 +95,9 @@ export const api = {
       send<Task>("PATCH", `/tasks/${id}`, { ...change, timezone: timezone() }),
     remove: (id: string, later = false) => send<void>("DELETE", `/tasks/${id}${later ? "?later=true" : ""}`),
     removeCompleted: () => send<void>("DELETE", "/tasks/completed"),
-    addSection: (name: string) => send<TaskSection>("POST", "/tasks/sections", { name }),
-    renameSection: (id: string, name: string) =>
-      send<TaskSection>("PATCH", `/tasks/sections/${id}`, { name }),
+    addSection: (details: SectionDetails) => send<TaskSection>("POST", "/tasks/sections", details),
+    changeSection: (id: string, details: SectionDetails) =>
+      send<TaskSection>("PATCH", `/tasks/sections/${id}`, details),
     removeSection: (id: string) => send<void>("DELETE", `/tasks/sections/${id}`),
   },
   expenses: {

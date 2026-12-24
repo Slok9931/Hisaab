@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, errorMessage, EXPORT_URL } from "../api";
 import { Budgets } from "../components/expenses/Budgets";
-import { CategoryForm } from "../components/expenses/CategoryForm";
-import { CategoryIcon } from "../components/expenses/CategoryIcon";
+import { CategoryForm } from "../components/ui/CategoryForm";
+import { CategoryIcon } from "../components/ui/CategoryIcon";
 import { EntryEditor, type Editing } from "../components/expenses/EntryEditor";
 import { EntryRow } from "../components/expenses/EntryRow";
 import { MonthBars, Overview } from "../components/expenses/Overview";

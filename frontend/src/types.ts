@@ -111,9 +111,17 @@ export interface Task {
 export type TaskFields = Omit<Task, "id" | "series" | "later" | "created_at" | "completed_at">;
 export type TaskChange = Partial<TaskFields> & { done?: boolean };
 
-export interface TaskSection {
-  id: string;
+/** A picture and a colour, by name. */
+export interface Look {
+  icon: string;
+  colour: string;
+}
+
+export interface SectionDetails extends Look {
   name: string;
+}
+export interface TaskSection extends SectionDetails {
+  id: string;
 }
 
 export interface TaskList {
@@ -148,11 +156,9 @@ export interface Rule extends EntryFields {
   repeat: EntryRepeat;
 }
 
-export interface CategoryDetails {
+export interface CategoryDetails extends Look {
   kind: Kind;
   name: string;
-  icon: string;
-  colour: string;
 }
 export interface Category extends CategoryDetails {
   id: string;

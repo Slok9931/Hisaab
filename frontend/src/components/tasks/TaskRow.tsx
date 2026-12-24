@@ -1,12 +1,13 @@
 import { useRef } from "react";
 import { useMessageGestures } from "../../hooks/useMessageGestures";
 import { addDays, dueName, isOverdue, PRIORITIES, reminderName, repeatName, timeName, today } from "../../tasks";
-import type { Task, TaskChange } from "../../types";
+import type { Task, TaskChange, TaskSection } from "../../types";
 import {
-  BellIcon, CalendarIcon, CheckIcon, EditIcon, FlagIcon, FolderIcon, MoreIcon, NextWeekIcon, NotesIcon, RepeatIcon,
+  BellIcon, CalendarIcon, CheckIcon, EditIcon, FlagIcon, MoreIcon, NextWeekIcon, NotesIcon, RepeatIcon,
   SunIcon, SunriseIcon, TrashIcon, UndoIcon,
 } from "../Icons";
 import { Popover, usePopover } from "../Popover";
+import { CategoryIcon } from "../ui/CategoryIcon";
 import { Ring } from "../ui/Ring";
 
 export interface TaskActions {
@@ -34,7 +35,7 @@ export function LaterRow({ task, onOpen }: { task: Task; onOpen: (task: Task) =>
 /** One task. On phones: swipe right to complete it, or hold for quick changes. */
 export function TaskRow({ task, section, active, actions }: {
   task: Task;
-  section?: string;
+  section?: TaskSection;
   active: boolean;
   actions: TaskActions;
 }) {
@@ -74,7 +75,7 @@ export function TaskRow({ task, section, active, actions }: {
                 {task.steps.length > 0 && (
                   <span title={`${stepsDone} of ${task.steps.length} steps done`}><Ring done={stepsDone} total={task.steps.length} />{stepsDone}/{task.steps.length}</span>
                 )}
-                {section && <span><FolderIcon />{section}</span>}
+                {section && <span><CategoryIcon category={section} />{section.name}</span>}
               </span>
             )}
           </button>

@@ -6,6 +6,7 @@
   --c-slate: light-dark(#5b7083, #7f97ab); --c-olive: light-dark(#7d8a2e, #93a03a); --c-plum: light-dark(#8e3b76, #b95fa0);
   --c-grey: light-dark(#8b9392, #87908e);
 }
+.c-accent { --tint: var(--accent); }
 .c-blue { --tint: var(--c-blue); } .c-orange { --tint: var(--c-orange); } .c-aqua { --tint: var(--c-aqua); }
 .c-yellow { --tint: var(--c-yellow); } .c-magenta { --tint: var(--c-magenta); } .c-green { --tint: var(--c-green); }
 .c-violet { --tint: var(--c-violet); } .c-red { --tint: var(--c-red); } .c-brown { --tint: var(--c-brown); }

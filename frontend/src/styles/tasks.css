@@ -33,6 +33,13 @@
 .group-heading svg { width: 18px; height: 18px; flex: none; }
 .group-heading h2 > svg { margin-right: 8px; color: var(--accent); }
 .group.late h2 > svg { color: inherit; }
+.group-heading .category-icon { width: 30px; height: 30px; margin-right: 10px; border-radius: 10px; }
+.task-meta .category-icon { width: 20px; height: 20px; border-radius: 6px; }
+.task-meta .category-icon svg { width: 13px; height: 13px; }
+.property-icon .category-icon { width: 34px; height: 34px; border-radius: 11px; }
+.property-icon:has(.category-icon) { background: none !important; }
+.options .category-icon { width: 30px; height: 30px; border-radius: 10px; }
+.options .category-icon svg { width: 17px; height: 17px; }
 .group-heading h2 { flex: 1; display: flex; align-items: center; min-width: 0; font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
 .group-heading small { margin-left: 8px; padding: 0 8px; border-radius: 99px; line-height: 20px; background: var(--hover); font-size: 13px; font-weight: 500; color: var(--muted); }
 .group.late h2 { color: var(--danger); }
@@ -84,10 +91,6 @@
 
 .add-section { display: flex; align-items: center; gap: 10px; padding: 10px 14px 10px 0; font-weight: 550; color: var(--accent); }
 .add-section.danger { color: var(--danger); }
-.section-form svg { flex: none; color: var(--accent); }
-.section-form .go { background: var(--accent-soft); }
-.section-form { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; padding: 4px 6px 4px 16px; border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 1px var(--accent); }
-.section-form input { flex: 1; min-width: 0; padding: 9px 0; border: 0; outline: 0; background: none; font-size: 16px; }
 .empty-tasks { padding: 56px 12px; text-align: center; color: var(--muted); }
 .empty-tasks > span { display: grid; place-items: center; width: 84px; height: 84px; margin: 0 auto 18px; border-radius: 28px; color: var(--accent); background: var(--accent-soft); }
 .empty-tasks svg { width: 38px; height: 38px; stroke-width: 1.5; }

@@ -4,7 +4,7 @@ import { today } from "../../tasks";
 import type { Book } from "../../types";
 import { EditIcon, PlusIcon, TargetIcon } from "../Icons";
 import { Popover, usePopover } from "../Popover";
-import { CategoryIcon } from "./CategoryIcon";
+import { CategoryIcon } from "../ui/CategoryIcon";
 import { Meter } from "./Meter";
 
 type Save = (category: string, amount: number | null) => void;

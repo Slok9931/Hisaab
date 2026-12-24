@@ -26,6 +26,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.accounts import Base
 from app.auth import User, current_user, require_app_request
+from app.looks import Colour, Icon
 from app.tasks import next_day
 
 MAX_CATEGORIES = 40  # of your own
@@ -41,15 +42,6 @@ Method = Literal["cash", "upi", "card", "bank"]
 Repeat = Literal["weekly", "monthly", "yearly"]
 Currency = Literal[
     "INR", "USD", "EUR", "GBP", "AED", "AUD", "BDT", "CAD", "JPY", "LKR", "NPR", "SGD",
-]  # fmt: skip
-Colour = Literal[
-    "blue", "orange", "aqua", "yellow", "magenta", "green", "violet", "red",
-    "brown", "slate", "olive", "plum", "grey",
-]  # fmt: skip
-Icon = Literal[
-    "food", "groceries", "transport", "home", "bills", "shopping", "health", "fun", "travel",
-    "education", "personal", "gift", "other", "salary", "business", "invest", "refund", "pet",
-    "baby", "sport", "phone", "coffee", "fuel", "music", "tools", "book", "heart", "star",
 ]  # fmt: skip
 
 

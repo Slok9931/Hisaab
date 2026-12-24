@@ -9,6 +9,7 @@ import {
   BellIcon, CalendarIcon, CheckIcon, ClockIcon, CloseIcon, EndIcon, FlagIcon, FolderIcon, NotesIcon, PlusIcon, RepeatIcon,
   TrashIcon,
 } from "../Icons";
+import { CategoryIcon } from "../ui/CategoryIcon";
 import { Options } from "../ui/Options";
 import { DuePicker, EndPicker, Property, ReminderPicker, RepeatPicker, TimePicker } from "./pickers";
 
@@ -66,6 +67,7 @@ export function TaskEditor({ task, start, sections, onSave, onRemove, onToggle, 
   const [form, setForm] = useState(start);
   const [step, setStep] = useState("");
   const notifications = useNotifications();
+  const section = sections.find((s) => s.id === form.section_id);
   const before = minutesBefore(form);
   const set = (fields: Partial<TaskFields>) => setForm((now) => ({ ...now, ...fields }));
 
@@ -215,10 +217,10 @@ export function TaskEditor({ task, start, sections, onSave, onRemove, onToggle, 
         )}
       </div>
       <div className="property-card">
-        <Property icon={<FolderIcon />} label="Section" value={sections.find((s) => s.id === form.section_id)?.name ?? null} onClear={() => set({ section_id: null })}>
+        <Property icon={section ? <CategoryIcon category={section} /> : <FolderIcon />} label="Section" value={section?.name ?? null} onClear={() => set({ section_id: null })}>
           {(close) => (
             <Options<string | null> label="Section" value={form.section_id} onPick={(section_id) => { set({ section_id }); close(); }}
-              options={[{ value: null, label: "No section" }, ...sections.map((s) => ({ value: s.id, label: s.name, icon: <FolderIcon /> }))]} />
+              options={[{ value: null, label: "No section" }, ...sections.map((s) => ({ value: s.id, label: s.name, icon: <CategoryIcon category={s} /> }))]} />
           )}
         </Property>
         <div className="priorities" role="radiogroup" aria-label="Priority">

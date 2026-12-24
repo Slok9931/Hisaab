@@ -21,6 +21,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.accounts import Base
 from app.auth import User, current_user, require_app_request
+from app.looks import Colour, Icon
 from app.push import Pusher
 
 logger = logging.getLogger(__name__)
@@ -55,6 +56,8 @@ class SectionRow(Base):
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     user_id: Mapped[str] = mapped_column(String(255), index=True)
     name: Mapped[str] = mapped_column(String(80))
+    icon: Mapped[str | None] = mapped_column(String(20))  # not set on older ones
+    colour: Mapped[str | None] = mapped_column(String(20))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
@@ -97,10 +100,20 @@ class Step(BaseModel):
 class Section(BaseModel):
     id: str
     name: str
+    icon: str
+    colour: str
 
 
-class SectionName(BaseModel):
+def to_section(row: SectionRow) -> Section:
+    return Section(
+        id=row.id, name=row.name, icon=row.icon or "folder", colour=row.colour or "accent"
+    )
+
+
+class SectionDetails(BaseModel):
     name: str = Field(max_length=80)
+    icon: Icon = "folder"
+    colour: Colour | Literal["accent"] = "accent"  # the theme's own colour
 
     @field_validator("name")
     @classmethod
@@ -272,7 +285,7 @@ class TaskStore:
                 .limit(SHOWN_COMPLETED)
             )
             return Everything(
-                sections=[Section(id=s.id, name=s.name) for s in sections],
+                sections=[to_section(s) for s in sections],
                 tasks=[to_task(row) for row in (*still_open, *completed)],
             )
 
@@ -284,21 +297,29 @@ class TaskStore:
             raise HTTPException(404, "That section no longer exists")
         return row
 
-    async def add_section(self, user_id: str, name: str) -> Section:
+    async def add_section(self, user_id: str, details: SectionDetails) -> Section:
         async with self._session.begin() as session:
             count = select(func.count()).where(SectionRow.user_id == user_id)
             if (await session.scalar(count) or 0) >= MAX_SECTIONS:
                 raise HTTPException(400, f"You can have up to {MAX_SECTIONS} sections")
             row = SectionRow(
-                id=uuid.uuid4().hex, user_id=user_id, name=name, created_at=datetime.now(UTC)
+                id=uuid.uuid4().hex,
+                user_id=user_id,
+                created_at=datetime.now(UTC),
+                **details.model_dump(),
             )
             session.add(row)
-            return Section(id=row.id, name=name)
+            return to_section(row)
 
-    async def rename_section(self, user_id: str, section_id: str, name: str) -> Section:
+    async def change_section(
+        self, user_id: str, section_id: str, details: SectionDetails
+    ) -> Section:
+        """Only what was sent is changed."""
         async with self._session.begin() as session:
-            (await self._section(session, user_id, section_id)).name = name
-            return Section(id=section_id, name=name)
+            row = await self._section(session, user_id, section_id)
+            for field, value in details.model_dump(exclude_unset=True).items():
+                setattr(row, field, value)
+            return to_section(row)
 
     async def remove_section(self, user_id: str, section_id: str) -> None:
         """Its tasks are kept, without a section."""
@@ -646,19 +667,19 @@ async def add(
 
 @router.post("/sections", status_code=201, dependencies=changes)
 async def add_section(
-    body: SectionName, user: User = Depends(current_user), store: TaskStore = Depends(get_tasks)
+    body: SectionDetails, user: User = Depends(current_user), store: TaskStore = Depends(get_tasks)
 ) -> Section:
-    return await store.add_section(user.id, body.name)
+    return await store.add_section(user.id, body)
 
 
 @router.patch("/sections/{section_id}", dependencies=changes)
-async def rename_section(
+async def change_section(
     section_id: str,
-    body: SectionName,
+    body: SectionDetails,
     user: User = Depends(current_user),
     store: TaskStore = Depends(get_tasks),
 ) -> Section:
-    return await store.rename_section(user.id, section_id, body.name)
+    return await store.change_section(user.id, section_id, body)
 
 
 @router.delete("/sections/{section_id}", status_code=204, dependencies=changes)

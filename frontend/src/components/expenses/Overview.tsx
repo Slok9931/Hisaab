@@ -6,7 +6,7 @@ import {
 import { dayName, toDate, today } from "../../tasks";
 import type { Book, Entry, Kind, MonthTotal, Rule } from "../../types";
 import { CoinsIcon, ForwardIcon, PieIcon, RepeatIcon, TargetIcon, TrendIcon, WalletIcon } from "../Icons";
-import { CategoryIcon } from "./CategoryIcon";
+import { CategoryIcon } from "../ui/CategoryIcon";
 import { Chart, textStyle, tip, tooltip, type Colours } from "./Chart";
 import { EntryRow } from "./EntryRow";
 import { Meter } from "./Meter";

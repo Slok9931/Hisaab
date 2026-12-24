@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "../api";
 import {
-  AllIcon, CalendarIcon, CheckIcon, CloseIcon, DoneIcon, EditIcon, FolderIcon, FolderPlusIcon, LogoutIcon, MoreIcon,
+  AllIcon, CalendarIcon, CloseIcon, DoneIcon, EditIcon, FolderPlusIcon, LogoutIcon, MoreIcon,
   OptionsIcon, OverdueIcon, PlusIcon, RetryIcon, SearchIcon, SunIcon, TrashIcon, UndoIcon, UpcomingIcon,
 } from "../components/Icons";
 import { NotificationsItem } from "../components/NotificationsItem";
@@ -11,13 +11,15 @@ import { TaskEditor } from "../components/tasks/TaskEditor";
 import { LaterRow, TaskRow, type TaskActions } from "../components/tasks/TaskRow";
 import { SoundsItem } from "../components/SoundsItem";
 import { Banner } from "../components/ui/Banner";
+import { CategoryForm } from "../components/ui/CategoryForm";
+import { CategoryIcon, COLOURS } from "../components/ui/CategoryIcon";
 import { useConfirm } from "../components/ui/Confirm";
 import { Ring } from "../components/ui/Ring";
 import { isPhone } from "../device";
 import { useTasks } from "../hooks/useTasks";
 import { clearNotifications } from "../push";
 import { addDays, blankTask, byUrgency, dayName, groupByDay, isOverdue, today, toDay, withoutLaterTimes } from "../tasks";
-import type { Task, TaskFields, TaskSection } from "../types";
+import type { SectionDetails, Task, TaskFields, TaskSection } from "../types";
 
 const VIEWS = {
   today: { name: "Today", icon: <SunIcon /> },
@@ -37,45 +39,35 @@ const savedView = () => {
   return saved && saved in VIEWS ? (saved as View) : "today";
 };
 
-/** Adds or renames a section in place. */
-function SectionForm({ name = "", onSave, onCancel }: {
-  name?: string;
-  onSave: (name: string) => void;
-  onCancel: () => void;
-}) {
-  const [value, setValue] = useState(name);
-  return (
-    <form className="section-form" onSubmit={(e) => { e.preventDefault(); if (value.trim()) onSave(value.trim()); }}
-      onKeyDown={(e) => e.key === "Escape" && onCancel()}>
-      <FolderIcon />
-      <input value={value} maxLength={80} autoFocus placeholder="Section name, such as Work" aria-label="Section name"
-        onChange={(e) => setValue(e.target.value)} />
-      <button type="submit" className="icon-button go" disabled={!value.trim()} aria-label="Save section"><CheckIcon /></button>
-      <button type="button" className="icon-button" onClick={onCancel} aria-label="Cancel"><CloseIcon /></button>
-    </form>
-  );
-}
+/** The colour of the theme, or one that stays the same in every theme. */
+const SECTION_COLOURS = ["accent", ...COLOURS];
 
-function SectionHeading({ section, count, onAdd, onRename, onRemove }: {
+function SectionHeading({ section, count, onAdd, onChange, onRemove }: {
   section: TaskSection;
   count: number;
   onAdd: () => void;
-  onRename: () => void;
+  onChange: (details: SectionDetails) => void;
   onRemove: () => void;
 }) {
   const menu = usePopover();
+  const [changing, setChanging] = useState(false);
+  const { id: _id, ...details } = section;
   return (
     <div className="group-heading">
-      <h2><FolderIcon />{section.name} <small>{count}</small></h2>
+      <h2><CategoryIcon category={section} />{section.name} <small>{count}</small></h2>
       <button className="icon-button" onClick={onAdd} aria-label={`Add a task to ${section.name}`}><PlusIcon /></button>
-      <button className="icon-button" {...menu.trigger} aria-label={`Options for ${section.name}`}><MoreIcon /></button>
+      <button className="icon-button" {...menu.trigger} onClick={(e) => { setChanging(false); menu.trigger.onClick(e); }} aria-label={`Options for ${section.name}`}><MoreIcon /></button>
       {menu.anchor && (
         <Popover anchor={menu.anchor} label={section.name} onClose={menu.close}>
-          <div className="menu-items plain-menu">
-            <span className="menu-title">{section.name}</span>
-            <button onClick={() => { menu.close(); onRename(); }}><EditIcon /> Rename</button>
-            <button className="danger" onClick={() => { menu.close(); onRemove(); }}><TrashIcon /> Delete section</button>
-          </div>
+          {changing ? (
+            <CategoryForm start={details} what="section" maxLength={80} colours={SECTION_COLOURS} onSave={(d) => { menu.close(); onChange(d); }} />
+          ) : (
+            <div className="menu-items plain-menu">
+              <span className="menu-title">{section.name}</span>
+              <button onClick={() => setChanging(true)}><EditIcon /> Name, icon and colour</button>
+              <button className="danger" onClick={() => { menu.close(); onRemove(); }}><TrashIcon /> Delete section</button>
+            </div>
+          )}
         </Popover>
       )}
     </div>
@@ -94,9 +86,9 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState<Partial<TaskFields> | null>(null);
   const [quick, setQuick] = useState("");
-  const [naming, setNaming] = useState<string | null>(null);
   const [undo, setUndo] = useState<Task | null>(null);
   const settings = usePopover();
+  const newSection = usePopover();
   const confirm = useConfirm();
   const phone = isPhone();
 
@@ -170,17 +162,18 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
     setEditing(null);
     void save(() => api.tasks.removeCompleted());
   };
-  const saveSection = useCallback((id: string | null, name: string) => {
-    setNaming(null);
-    void save(() =>
-      id ? api.tasks.renameSection(id, name) : api.tasks.addSection(name));
-  }, [save]);
+  const saveSection = (id: string | null, details: SectionDetails) => {
+    newSection.close();
+    void save(() => (id ? api.tasks.changeSection(id, details) : api.tasks.addSection(details)));
+  };
+  /** One that no section has yet, so that they differ without any effort. */
+  const freeColour = COLOURS.find((colour) => !sections.some((s) => s.colour === colour)) ?? "accent";
 
   const rows = (items: Task[], showSection = true) => (
     <ul className="task-list">
       {items.map((task) => (
         <TaskRow key={task.id} task={task} active={task.id === editing} actions={actions}
-          section={showSection ? sections.find((s) => s.id === task.section_id)?.name : undefined} />
+          section={showSection ? sections.find((s) => s.id === task.section_id) : undefined} />
       ))}
     </ul>
   );
@@ -247,19 +240,19 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
           const items = listed.filter((t) => t.section_id === s.id);
           return (
             <section key={s.id} className="group">
-              {naming === s.id ? (
-                <SectionForm name={s.name} onSave={(name) => saveSection(s.id, name)} onCancel={() => setNaming(null)} />
-              ) : (
-                <SectionHeading section={s} count={items.length} onAdd={() => startAdding({ section_id: s.id })}
-                  onRename={() => setNaming(s.id)} onRemove={() => void removeSection(s)} />
-              )}
+              <SectionHeading section={s} count={items.length} onAdd={() => startAdding({ section_id: s.id })}
+                onChange={(details) => saveSection(s.id, details)} onRemove={() => void removeSection(s)} />
               {items.length ? rows(items, false) : <p className="day-empty">No open tasks</p>}
             </section>
           );
         })}
-        {naming === "new"
-          ? <SectionForm onSave={(name) => saveSection(null, name)} onCancel={() => setNaming(null)} />
-          : <button className="add-section" onClick={() => setNaming("new")}><FolderPlusIcon /> Add section</button>}
+        <button className="add-section" {...newSection.trigger}><FolderPlusIcon /> Add section</button>
+        {newSection.anchor && (
+          <Popover anchor={newSection.anchor} label="New section" onClose={newSection.close}>
+            <CategoryForm start={{ name: "", icon: "folder", colour: freeColour }} what="section" maxLength={80} colours={SECTION_COLOURS}
+              onSave={(details) => saveSection(null, details)} />
+          </Popover>
+        )}
       </>
     );
   };

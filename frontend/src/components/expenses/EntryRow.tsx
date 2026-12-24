@@ -2,7 +2,7 @@ import { findCategory, METHODS, money, titleOf } from "../../expenses";
 import { dayName } from "../../tasks";
 import type { Book, Entry } from "../../types";
 import { RepeatIcon } from "../Icons";
-import { CategoryIcon } from "./CategoryIcon";
+import { CategoryIcon } from "../ui/CategoryIcon";
 
 export function EntryRow({ entry, book, active = false, showDay = false, onOpen }: {
   entry: Entry;
