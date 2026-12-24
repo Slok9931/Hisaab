@@ -121,6 +121,69 @@ export interface TaskList {
   tasks: Task[];
 }
 
+export type Kind = "expense" | "income";
+export type Method = "cash" | "upi" | "card" | "bank";
+export type EntryRepeat = "weekly" | "monthly" | "yearly";
+
+/** Money is in hundredths, such as paise. */
+export interface EntryFields {
+  kind: Kind;
+  amount: number;
+  category: string;
+  note: string;
+  method: Method | null;
+  day: string;
+}
+
+export interface Entry extends EntryFields {
+  id: string;
+  /** What added it, if it repeats. */
+  rule_id: string | null;
+  created_at: string;
+}
+
+/** Something that is added by itself, next on `day`. */
+export interface Rule extends EntryFields {
+  id: string;
+  repeat: EntryRepeat;
+}
+
+export interface CategoryDetails {
+  kind: Kind;
+  name: string;
+  icon: string;
+  colour: string;
+}
+export interface Category extends CategoryDetails {
+  id: string;
+  own: boolean;
+}
+
+export interface Habit extends Omit<EntryFields, "day"> {
+  count: number;
+}
+
+export interface MonthTotal {
+  month: string;
+  income: number;
+  /** By category. */
+  spent: Record<string, number>;
+}
+
+/** A month of money, with what is needed to understand it. */
+export interface Book {
+  month: string;
+  currency: string;
+  categories: Category[];
+  /** By category, and "all" for everything together. */
+  budgets: Record<string, number>;
+  rules: Rule[];
+  habits: Habit[];
+  entries: Entry[];
+  previous: { day: string; category: string; amount: number }[];
+  trend: MonthTotal[];
+}
+
 export type SendMode = "auto" | "file" | "voice";
 
 export interface PendingMessage {

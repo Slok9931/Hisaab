@@ -5,13 +5,13 @@ import { BriefcaseIcon, ChatIcon, LogoutIcon, SettingsIcon, TasksIcon, WalletIco
 import { Logo } from "./Logo";
 
 const UPCOMING = [
-  { label: "Expenses", icon: <WalletIcon /> },
   { label: "Jobs", icon: <BriefcaseIcon /> },
 ];
 
 const PAGES = [
   { page: "chat", label: "Chat", icon: <ChatIcon /> },
   { page: "tasks", label: "Tasks", icon: <TasksIcon /> },
+  { page: "expenses", label: "Expenses", icon: <WalletIcon /> },
   { page: "settings", label: "Settings", icon: <SettingsIcon /> },
 ];
 

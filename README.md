@@ -1,8 +1,8 @@
 # Hisaab हिसाब
 
 A dashboard for tracking everything. So far it has a web chat with your **Instinct** Telegram bot,
-and tasks with reminders. Anyone can sign in with Google and connect their own Telegram account.
-Jobs and expenses come next.
+tasks with reminders, and expenses with budgets. Anyone can sign in with Google and connect their own
+Telegram account. Jobs come next.
 
 ## How it works
 
@@ -10,7 +10,7 @@ Jobs and expenses come next.
 
 The bot has no API, so the server signs in as your own Telegram account and only reads and
 writes the chat with the bot you choose. Telegram stores the messages. The database holds each
-person's encrypted Telegram credentials, their bot's name, and their tasks.
+person's encrypted Telegram credentials, their bot's name, their tasks and their expenses.
 
 Each person has their own Telegram connection, closed after 10 idle minutes. Connections and
 half-finished logins live in memory, so run a single server process.
@@ -55,6 +55,21 @@ Tasks work without connecting Telegram.
 Reminders go to every device where you have turned on notifications. The server checks for them
 every 20 seconds and sends each one once. If it was down, they arrive when it is back, unless they
 are more than a day old.
+
+## Expenses
+
+Expenses work without connecting Telegram.
+
+- **Adding:** on computers, type a line such as "250 lunch yesterday by card" or "+50,000 salary". On
+  phones, use the number pad, which can add up ("120+45"). What you add often is one tap away
+- **Overview:** what you spent against the same point last month, where it went, the last 12 months,
+  your budget and what is coming up
+- **Budgets** for everything or for one category, with what you can still spend a day
+- **Repeating** rent, subscriptions or salary: weekly, monthly or yearly, added when you open the page
+- Your own categories, 13 expense and 6 income ones to start with, a currency (changing it doesn't
+  convert amounts), search, and a spreadsheet download
+
+Charts are drawn with [Apache ECharts](https://echarts.apache.org), loaded only on this page.
 
 ## Themes
 
@@ -130,9 +145,9 @@ instance, which doesn't sleep.
   database and `ENCRYPTION_KEY`, could use every connected account. Protect both, and keep them
   apart.
 - Credentials are encrypted with a key specific to each person. Two-step passwords are never stored.
-- Tasks are not encrypted by Hisaab, so whoever can open the database can read them.
-- **Disconnect Telegram** ends the session and deletes the stored details. Tasks are kept. People can also end it
-  themselves in Telegram > Settings > Devices.
+- Tasks and expenses are not encrypted by Hisaab, so whoever can open the database can read them.
+- **Disconnect Telegram** ends the session and deletes the stored details. Tasks and expenses are kept. People can also
+  end it themselves in Telegram > Settings > Devices.
 - Each person can ask for 5 login codes an hour.
 - Sessions are signed, HTTP-only cookies lasting 7 days.
 

@@ -1,5 +1,5 @@
 import {
-  AlignLeft, ArrowDown, ArrowLeftRight, ArrowUp, Bell, BellOff, Briefcase, CalendarArrowUp,
+  AlignLeft, ArrowDown, ArrowLeftRight, ArrowUp, Bell, BellOff, Briefcase, ChartColumn, ChartPie, Coins, Delete, ReceiptText, Tag, Target, CalendarArrowUp,
   CalendarClock, CalendarDays, CalendarX, Check, ChevronLeft, ChevronRight, CircleAlert,
   CircleCheckBig, Clock, CodeXml, Copy, Download, Ellipsis, ExternalLink, FileText, Flag, FlagTriangleRight, Folder,
   FolderPlus, Forward, Image, Info, Layers, ListTodo, LogOut, MessageCircle, Mic, Minus, Moon, Music,
@@ -20,6 +20,13 @@ export const PlusIcon = icon(Plus);
 export const BackIcon = icon(ChevronLeft);
 export const ForwardIcon = icon(ChevronRight);
 export const BellIcon = icon(Bell);
+export const PieIcon = icon(ChartPie);
+export const TargetIcon = icon(Target);
+export const ListIcon = icon(ReceiptText);
+export const TagIcon = icon(Tag);
+export const CoinsIcon = icon(Coins);
+export const TrendIcon = icon(ChartColumn);
+export const EraseIcon = icon(Delete);
 export const PersonIcon = icon(User);
 export const RepeatIcon = icon(Repeat);
 export const CalendarIcon = icon(CalendarDays);

@@ -14,6 +14,7 @@ import "./styles/chat.css";
 import "./styles/connect.css";
 import "./styles/ui.css";
 import "./styles/tasks.css";
+import "./styles/expenses.css";
 import "./styles/settings.css";
 
 followKeyboard();

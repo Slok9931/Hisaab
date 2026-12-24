@@ -1,6 +1,5 @@
 import type {
-  Bot, BotInfo, History, Message, PendingMessage, SendMode, Task, TaskChange, TaskList, TaskSection,
-  TelegramStatus, Updates, User,
+  Book, Bot, BotInfo, Category, CategoryDetails, Entry, EntryFields, EntryRepeat, History, Message, PendingMessage, Rule, SendMode, Task, TaskChange, TaskList, TaskSection, TelegramStatus, Updates, User,
 } from "./types";
 
 export const MAX_FILE_MB = 50;
@@ -101,6 +100,21 @@ export const api = {
       send<TaskSection>("PATCH", `/tasks/sections/${id}`, { name }),
     removeSection: (id: string) => send<void>("DELETE", `/tasks/sections/${id}`),
   },
+  expenses: {
+    month: (month: string) => request<Book>(`/expenses/months/${month}`),
+    search: (query: string) => send<Entry[]>("POST", "/expenses/search", { query }),
+    add: (entry: EntryFields & { repeat?: EntryRepeat | null }) =>
+      send<Entry>("POST", "/expenses/entries", { ...entry, timezone: timezone() }),
+    change: (id: string, fields: Partial<EntryFields>) => send<Entry>("PATCH", `/expenses/entries/${id}`, fields),
+    remove: (id: string) => send<void>("DELETE", `/expenses/entries/${id}`),
+    changeRule: (id: string, fields: Partial<Omit<Rule, "id">>) => send<Rule>("PATCH", `/expenses/rules/${id}`, fields),
+    removeRule: (id: string) => send<void>("DELETE", `/expenses/rules/${id}`),
+    addCategory: (details: CategoryDetails) => send<Category>("POST", "/expenses/categories", details),
+    changeCategory: (id: string, details: CategoryDetails) => send<Category>("PUT", `/expenses/categories/${id}`, details),
+    removeCategory: (id: string) => send<void>("DELETE", `/expenses/categories/${id}`),
+    setBudget: (category: string, amount: number | null) => send<void>("PUT", "/expenses/budgets", { category, amount }),
+    setCurrency: (currency: string) => send<void>("PUT", "/expenses/preferences", { currency }),
+  },
   info: () => request<BotInfo>("/chat/info"),
   updates: (since: number | null, signal: AbortSignal) =>
     request<Updates>(`/chat/updates${since === null ? "" : `?since=${since}`}`, { signal }),
@@ -128,3 +142,5 @@ export const downloadUrl = (m: Message) => `${mediaUrl(m)}&download=true`;
 export const thumbUrl = (m: Message) => `${base(m.id)}/thumb?v=${m.media!.key}`;
 export const previewUrl = (m: Message) =>
   `${base(m.id)}/preview?v=${encodeURIComponent(m.preview!.url)}`;
+
+export const EXPORT_URL = "/api/expenses/export";

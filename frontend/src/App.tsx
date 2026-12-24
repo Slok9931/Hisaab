@@ -9,6 +9,7 @@ import { useTelegram } from "./hooks/useTelegram";
 import { useUnread } from "./hooks/useUnread";
 import { ChatPage } from "./pages/ChatPage";
 import { ConnectPage } from "./pages/ConnectPage";
+import { ExpensesPage } from "./pages/ExpensesPage";
 import { LoginPage } from "./pages/LoginPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { TasksPage } from "./pages/TasksPage";
@@ -64,6 +65,8 @@ function Home({ user, onSignedOut, onLogout }: {
           <Sidebar user={user} page={page} unread={unread} onLogout={onLogout} />
           {page === "settings" ? (
             <SettingsPage user={user} onLogout={onLogout} />
+          ) : page === "expenses" ? (
+            <ExpensesPage onSignedOut={onSignedOut} />
           ) : page === "tasks" ? (
             <TasksPage openId={task} onSignedOut={onSignedOut} onLogout={onLogout} />
           ) : (
