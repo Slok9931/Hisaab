@@ -38,6 +38,6 @@ export async function stopPush() {
 export async function clearNotifications(tag?: string) {
   const registration = await navigator.serviceWorker?.getRegistration();
   for (const shown of (await registration?.getNotifications()) ?? []) {
-    if (tag ? shown.tag === tag : !/^(task|job)-/.test(shown.tag)) shown.close();
+    if (tag ? shown.tag === tag : !/^(task|job|news)-/.test(shown.tag)) shown.close();
   }
 }

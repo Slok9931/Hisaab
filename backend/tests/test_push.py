@@ -17,6 +17,8 @@ from app import connections as module
 from app.accounts import AccountStore, Credentials
 from app.connections import Connections
 from app.failures import telegram
+from app.messages import Message
+from app.news import NewsStore
 from app.push import Pusher
 from app.telegram import News, TelegramGateway
 from tests.conftest import HEADERS, sign_in
@@ -122,13 +124,19 @@ def test_a_device_that_turned_them_off_is_forgotten(client, posted):
 # Noticing new messages
 
 
+def message(id, text, outgoing=False):
+    return Message(id=id, outgoing=outgoing, text=text, sent_at=datetime.now(UTC))
+
+
 class Gateway:
     made = []
+    waiting = []  # what is in the chat before connecting
     uploads = 0
 
     def __init__(self, credentials, bot):
         self.newest = self.seen_up_to = 0
         self.open, self.failure = True, None
+        self.messages = list(self.waiting)
         self.made.append(self)
 
     async def stay_connected(self):
@@ -138,8 +146,12 @@ class Gateway:
     async def close(self):
         self.open = False
 
+    async def history(self, limit):
+        return self.messages[-limit:], False
+
     def receive(self, id, text):
         self.newest = id
+        self.messages.append(message(id, text))
         self.on_news(News("message", text, lambda: self.seen_up_to < id == self.newest))
 
 
@@ -157,7 +169,9 @@ def servers(tmp_path, monkeypatch):
             await store.open()
             await store.save("me", Credentials(api_id=1, api_hash="h", session="s"))
             await store.set_bot("me", "a_bot", "Instinct")
-            first, second = (Connections(store, Pusher(store, settings)) for _ in range(2))
+            pusher = Pusher(store, settings)
+            stories = NewsStore(store.sessions, pusher)
+            first, second = (Connections(store, pusher, stories) for _ in range(2))
             try:
                 await scenario(store, first, second)
             finally:
@@ -198,6 +212,48 @@ def test_unread_messages_are_sent_even_when_nobody_has_the_page_open(servers, po
         await server.watch()
         await server.tidy()
         assert not gateway.open
+
+    servers(scenario)
+
+
+def test_news_in_the_chat_goes_to_the_news_page(servers, posted, monkeypatch):
+    phone = Browser()
+    old = message(1, "#news Read long ago\nIt was in the chat already")
+    monkeypatch.setattr(Gateway, "waiting", [old])
+
+    async def scenario(store, first, second):
+        stories = first._stories
+        titles = lambda all: sorted(s.title for s in all)  # noqa: E731
+        await store.add_device("me", phone.subscription)
+        await first.watch()
+        await asyncio.sleep(0.1)
+        assert await stories.all("me") == []
+
+        gateway = Gateway.made[0]
+        gateway.seen_up_to = 2  # Also notified if the chat is open.
+        gateway.receive(2, "#news\nTitle: Rates cut\nWhat happened: By 0.25%\nImportance: High")
+        await asyncio.sleep(0.3)
+        (story,) = await stories.all("me")
+        assert [phone.read(data) for _, data, _ in posted.items] == [
+            {
+                "title": "Important: Rates cut",
+                "body": "By 0.25%",
+                "tag": f"news-{story.id}",
+                "url": f"/#news/{story.id}",
+                "news": story.id,
+            }
+        ]
+
+        # While no server was running.
+        await first.drop("me")
+        mine = message(4, "#news Mine\nNot from the bot", outgoing=True)
+        monkeypatch.setattr(
+            Gateway, "waiting", [*gateway.messages, message(3, "#news Missed\nWhile off"), mine]
+        )
+        await second.watch()
+        await asyncio.sleep(0.3)
+        assert titles(await stories.all("me")) == ["Missed", "Rates cut"]
+        assert len(posted.items) == 2
 
     servers(scenario)
 

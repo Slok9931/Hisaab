@@ -1,9 +1,10 @@
 import { useState } from "react";
 import {
-  BellIcon, CloseIcon, CodeIcon, ForwardIcon, InfoIcon, LogoutIcon, PaletteIcon, PersonIcon, ShieldIcon,
+  BellIcon, CloseIcon, CodeIcon, ForwardIcon, InfoIcon, LogoutIcon, NewsIcon, PaletteIcon, PersonIcon, ShieldIcon,
 } from "../components/Icons";
 import { NotificationsItem } from "../components/NotificationsItem";
 import { SoundsItem } from "../components/SoundsItem";
+import { NewsFromBot } from "../components/settings/NewsFromBot";
 import { ThemePicker } from "../components/ThemePicker";
 import { Banner } from "../components/ui/Banner";
 import type { User } from "../types";
@@ -40,6 +41,9 @@ export function SettingsPage({ user, onLogout }: { user: User; onLogout: () => v
               <NotificationsItem onProblem={setProblem} />
               <SoundsItem />
             </section>
+
+            <h2><NewsIcon /> News</h2>
+            <NewsFromBot onProblem={setProblem} />
 
             <h2><InfoIcon /> About</h2>
             <section className="settings-card menu-items plain-menu">

@@ -3,8 +3,8 @@
 *Not in Qitaab*
 
 A dashboard for tracking everything. So far it has a web chat with your **Instinct** Telegram bot,
-tasks with reminders, expenses with budgets, and job applications. Anyone can sign in with Google and
-connect their own Telegram account. A dashboard, news, habits and notes come next.
+tasks with reminders, expenses with budgets, job applications, and news from the bot. Anyone can sign
+in with Google and connect their own Telegram account. A dashboard, habits and notes come next.
 
 ## How it works
 
@@ -12,7 +12,7 @@ connect their own Telegram account. A dashboard, news, habits and notes come nex
 
 The bot has no API, so the server signs in as your own Telegram account and only reads and
 writes the chat with the bot you choose. Telegram stores the messages. The database holds each
-person's encrypted Telegram credentials, their bot's name, their tasks, expenses and job applications.
+person's encrypted Telegram credentials, their bot's name, their tasks, expenses, job applications and news.
 
 Each person has their own Telegram connection, closed after 10 idle minutes. Connections and
 half-finished logins live in memory, so run a single server process.
@@ -90,6 +90,19 @@ Jobs work without connecting Telegram.
 - Search, and a download of everything as a spreadsheet
 
 Reminders are notifications, as for tasks.
+
+## News
+
+Your bot adds the stories, at any time. Each has a title, what happened, why it matters, where it came
+from with a link, how important it is, a topic and its date. A notification arrives for every new one and
+opens it. Stories are new until you open them, and you can save them, filter by importance or topic, and search.
+
+The bot adds a story by writing a message in the chat that starts with `#news`. **Settings > News** has the
+exact words to tell it, and can send them. While notifications are on, stories are noticed with Hisaab
+closed, and any that came while the server was off are added when it is back (within the last 50 messages).
+A story that is sent twice is added once.
+
+The newest 500 stories are kept, and saved ones for as long as you like.
 
 ## Themes
 

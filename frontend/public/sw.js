@@ -4,7 +4,8 @@
 self.addEventListener("install", () => self.skipWaiting());
 
 self.addEventListener("push", (event) => {
-  const { title, body, tag, url, task } = event.data.json();
+  const { title, body, tag, url, task, news } = event.data.json();
+  if (news) event.waitUntil(tellPages({ newsChanged: true }));
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
@@ -19,6 +20,11 @@ self.addEventListener("push", (event) => {
     }),
   );
 });
+
+async function tellPages(message) {
+  const pages = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  for (const page of pages) page.postMessage(message);
+}
 
 async function open(url) {
   const pages = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
@@ -38,8 +44,7 @@ async function act(action, task) {
     body: JSON.stringify(body),
   });
   if (!response.ok) throw new Error(String(response.status));
-  const pages = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-  for (const page of pages) page.postMessage({ tasksChanged: true });
+  await tellPages({ tasksChanged: true });
 }
 
 self.addEventListener("notificationclick", (event) => {

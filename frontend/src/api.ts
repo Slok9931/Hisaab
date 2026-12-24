@@ -1,5 +1,5 @@
 import type {
-  Book, Bot, BotInfo, Category, CategoryDetails, Entry, EntryFields, EntryRepeat, EventResult, History, Job, JobFields, Message, PendingMessage, Rule, SectionDetails, SendMode, Task, TaskChange, TaskList, TaskSection, TelegramStatus, Updates, User,
+  Book, Bot, BotInfo, Category, CategoryDetails, Entry, EntryFields, EntryRepeat, EventResult, History, Job, JobFields, Message, PendingMessage, Rule, SectionDetails, SendMode, Story, Task, TaskChange, TaskList, TaskSection, TelegramStatus, Updates, User,
 } from "./types";
 
 export const MAX_FILE_MB = 50;
@@ -125,6 +125,14 @@ export const api = {
     changeMoment: (id: string, moment: string, change: { text?: string; day?: string }) =>
       send<Job>("PATCH", `/jobs/${id}/timeline/${moment}`, change),
     removeMoment: (id: string, moment: string) => send<Job>("DELETE", `/jobs/${id}/timeline/${moment}`),
+  },
+  news: {
+    all: () => request<Story[]>("/news"),
+    unseen: () => request<{ count: number }>("/news/unseen"),
+    see: (ids: string[]) => send<void>("POST", "/news/seen", { ids }),
+    change: (id: string, change: { seen?: boolean; saved?: boolean }) => send<Story>("PATCH", `/news/${id}`, change),
+    remove: (id: string) => send<void>("DELETE", `/news/${id}`),
+    example: () => send<Story>("POST", "/news/example"),
   },
   info: () => request<BotInfo>("/chat/info"),
   updates: (since: number | null, signal: AbortSignal) =>

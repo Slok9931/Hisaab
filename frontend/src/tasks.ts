@@ -156,8 +156,8 @@ export const blankTask = (preset: Partial<TaskFields>): TaskFields => ({
 });
 
 /** Groups tasks under a day, keeping their order. */
-export function groupByDay(tasks: Task[], dayOf: (task: Task) => string) {
-  const groups = new Map<string, Task[]>();
+export function groupByDay<T>(tasks: T[], dayOf: (task: T) => string) {
+  const groups = new Map<string, T[]>();
   for (const task of tasks) {
     const day = dayOf(task);
     groups.set(day, [...(groups.get(day) ?? []), task]);

@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import auth, chat, connect, expenses, jobs, push, tasks
+from app import auth, chat, connect, expenses, jobs, news, push, tasks
 from app.accounts import AccountStore
 from app.config import Settings, get_settings
 from app.connections import Connections
@@ -20,7 +20,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     store = AccountStore(settings)
     pusher = push.Pusher(store, settings)
-    connections = Connections(store, pusher)
+    news_store = news.NewsStore(store.sessions, pusher)
+    connections = Connections(store, pusher, news_store)
     task_store = tasks.TaskStore(store.sessions)
     job_store = jobs.JobStore(store.sessions)
 
@@ -52,6 +53,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.tasks = task_store
     app.state.expenses = expenses.ExpenseStore(store.sessions)
     app.state.jobs = job_store
+    app.state.news = news_store
     app.add_middleware(
         SessionMiddleware,
         secret_key=settings.session_secret.get_secret_value(),
@@ -68,6 +70,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(tasks.router)
     app.include_router(expenses.router)
     app.include_router(jobs.router)
+    app.include_router(news.router)
 
     @app.get("/api/health")
     async def health() -> dict[str, str]:

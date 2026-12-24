@@ -7,6 +7,7 @@ import re
 import secrets
 import time
 from collections import defaultdict, deque
+from collections.abc import Coroutine
 from dataclasses import dataclass
 from typing import Literal
 
@@ -15,6 +16,7 @@ from telethon import TelegramClient, errors, types
 
 from app.accounts import Account, AccountStore, Credentials
 from app.failures import TelegramDisconnected
+from app.news import NewsStore, read_stories
 from app.push import Pusher
 from app.telegram import News, TelegramGateway, make_client
 
@@ -57,9 +59,10 @@ async def _hang_up(client: TelegramClient) -> None:
 
 
 class Connections:
-    def __init__(self, store: AccountStore, pusher: Pusher) -> None:
+    def __init__(self, store: AccountStore, pusher: Pusher, stories: NewsStore) -> None:
         self._store = store
         self._pusher = pusher
+        self._stories = stories
         self._server = secrets.token_hex(8)
         self._watched: set[str] = set()
         self._sending: set[asyncio.Task] = set()
@@ -69,6 +72,7 @@ class Connections:
         self._used: dict[str, float] = {}
         # One per person, so nobody waits for somebody else's connection.
         self._locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+        self._reading: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 
     # Connecting an account
 
@@ -216,12 +220,14 @@ class Connections:
         gateway = TelegramGateway(account.credentials, account.bot_username)
 
         def on_news(news: News) -> None:
-            task = asyncio.create_task(self._announce(user_id, account, news))
-            self._sending.add(task)
-            task.add_done_callback(self._sending.discard)
+            if news.kind == "message" and read_stories(news.text):
+                self._later(self._read_stories(user_id, gateway))
+            else:
+                self._later(self._announce(user_id, account, news))
 
         gateway.on_news = on_news
         self._gateways[user_id] = gateway
+        self._later(self._read_stories(user_id, gateway))  # Some may have come meanwhile.
         return gateway
 
     async def gateway(self, user_id: str) -> TelegramGateway:
@@ -248,6 +254,19 @@ class Connections:
             await self._drop(user_id)
 
     # Notifications
+
+    def _later(self, work: Coroutine) -> None:
+        task = asyncio.create_task(work)
+        self._sending.add(task)
+        task.add_done_callback(self._sending.discard)
+
+    async def _read_stories(self, user_id: str, gateway: TelegramGateway) -> None:
+        """Puts the bot's #news messages on the News page, which also notifies."""
+        try:
+            async with self._reading[user_id]:
+                await self._stories.read_chat(user_id, gateway)
+        except Exception as error:
+            logger.warning("Could not look for news: %s", type(error).__name__)
 
     async def _announce(self, user_id: str, account: Account, news: News) -> None:
         await asyncio.sleep(READ_SECONDS)

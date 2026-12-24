@@ -200,5 +200,4 @@
   .timeline-add .pill { padding-block: 9px; }
   .contact input { padding: 5px 0; }
 }
-/* Five pages fit on small phones too */
-@media (max-width: 380px) { .tab-bar svg { padding-inline: 12px; } .tab-bar .dot { right: 9px; } .job-filters { column-gap: 6px; } .job-filters .choice { gap: 5px; padding-inline: 9px 10px; } }
+@media (max-width: 380px) { .job-filters { column-gap: 6px; } .job-filters .choice { gap: 5px; padding-inline: 9px 10px; } }

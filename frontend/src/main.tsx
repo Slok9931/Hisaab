@@ -16,6 +16,7 @@ import "./styles/ui.css";
 import "./styles/tasks.css";
 import "./styles/expenses.css";
 import "./styles/jobs.css";
+import "./styles/news.css";
 import "./styles/settings.css";
 
 followKeyboard();

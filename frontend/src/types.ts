@@ -290,3 +290,23 @@ export interface Job extends JobFields {
   timeline: Moment[];
   created_at: string;
 }
+
+export type Importance = "high" | "medium" | "low";
+/** News from your bot. */
+export interface Story {
+  id: string;
+  title: string;
+  /** What happened. */
+  what: string;
+  /** Why it matters. */
+  why: string;
+  source: string;
+  url: string;
+  topic: string;
+  importance: Importance;
+  /** When it happened, if the bot said so. */
+  day: string | null;
+  added_at: string;
+  seen_at: string | null;
+  saved: boolean;
+}

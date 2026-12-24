@@ -8,7 +8,6 @@ import { Logo } from "./Logo";
 
 const UPCOMING = [
   { label: "Dashboard", icon: <DashboardIcon /> },
-  { label: "News", icon: <NewsIcon /> },
   { label: "Habits", icon: <HabitsIcon /> },
   { label: "Notes", icon: <NotebookIcon /> },
 ];
@@ -18,36 +17,40 @@ const PAGES = [
   { page: "tasks", label: "Tasks", icon: <TasksIcon /> },
   { page: "expenses", label: "Expenses", icon: <WalletIcon /> },
   { page: "jobs", label: "Jobs", icon: <BriefcaseIcon /> },
+  { page: "news", label: "News", icon: <NewsIcon /> },
   { page: "settings", label: "Settings", icon: <SettingsIcon /> },
 ];
 
 /** A page's icon, with a dot when something new is waiting there. */
-function PageIcon({ icon, dot }: { icon: ReactNode; dot: boolean }) {
+function PageIcon({ icon, dot }: { icon: ReactNode; dot?: string }) {
   return (
     <span className="page-icon">
       {icon}
-      {dot && <i className="dot" role="status"><span className="sr-only">New messages</span></i>}
+      {dot && <i className="dot" role="status"><span className="sr-only">{dot}</span></i>}
     </span>
   );
 }
 
+/** What is waiting, by page, in words for people who can't see the dot. */
+export type Waiting = Partial<Record<string, string>>;
+
 /** The bar at the bottom of the screen on phones. */
-export function TabBar({ page, unread }: { page: Route["page"]; unread: boolean }) {
+export function TabBar({ page, waiting }: { page: Route["page"]; waiting: Waiting }) {
   return (
     <nav className="tab-bar" aria-label="Main">
       {PAGES.map((item) => (
         <a key={item.page} href={`#${item.page}`} aria-current={item.page === page ? "page" : undefined}>
-          <PageIcon icon={item.icon} dot={unread && item.page === "chat"} /> {item.label}
+          <PageIcon icon={item.icon} dot={waiting[item.page]} /> {item.label}
         </a>
       ))}
     </nav>
   );
 }
 
-export function Sidebar({ user, page, unread, onLogout }: {
+export function Sidebar({ user, page, waiting, onLogout }: {
   user: User;
   page: Route["page"];
-  unread: boolean;
+  waiting: Waiting;
   onLogout: () => void;
 }) {
   return (
@@ -60,7 +63,7 @@ export function Sidebar({ user, page, unread, onLogout }: {
         {PAGES.map((item) => (
           <a key={item.page} href={`#${item.page}`} aria-current={item.page === page ? "page" : undefined}
             className={item.page === page ? "nav-item active" : "nav-item"}>
-            <PageIcon icon={item.icon} dot={unread && item.page === "chat"} /> {item.label}
+            <PageIcon icon={item.icon} dot={waiting[item.page]} /> {item.label}
           </a>
         ))}
         <h2>Coming soon</h2>
