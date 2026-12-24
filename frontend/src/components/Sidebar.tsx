@@ -48,7 +48,7 @@ export function Sidebar({ user, page, unread, onLogout }: {
     <aside className="sidebar">
       <div className="brand">
         <Logo size={34} />
-        <span>Hisaab</span>
+        <span>Hisaab<small>Not in Qitaab</small></span>
       </div>
       <nav aria-label="Main">
         {PAGES.map((item) => (

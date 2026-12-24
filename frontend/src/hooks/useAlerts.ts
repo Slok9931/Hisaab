@@ -5,7 +5,7 @@ import { clearNotifications } from "../push";
 import type { Bot, Message } from "../types";
 import { useNotifications } from "./useNotifications";
 
-const TITLE = "Hisaab";
+const TITLE = document.title;
 
 /**
  * While the page is in the background: counts new messages in the tab, and notifies you if the
@@ -25,7 +25,7 @@ export function useAlerts(messages: Message[], bot: Bot) {
     const arrived = messages.filter((m) => !m.outgoing && m.id > last);
     if (!arrived.length) return;
     missed.current += arrived.length;
-    document.title = `(${missed.current}) ${TITLE}`;
+    document.title = `(${missed.current}) Hisaab`;
     if (!on || push.current) return; // The server sends it instead.
     try {
       const alert = new Notification(bot.name, {

@@ -20,7 +20,7 @@ export function LoginPage() {
   return (
     <main className="login">
       <section className="login-panel">
-        <div className="brand"><Logo size={36} /> <span>Hisaab <span lang="hi">हिसाब</span></span></div>
+        <div className="brand"><Logo size={36} /> <span>Hisaab <span lang="hi">हिसाब</span><small>Not in Qitaab</small></span></div>
         <div className="login-card">
           <h1>Money, jobs and days, in one chat</h1>
           <p>Tell your Instinct bot what happened. It keeps the hisaab, so you don't have to.</p>
