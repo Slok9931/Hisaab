@@ -80,6 +80,12 @@ export const api = {
     cancel: () => send<void>("POST", "/telegram/cancel"),
     disconnect: () => send<{ session_ended: boolean }>("DELETE", "/telegram"),
   },
+  push: {
+    key: () => request<{ key: string }>("/push/key"),
+    add: (subscription: PushSubscriptionJSON) => send<void>("POST", "/push/devices", subscription),
+    remove: (endpoint: string) => send<void>("DELETE", "/push/devices", { endpoint }),
+    test: () => send<void>("POST", "/push/test"),
+  },
   info: () => request<BotInfo>("/chat/info"),
   updates: (since: number | null, signal: AbortSignal) =>
     request<Updates>(`/chat/updates${since === null ? "" : `?since=${since}`}`, { signal }),

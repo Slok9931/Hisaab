@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api";
+import { NOTIFICATIONS_KEY, stopPush } from "../push";
 import type { User } from "../types";
 
 type Session =
@@ -28,6 +29,8 @@ export function useSession() {
     setSession({ status: "signedOut" });
   }, []);
   const logout = useCallback(async () => {
+    localStorage.removeItem(NOTIFICATIONS_KEY);
+    await stopPush().catch(() => undefined); // The next person here shouldn't see your messages.
     await api.logout();
     expire();
   }, [expire]);

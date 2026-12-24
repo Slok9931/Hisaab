@@ -7,7 +7,7 @@ import { Lightbox } from "../components/Lightbox";
 import { MessageList } from "../components/MessageList";
 import { Popover, usePopover } from "../components/Popover";
 import { SearchPanel } from "../components/SearchPanel";
-import { useAlerts } from "../hooks/useAlerts";
+import { needsInstall, useAlerts } from "../hooks/useAlerts";
 import { useBot } from "../hooks/useBot";
 import { useChat } from "../hooks/useChat";
 import type { Message, MessageActions, SendMode } from "../types";
@@ -157,10 +157,11 @@ export function ChatPage({ onAccessLost, onChangeBot, onDisconnect, onLogout }: 
           <div className="menu-items plain-menu">
             <span>@{bot.username}</span>
             {alerts.supported && (
-              <button role="switch" aria-checked={alerts.on} onClick={() => void alerts.toggle()}>
+              <button role="switch" aria-checked={alerts.on} disabled={alerts.busy} onClick={() => void alerts.toggle()}>
                 Notifications <small>{alerts.on ? "On" : "Off"}</small>
               </button>
             )}
+            {needsInstall && <span>For notifications, add Hisaab to your home screen from the Share menu</span>}
             <button onClick={onChangeBot}>Change bot</button>
             <button className="mobile-only" onClick={onLogout}>Sign out</button>
             <button className="danger" onClick={disconnect}>Disconnect Telegram</button>

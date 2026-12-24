@@ -27,7 +27,8 @@ through the server and never stored on it.
 - Reactions, replies, edit, delete (for both sides), copy and download
 - Text formatting, link previews, bot buttons and `/` commands
 - Search, jump to a replied message, typing status and read ticks
-- Unread count in the tab, and desktop notifications you can turn on in the **⋯** menu
+- Unread count in the tab, and notifications on phones and computers, even when Hisaab is closed. Turn
+  them on in the **⋯** menu
 - On phones: hold a message for its menu, swipe it right to reply, and swipe between photos
 
 Opening the chat marks Instinct's messages as read in Telegram.
@@ -72,8 +73,8 @@ development. To move accounts from that file, keep the same `ENCRYPTION_KEY` and
 
     cd backend && python -m scripts.copy_to_database
 
-Don't run your local server and the deployed one on the same database at once. Telegram can end a
-session that is used from two places. Give development its own database or the SQLite file.
+Telegram can end a session that is used from two places at once, so servers that share a database
+take turns. Opening Hisaab on one makes the other let go first, which takes a few seconds.
 
 ## Checks
 
@@ -89,7 +90,9 @@ session that is used from two places. Give development its own database or the S
 4. Add `<PUBLIC_URL>/api/auth/callback` to the Google OAuth client.
 5. Save a copy of `ENCRYPTION_KEY` somewhere safe.
 
-Free Render services sleep when idle, so the first visit afterwards takes about a minute.
+Free Render services sleep after 15 minutes without a visit. The first visit afterwards takes about
+a minute, and **no notifications arrive while it sleeps**. For reliable notifications, use a paid
+instance, which doesn't sleep.
 
 ## Security
 
@@ -108,6 +111,6 @@ Free Render services sleep when idle, so the first visit afterwards takes about 
   text is sent as its own message.
 - Polls, payments and web-app buttons need Telegram itself. Animated `.tgs` stickers show as a
   still picture.
-- Notifications work only while Hisaab is open in a browser, so there are none on a phone when it
-  is closed.
+- Notifications need the server to be running (see *Deploy on Render*). Messages that arrive while
+  it is down don't cause one. On an iPhone, add Hisaab to the home screen first.
 - Reactions follow Telegram's rules, so without Premium you have one per message.
