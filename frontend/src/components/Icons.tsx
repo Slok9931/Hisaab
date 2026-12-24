@@ -1,5 +1,5 @@
 import {
-  AlignLeft, ArrowDown, ArrowLeftRight, ArrowUp, Award, Bell, BellOff, Bookmark, Briefcase, Building2, CirclePause, CircleX, FileUser, Globe, Kanban, Laptop, Link, MapPin, MessagesSquare, Presentation, Send, Star, Users, ChartColumn, ChartPie, Coins, Delete, ReceiptText, Tag, Target, CalendarArrowUp,
+  AlignLeft, ArrowDown, ArrowLeftRight, ArrowUp, Award, Bell, BellOff, Bookmark, Briefcase, Building2, CirclePause, DoorOpen, CircleX, FileUser, Globe, Kanban, Laptop, Link, MapPin, MessagesSquare, Presentation, Send, Star, Users, ChartColumn, ChartPie, Coins, Delete, ReceiptText, Tag, Target, CalendarArrowUp,
   CalendarClock, CalendarDays, CalendarX, Check, ChevronLeft, ChevronRight, CircleAlert,
   CircleCheckBig, Clock, CodeXml, Copy, Download, Ellipsis, ExternalLink, FileText, Flag, FlagTriangleRight, Flame, Folder,
   FolderPlus, Forward, Image, Info, Layers, LayoutDashboard, ListTodo, LogOut, MessageCircle, Mic, Minus, Moon, Music, Newspaper, NotebookPen,
@@ -26,6 +26,7 @@ export const CompanyIcon = icon(Building2);
 export const WebsiteIcon = icon(Globe);
 export const LinkIcon = icon(Link);
 export const PlaceIcon = icon(MapPin);
+export const PortalIcon = icon(DoorOpen);
 export const ResumeIcon = icon(FileUser);
 export const StarIcon = icon(Star);
 export const PeopleIcon = icon(Users);

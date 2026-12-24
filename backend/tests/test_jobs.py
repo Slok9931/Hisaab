@@ -123,6 +123,17 @@ def test_how_an_event_went(me):  # noqa: F811
     assert me.post(url, json={"result": "failed"}).json()["stage"] == "rejected"
 
 
+def test_where_you_applied_and_assignments(me):  # noqa: F811
+    event = {"event_kind": "assignment", "event_date": day(2)}
+    job = add(me, stage="test", portal=" Internshala ", **event)
+    assert (job["portal"], job["event_kind"]) == ("Internshala", "assignment")
+    assert add(me)["portal"] == ""
+    row = next(csv.DictReader(io.StringIO(me.get("/api/jobs/export").text.lstrip("\ufeff"))))
+    assert (row["Portal"], row["Stage"], row["Event"]) == (
+        "Internshala", "Assessment", "Assignment",
+    )  # fmt: skip
+
+
 def test_others_can_not_see_or_change_yours(app, client):
     job = add(person(app))
     other = person(app, "other@example.com")

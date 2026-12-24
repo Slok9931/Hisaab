@@ -31,7 +31,7 @@ TOO_LATE = timedelta(days=1)  # After a long outage, old reminders would only be
 SECOND_THOUGHTS = timedelta(minutes=10)  # Going back a stage in this time leaves no trace.
 
 Stage = Literal["saved", "applied", "test", "interview", "offer", "rejected", "withdrawn"]
-Event = Literal["test", "interview", "talk", "other"]
+Event = Literal["test", "assignment", "interview", "talk", "other"]
 Reminder = Literal["deadline", "test", "interview", "follow_up", "other"]
 Result = Literal["cleared", "waiting", "failed"]
 
@@ -39,13 +39,19 @@ CLOSED = ("rejected", "withdrawn")
 STAGE_NAMES = {
     "saved": "Saved",
     "applied": "Applied",
-    "test": "Online test",
+    "test": "Assessment",
     "interview": "Interview",
     "offer": "Offer",
     "rejected": "Rejected",
     "withdrawn": "Withdrawn",
 }
-EVENT_NAMES = {"test": "Online test", "interview": "Interview", "talk": "Talk", "other": "Event"}
+EVENT_NAMES = {
+    "test": "Online test",
+    "assignment": "Assignment",
+    "interview": "Interview",
+    "talk": "Talk",
+    "other": "Event",
+}
 
 
 class JobRow(Base):
@@ -61,6 +67,7 @@ class JobRow(Base):
     starred: Mapped[bool] = mapped_column(Boolean, default=False)
     kind: Mapped[str | None] = mapped_column(String(12))
     source: Mapped[str | None] = mapped_column(String(12))
+    portal: Mapped[str | None] = mapped_column(String(80))  # not set on older ones
     place: Mapped[str | None] = mapped_column(String(12))
     location: Mapped[str] = mapped_column(String(120), default="")
     pay: Mapped[str] = mapped_column(String(80), default="")
@@ -140,6 +147,7 @@ class JobChange(BaseModel):
     starred: bool = False
     kind: Literal["full_time", "internship", "contract"] | None = None
     source: Literal["campus", "off_campus", "referral"] | None = None
+    portal: Annotated[str, Field(max_length=80), AfterValidator(str.strip)] = ""
     place: Literal["office", "hybrid", "remote"] | None = None
     location: Text120 = ""
     pay: Annotated[str, Field(max_length=80), AfterValidator(str.strip)] = ""
@@ -192,6 +200,7 @@ class Job(BaseModel):
     starred: bool
     kind: str | None
     source: str | None
+    portal: str
     place: str | None
     location: str
     pay: str
@@ -238,7 +247,7 @@ def _utc(value: datetime | None) -> datetime | None:
 
 def to_job(row: JobRow) -> Job:
     values = {name: getattr(row, name) for name in Job.model_fields}
-    return Job(**values | {"created_at": _utc(row.created_at)})
+    return Job(**values | {"created_at": _utc(row.created_at), "portal": row.portal or ""})
 
 
 def _today(row: JobRow) -> date:
@@ -411,7 +420,9 @@ class JobStore:
         writer = csv.writer(output)
         writer.writerow(
             "Company,Role,Stage,Applied on,Apply by,Event,Event date,Event time,Reminder,"
-            "Pay,Location,Type,Applied through,Job link,Website,Résumé,Contacts,Notes".split(",")
+            "Pay,Location,Type,Applied through,Portal,Job link,Website,Résumé,Contacts,Notes".split(
+                ","
+            )
         )
         for job in await self.all(user_id):
             contacts = "; ".join(" ".join(filter(None, (c.name, c.reach))) for c in job.contacts)
@@ -421,7 +432,7 @@ class JobStore:
                 job.company, job.role, STAGE_NAMES[job.stage], job.applied_on, job.deadline,
                 event, job.event_date, job.event_time, reminder, job.pay, job.location,
                 (job.kind or "").replace("_", " "), (job.source or "").replace("_", " "),
-                job.job_url, job.website, job.resume, contacts, job.notes,
+                job.portal, job.job_url, job.website, job.resume, contacts, job.notes,
             )  # fmt: skip
             writer.writerow([safe(value) for value in values])
         return output.getvalue()

@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
-import { isClosed, OPEN_STAGES, reached, SOURCES, STAGES, weekOf } from "../../jobs";
+import { byChannel, isClosed, OPEN_STAGES, reached, STAGES, weekOf } from "../../jobs";
 import { addDays, toDate, today } from "../../tasks";
-import type { Job, JobFields } from "../../types";
+import type { Job } from "../../types";
 import { Chart, textStyle, tip, tooltip, type Colours } from "../expenses/Chart";
 import { SwapIcon, TargetIcon, TrendIcon } from "../Icons";
 import { share } from "./parts";
@@ -48,9 +48,7 @@ export function Stats({ jobs }: { jobs: Job[] }) {
   // An answer is a next step, or a no.
   const answered = sent.filter(({ job, far }) => far > 1 || job.stage === "rejected").length;
   const percent = (part: number, whole = total) => `${Math.round((part / whole) * 100)}%`;
-  const sources = [...(Object.keys(SOURCES) as NonNullable<JobFields["source"]>[]), null]
-    .map((source) => ({ name: source ? SOURCES[source] : "Not filled in", list: sent.filter(({ job }) => job.source === source) }))
-    .filter(({ list }) => list.length);
+  const channels = byChannel(sent.map(({ job }) => job)).map(({ name, list }) => ({ name: name || "Not filled in", list: sent.filter(({ job }) => list.includes(job)) }));
 
   return (
     <div className="job-stats">
@@ -80,7 +78,7 @@ export function Stats({ jobs }: { jobs: Job[] }) {
         <table className="source-table">
           <thead><tr><th scope="col">Applied through</th><th scope="col">Sent</th><th scope="col">Interviews</th><th scope="col">Offers</th></tr></thead>
           <tbody>
-            {sources.map(({ name, list }) => (
+            {channels.map(({ name, list }) => (
               <tr key={name}><th scope="row">{name}</th><td>{list.length}</td><td>{got(3, list)}</td><td>{got(4, list)}</td></tr>
             ))}
           </tbody>

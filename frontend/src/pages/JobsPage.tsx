@@ -36,7 +36,7 @@ const savedView = () => {
 };
 
 const found = (job: Job, words: string[]) => {
-  const text = [job.company, job.role, job.location, job.pay, job.notes, job.resume, STAGES[job.stage].name, ...job.contacts.map((c) => `${c.name} ${c.reach}`),
+  const text = [job.company, job.role, job.location, job.pay, job.portal, job.notes, job.resume, STAGES[job.stage].name, ...job.contacts.map((c) => `${c.name} ${c.reach}`),
     ...job.timeline.map((m) => m.text)].join(" ").toLowerCase();
   return words.every((w) => text.includes(w));
 };

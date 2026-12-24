@@ -77,10 +77,10 @@ Charts are drawn with [Apache ECharts](https://echarts.apache.org), loaded only 
 
 Jobs work without connecting Telegram.
 
-- **Board:** your applications by stage: saved, applied, online test, interview, offer, and what is
+- **Board:** your applications by stage: saved, applied, assessment, interview, offer, and what is
   closed. On computers, drag one onto another stage at the top, or press a stage to see only that. On phones, swipe it right for the next one, or hold it for all of them
 - **Adding:** on computers, type a line such as "Infosys SDE 9 LPA by 5 Jan", or paste a link
-- Each application has its company, role, links, pay, location, dates, the next event and reminder,
+- Each application has its company, role, links, pay, location, portal, dates, the next event and reminder,
   the résumé you sent, people and notes
 - **Timeline:** stages add themselves, and you can write down anything else that happened. After a test
   or an interview, Hisaab asks how it went

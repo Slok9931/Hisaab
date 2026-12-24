@@ -234,7 +234,7 @@ export interface MessageActions {
 }
 
 export type Stage = "saved" | "applied" | "test" | "interview" | "offer" | "rejected" | "withdrawn";
-export type JobEvent = "test" | "interview" | "talk" | "other";
+export type JobEvent = "test" | "assignment" | "interview" | "talk" | "other";
 export type JobReminder = "deadline" | "test" | "interview" | "follow_up" | "other";
 export type EventResult = "cleared" | "waiting" | "failed";
 
@@ -267,6 +267,8 @@ export interface JobFields {
   kind: "full_time" | "internship" | "contract" | null;
   /** How you applied. */
   source: "campus" | "off_campus" | "referral" | null;
+  /** Where you applied, such as Internshala. */
+  portal: string;
   place: "office" | "hybrid" | "remote" | null;
   location: string;
   /** In your own words, such as "9 LPA". */

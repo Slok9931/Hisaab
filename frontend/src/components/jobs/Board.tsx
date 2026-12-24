@@ -6,7 +6,7 @@ import { JobCard, type JobActions } from "./JobCard";
 import { StageIcon } from "./parts";
 
 const EMPTY: Record<Stage, string> = {
-  saved: "Jobs you want to apply for", applied: "Where you sent an application", test: "Online tests to take", interview: "Interviews to go to",
+  saved: "Jobs you want to apply for", applied: "Where you sent an application", test: "Online tests and assignments", interview: "Interviews to go to",
   offer: "The good part", rejected: "None, good", withdrawn: "None",
 };
 const inStages = (jobs: Job[], stages: Stage[]) => jobs.filter((j) => stages.includes(j.stage)).sort(byNext);

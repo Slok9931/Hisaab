@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { byNext, isClosed, SOURCES, yearlyPay } from "../../jobs";
-import type { Job, JobFields } from "../../types";
+import { byChannel, byNext, channelOf, isClosed, yearlyPay } from "../../jobs";
+import type { Job } from "../../types";
 import { AllIcon, CloseIcon, CoinsIcon, CompanyIcon, OptionsIcon, SwapIcon, TagIcon, UpcomingIcon, ClockIcon } from "../Icons";
 import { Popover, usePopover } from "../Popover";
 import { Options } from "../ui/Options";
@@ -15,17 +15,16 @@ const SORTS = {
 type Sort = keyof typeof SORTS;
 const SHOWN = { open: "Open", starred: "Starred", closed: "Closed", all: "All" };
 type Shown = keyof typeof SHOWN;
-type Source = NonNullable<JobFields["source"]>;
 
 /** Every application, to filter and to put in order. */
 export function JobList({ jobs, activeId, actions }: { jobs: Job[]; activeId: string | null; actions: JobActions }) {
   const [shown, setShown] = useState<Shown>("open");
   const [sort, setSort] = useState<Sort>("next");
-  const [source, setSource] = useState<Source | null>(null);
+  const [source, setSource] = useState<string | null>(null);
   const sorting = usePopover();
   const filter = usePopover();
   const list = jobs
-    .filter((j) => (shown === "all" || (shown === "starred" ? j.starred : isClosed(j) === (shown === "closed"))) && (!source || j.source === source))
+    .filter((j) => (shown === "all" || (shown === "starred" ? j.starred : isClosed(j) === (shown === "closed"))) && (!source || channelOf(j) === source))
     .sort(SORTS[sort].by);
   return (
     <>
@@ -33,7 +32,7 @@ export function JobList({ jobs, activeId, actions }: { jobs: Job[]; activeId: st
         <div className="segments" role="radiogroup" aria-label="Show">
           {(Object.keys(SHOWN) as Shown[]).map((s) => <button key={s} role="radio" aria-checked={s === shown} onClick={() => setShown(s)}>{SHOWN[s]}</button>)}
         </div>
-        <button className={source ? "choice set" : "choice"} {...filter.trigger}><OptionsIcon /><span>{source ? SOURCES[source] : "Applied through"}</span></button>
+        <button className={source ? "choice set" : "choice"} {...filter.trigger}><OptionsIcon /><span>{source ?? "Applied through"}</span></button>
         {source && <button className="icon-button" onClick={() => setSource(null)} aria-label="However you applied"><CloseIcon /></button>}
         <button className="choice" {...sorting.trigger}><SwapIcon /><span>{SORTS[sort].name}</span></button>
       </div>
@@ -50,8 +49,8 @@ export function JobList({ jobs, activeId, actions }: { jobs: Job[]; activeId: st
       )}
       {filter.anchor && (
         <Popover anchor={filter.anchor} label="Applied through" onClose={filter.close}>
-          <div className="picker"><Options<Source | null> label="Applied through" value={source} onPick={(s) => { setSource(s); filter.close(); }}
-            options={[{ value: null, label: "Any way" }, ...(Object.keys(SOURCES) as Source[]).map((s) => ({ value: s, label: SOURCES[s] }))].map((o) => ({ ...o, icon: <TagIcon /> }))} /></div>
+          <div className="picker category-options"><Options<string | null> label="Applied through" value={source} onPick={(s) => { setSource(s); filter.close(); }}
+            options={[{ value: null, label: "Any way" }, ...byChannel(jobs).filter((c) => c.name).map((c) => ({ value: c.name, label: c.name, hint: String(c.list.length) }))].map((o) => ({ ...o, icon: <TagIcon /> }))} /></div>
         </Popover>
       )}
     </>

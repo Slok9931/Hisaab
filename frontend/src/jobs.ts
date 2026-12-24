@@ -5,7 +5,7 @@ import type { Job, JobEvent, JobFields, JobReminder, Moment, Stage } from "./typ
 export const STAGES: Record<Stage, { name: string; colour: string }> = {
   saved: { name: "Saved", colour: "slate" },
   applied: { name: "Applied", colour: "blue" },
-  test: { name: "Online test", colour: "violet" },
+  test: { name: "Assessment", colour: "violet" },
   interview: { name: "Interview", colour: "orange" },
   offer: { name: "Offer", colour: "green" },
   rejected: { name: "Rejected", colour: "red" },
@@ -19,7 +19,7 @@ export const isClosed = (job: Pick<Job, "stage">) => CLOSED_STAGES.includes(job.
 export const nextStage = (stage: Stage): Stage | undefined => OPEN_STAGES[OPEN_STAGES.indexOf(stage) + 1 || 99];
 
 export const EVENTS: Record<JobEvent, string> = {
-  test: "Online test", interview: "Interview", talk: "Company talk", other: "Other event",
+  test: "Online test", assignment: "Assignment", interview: "Interview", talk: "Company talk", other: "Other event",
 };
 export const eventName = (job: Pick<JobFields, "event_kind">) =>
   !job.event_kind || job.event_kind === "other" ? "Event" : EVENTS[job.event_kind];
@@ -32,7 +32,7 @@ export const PLACES = { office: "In office", hybrid: "Hybrid", remote: "Remote" 
 export const RESULTS = { cleared: "Cleared", waiting: "Waiting for the result", failed: "Not cleared" };
 
 export const blankJob = (preset: Partial<JobFields>): JobFields => ({
-  company: "", role: "", website: "", job_url: "", stage: "saved", starred: false, kind: null, source: null, place: null,
+  company: "", role: "", website: "", job_url: "", stage: "saved", starred: false, kind: null, source: null, portal: "", place: null,
   location: "", pay: "", resume: "", contacts: [], notes: "", applied_on: null, deadline: null, event_kind: null,
   event_date: null, event_time: null, remind_kind: null, remind_local: null, ...preset,
 });
@@ -174,10 +174,19 @@ export function withReminder(job: JobFields, change: Partial<JobFields>): Partia
 
 // Numbers
 
+/** Where you applied: the portal, or else the way. */
+export const channelOf = (job: Pick<JobFields, "portal" | "source">) => job.portal || (job.source && SOURCES[job.source]) || "";
+/** Each of them with its applications, the most used first. */
+export function byChannel(jobs: Job[]) {
+  const channels = new Map<string, Job[]>();
+  for (const job of jobs) channels.set(channelOf(job), [...(channels.get(channelOf(job)) ?? []), job]);
+  return [...channels].map(([name, list]) => ({ name, list })).sort((a, b) => b.list.length - a.list.length || a.name.localeCompare(b.name));
+}
+
 /** How far it got, also if it has ended since. 0 is saved, 4 is an offer. */
 export function reached(job: Job) {
   const stages = [job.stage, ...job.timeline.map((m) => m.stage)];
-  const tested = job.timeline.map((m) => (m.type === "event" && (m.event === "test" || m.event === "interview") ? m.event : null));
+  const tested = job.timeline.map((m) => (m.type !== "event" ? null : m.event === "assignment" ? "test" : m.event === "test" || m.event === "interview" ? m.event : null));
   return Math.max(job.applied_on ? 1 : 0, ...[...stages, ...tested].map((s) => (s ? OPEN_STAGES.indexOf(s) : 0)));
 }
 

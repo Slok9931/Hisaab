@@ -31,7 +31,7 @@ export function JobMeta({ job, dates = true }: { job: Job; dates?: boolean }) {
   const quiet = quietDays(job);
   const where = [job.location, job.place && job.place !== "office" && PLACES[job.place]].filter(Boolean).join(", ");
   const missing = dates && (job.stage === "test" || job.stage === "interview") && !job.event_date && quiet === null
-    && !job.timeline.some((m) => m.type === "event" && m.event === job.stage);
+    && !job.timeline.some((m) => m.type === "event" && (m.event === "assignment" ? "test" : m.event) === job.stage);
   return (
     <>
       {dates && next.map((c) => (

@@ -7,8 +7,8 @@ import {
 import { dayName, nextHour, reminderName, timeName, today } from "../../tasks";
 import type { Contact, EventResult, Job, JobEvent, JobFields, JobReminder } from "../../types";
 import {
-  BackIcon, BellIcon, BellOffIcon, BriefcaseIcon, CalendarIcon, CheckIcon, ClockIcon, CloseIcon, CoinsIcon, CompanyIcon, EndIcon, InterviewIcon,
-  LinkIcon, LinkOutIcon, NotesIcon, PeopleIcon, PersonIcon, PlaceIcon, PlusIcon, ResumeIcon, StarIcon, SwapIcon, TagIcon, TalkIcon, TestIcon,
+  BackIcon, BellIcon, BellOffIcon, BriefcaseIcon, CalendarIcon, CheckIcon, ClockIcon, CloseIcon, CoinsIcon, CompanyIcon, EditIcon, EndIcon, InterviewIcon,
+  LinkIcon, LinkOutIcon, NotesIcon, PeopleIcon, PersonIcon, PlaceIcon, PlusIcon, PortalIcon, ResumeIcon, StarIcon, SwapIcon, TagIcon, TalkIcon, TestIcon,
   TrashIcon, WebsiteIcon, AppliedIcon,
 } from "../Icons";
 import { Property, TimePicker } from "../tasks/pickers";
@@ -21,7 +21,7 @@ import { Timeline, type TimelineActions } from "./Timeline";
 
 const FIELDS = Object.keys(blankJob({})) as (keyof JobFields)[];
 const SAVE_MS = 700;
-const EVENT_ICONS: Record<JobEvent, ReactNode> = { test: <TestIcon />, interview: <InterviewIcon />, talk: <TalkIcon />, other: <CalendarIcon /> };
+const EVENT_ICONS: Record<JobEvent, ReactNode> = { test: <TestIcon />, assignment: <EditIcon />, interview: <InterviewIcon />, talk: <TalkIcon />, other: <CalendarIcon /> };
 const REMINDER_ICONS: Record<JobReminder, ReactNode> = {
   deadline: <EndIcon />, test: <TestIcon />, interview: <InterviewIcon />, follow_up: <AppliedIcon />, other: <BellIcon />,
 };
@@ -133,7 +133,7 @@ export function JobEditor({ job, start, onSave, onRemove, onFinishEvent, onClose
   /** What it is once saved: trimmed, and with links that can be opened. */
   const ready = (now: JobFields): JobFields => ({
     ...now,
-    company: now.company.trim() || saved.current.company, role: now.role.trim(), location: now.location.trim(), pay: now.pay.trim(), resume: now.resume.trim(),
+    company: now.company.trim() || saved.current.company, role: now.role.trim(), location: now.location.trim(), pay: now.pay.trim(), resume: now.resume.trim(), portal: now.portal.trim(),
     website: now.website.trim() && (asLink(now.website) ?? saved.current.website),
     job_url: now.job_url.trim() && (asLink(now.job_url) ?? saved.current.job_url),
     contacts: now.contacts.map((c) => ({ name: c.name.trim(), reach: c.reach.trim() })).filter((c) => c.name || c.reach),
@@ -265,6 +265,7 @@ export function JobEditor({ job, start, onSave, onRemove, onFinishEvent, onClose
         <Property icon={form.source ? <SwapIcon /> : <TagIcon />} label="Applied through" value={form.source && SOURCES[form.source]} onClear={() => set({ source: null })}>
           {(close) => <Options<JobFields["source"]> label="Applied through" value={form.source} options={options(SOURCES)} onPick={(source) => { set({ source }); close(); }} />}
         </Property>
+        <TextLine icon={<PortalIcon />} label="Portal" value={form.portal} maxLength={80} placeholder="Internshala, LinkedIn…" onChange={(portal) => set({ portal })} />
         <TextLine icon={<ResumeIcon />} label="Résumé" value={form.resume} maxLength={120} placeholder="Which version" onChange={(resume) => set({ resume })} />
       </div>
       <Contacts contacts={form.contacts} onChange={(contacts) => set({ contacts })} />
