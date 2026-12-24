@@ -3,6 +3,7 @@
 import asyncio
 import logging
 import re
+import secrets
 import time
 from collections import defaultdict, deque
 from dataclasses import dataclass
@@ -11,8 +12,9 @@ from typing import Literal
 from fastapi import HTTPException
 from telethon import TelegramClient, errors, types
 
-from app.accounts import AccountStore, Credentials
+from app.accounts import Account, AccountStore, Credentials
 from app.failures import TelegramDisconnected
+from app.push import Pusher
 from app.telegram import TelegramGateway, make_client
 
 logger = logging.getLogger(__name__)
@@ -20,6 +22,9 @@ logger = logging.getLogger(__name__)
 LOGIN_SECONDS = 10 * 60
 IDLE_SECONDS = 10 * 60
 CODES_PER_HOUR = 5
+TEND_SECONDS = 5  # How soon this server notices that another one wants a session.
+HANDOVER_SECONDS = 20
+READ_SECONDS = 3  # An open page marks a message read within this, so nothing is sent for it.
 
 Step = Literal["credentials", "code", "password", "bot", "ready"]
 
@@ -51,8 +56,12 @@ async def _hang_up(client: TelegramClient) -> None:
 
 
 class Connections:
-    def __init__(self, store: AccountStore) -> None:
+    def __init__(self, store: AccountStore, pusher: Pusher) -> None:
         self._store = store
+        self._pusher = pusher
+        self._server = secrets.token_hex(8)
+        self._watched: set[str] = set()
+        self._sending: set[asyncio.Task] = set()
         self._logins: dict[str, Login] = {}
         self._codes: dict[str, deque[float]] = defaultdict(deque)
         self._gateways: dict[str, TelegramGateway] = {}
@@ -150,6 +159,7 @@ class Connections:
             if account is None:
                 raise TelegramDisconnected
             await self._drop(user_id)
+            await self._take_hold(user_id)
             client = make_client(account.credentials)
             try:
                 await client.connect()
@@ -161,6 +171,7 @@ class Connections:
                     bot = None
             finally:
                 await _hang_up(client)
+                await self._store.let_go(user_id, self._server)
             if not isinstance(bot, types.User) or not bot.bot:
                 raise LookupError(f"There's no bot called @{username}")
             await self._store.set_bot(user_id, username, bot.first_name or username)
@@ -175,6 +186,10 @@ class Connections:
             await self._store.delete(user_id)
             if account is None:
                 return True
+            try:
+                await self._take_hold(user_id)
+            except HTTPException:
+                pass  # The session is ending anyway.
             client = make_client(account.credentials)
             try:
                 await asyncio.wait_for(client.connect(), 15)
@@ -184,45 +199,128 @@ class Connections:
                 return False
             finally:
                 await _hang_up(client)
+                await self._store.let_go(user_id, self._server)
 
     # Using a connected account
 
+    async def _take_hold(self, user_id: str) -> None:
+        """Waits for another server to stop using this person's session."""
+        deadline = time.monotonic() + HANDOVER_SECONDS
+        while not await self._store.take_hold(user_id, self._server, ask=True):
+            if time.monotonic() > deadline:
+                raise HTTPException(503, "Hisaab is in use on another server. Trying again")
+            await asyncio.sleep(1)
+
+    def _open(self, user_id: str, account: Account) -> TelegramGateway:
+        gateway = TelegramGateway(account.credentials, account.bot_username)
+
+        def on_message(message_id: int, text: str) -> None:
+            task = asyncio.create_task(self._announce(user_id, gateway, account, message_id, text))
+            self._sending.add(task)
+            task.add_done_callback(self._sending.discard)
+
+        gateway.on_message = on_message
+        self._gateways[user_id] = gateway
+        return gateway
+
     async def gateway(self, user_id: str) -> TelegramGateway:
         async with self._locks[user_id]:
-            self._used[user_id] = time.monotonic()
             if user_id not in self._gateways:
                 account = await self._store.get(user_id)
                 if account is None or not account.bot_username:
                     raise TelegramDisconnected
-                self._gateways[user_id] = TelegramGateway(account.credentials, account.bot_username)
+                await self._take_hold(user_id)
+                self._open(user_id, account)
+            self._used[user_id] = time.monotonic()
             return self._gateways[user_id]
 
     async def _drop(self, user_id: str) -> None:
         self._used.pop(user_id, None)
         if gateway := self._gateways.pop(user_id, None):
-            await gateway.close()
+            try:
+                await gateway.close()
+            finally:
+                await self._store.let_go(user_id, self._server)
 
     async def drop(self, user_id: str) -> None:
         async with self._locks[user_id]:
             await self._drop(user_id)
 
+    # Notifications
+
+    async def _announce(
+        self,
+        user_id: str,
+        gateway: TelegramGateway,
+        account: Account,
+        message_id: int,
+        text: str,
+    ) -> None:
+        await asyncio.sleep(READ_SECONDS)
+        # Skip what was read meanwhile on any device, and all but the last of several in a row.
+        if gateway.seen_up_to < message_id and gateway.newest == message_id:
+            name = account.bot_name or account.bot_username
+            await self._pusher.send(user_id, name, text, account.bot_username)
+
+    async def watch(self) -> None:
+        """Stays connected for everyone who wants notifications, so new messages are noticed."""
+        self._watched = await self._store.people_with_devices()
+        await asyncio.gather(*(self._watch(user_id) for user_id in self._watched))
+
+    async def _watch(self, user_id: str) -> None:
+        try:
+            async with self._locks[user_id]:
+                gateway = self._gateways.get(user_id)
+                if gateway is None:
+                    account = await self._store.get(user_id)
+                    if account is None or not account.bot_username:
+                        return
+                    if not await self._store.take_hold(user_id, self._server, ask=False):
+                        return  # Another server is watching.
+                    gateway = self._open(user_id, account)
+            await asyncio.wait_for(gateway.stay_connected(), 30)
+        except (TelegramDisconnected, errors.UnauthorizedError, errors.AuthKeyDuplicatedError):
+            text = "Telegram has signed Hisaab out. Open Hisaab to connect again"
+            await self._pusher.send(user_id, "Hisaab", text, "hisaab")
+            await self._store.remove_devices(user_id)  # The page adds it back when opened.
+            await self.drop(user_id)
+        except Exception as error:
+            logger.warning("Could not watch for new messages: %s", type(error).__name__)
+
+    async def keep_holds(self) -> None:
+        """Lets go of sessions that another server needs."""
+        if self._gateways:
+            for user_id in await self._store.keep_holds(self._server, list(self._gateways)):
+                await self.drop(user_id)
+
     async def tidy(self) -> None:
         """Closes connections nobody is using. An open page keeps its own in use."""
         now = time.monotonic()
-        for user_id in [u for u, used in self._used.items() if now - used > IDLE_SECONDS]:
-            await self.drop(user_id)
+        for user_id in list(self._gateways):
+            idle = now - self._used.get(user_id, 0) > IDLE_SECONDS
+            if idle and user_id not in self._watched:
+                await self.drop(user_id)
         for user_id in [u for u, x in self._logins.items() if now - x.started > LOGIN_SECONDS]:
             await self.cancel_login(user_id)
 
-    async def tidy_forever(self) -> None:
+    async def _forever(self, seconds: float, *jobs) -> None:
         while True:
-            await asyncio.sleep(60)
-            try:
-                await self.tidy()
-            except Exception:
-                logger.exception("Could not tidy connections")
+            for job in jobs:
+                try:
+                    await job()
+                except Exception:
+                    logger.exception("Could not look after connections")
+            await asyncio.sleep(seconds)
+
+    async def tend_forever(self) -> None:
+        await asyncio.gather(
+            self._forever(TEND_SECONDS, self.keep_holds),
+            self._forever(30, self.watch, self.tidy),
+        )
 
     async def close(self) -> None:
+        for task in self._sending:
+            task.cancel()
         for user_id in list(self._logins):
             await self.cancel_login(user_id)
         for user_id in list(self._gateways):

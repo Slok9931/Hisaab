@@ -3,7 +3,7 @@
 import asyncio
 import mimetypes
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from typing import BinaryIO, Literal
 
 from pydantic import BaseModel
@@ -14,12 +14,13 @@ from telethon.sessions import StringSession
 from app.accounts import Credentials
 from app.convert import to_voice_note, video_details
 from app.failures import TelegramDisconnected
-from app.messages import Media, Message, to_button, to_message
+from app.messages import Media, Message, summary, to_button, to_message
 
 CHUNK = 512 * 1024
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
 TYPING_SECONDS = 6
 DRAFT_SECONDS = 30
+CHECK_SECONDS = 5 * 60
 
 SendMode = Literal["auto", "file", "voice"]
 
@@ -76,6 +77,12 @@ class TelegramGateway:
         self._draft: str | None = None
         self._read_up_to = 0
 
+        # For notifications: called with the id and a summary of each message from the bot.
+        self.on_message: Callable[[int, str], None] | None = None
+        self.newest = 0  # the bot's newest message since connecting
+        self.seen_up_to = 0  # the newest one you have read, here or in Telegram
+        self._checked = 0.0
+
     async def _connected(self) -> TelegramClient:
         async with self._lock:
             if self._closed:
@@ -90,6 +97,13 @@ class TelegramGateway:
             if self._peer is None:
                 self._peer = await self._client.get_input_entity(self._bot)
             return self._client
+
+    async def stay_connected(self) -> None:
+        """Reconnects if needed, and now and then checks that the session still works."""
+        client = await self._connected()
+        if time.monotonic() - self._checked > CHECK_SECONDS:
+            await client(functions.updates.GetStateRequest())
+            self._checked = time.monotonic()
 
     # Live changes
 
@@ -114,7 +128,10 @@ class TelegramGateway:
         if isinstance(update, _MESSAGE_UPDATES):
             if isinstance(update, types.UpdateNewMessage | types.UpdateShortMessage):
                 self._typing_until, self._draft = 0.0, None
+                self._announce(update)
             self._notify()
+        elif isinstance(update, types.UpdateReadHistoryInbox):
+            self.seen_up_to = max(self.seen_up_to, update.max_id)
         elif isinstance(update, types.UpdateReadHistoryOutbox):
             self._read_up_to = max(self._read_up_to, update.max_id)
             self._notify(messages=False)
@@ -128,6 +145,19 @@ class TelegramGateway:
             else:
                 self._typing_until = now + TYPING_SECONDS
             self._notify(messages=False)
+
+    def _announce(self, update) -> None:
+        if isinstance(update, types.UpdateShortMessage):
+            raw, text = update, update.message or "New message"
+        elif isinstance(update.message, types.Message):
+            raw, text = update.message, summary(update.message)
+        else:
+            return  # a service message, such as 'pinned a message'
+        if raw.out:
+            return
+        self.newest = max(self.newest, raw.id)
+        if self.on_message:
+            self.on_message(raw.id, text)
 
     async def updates(self, since: int | None, timeout: float) -> Updates:
         """Returns as soon as something differs from `since`, or after `timeout`."""
@@ -343,6 +373,7 @@ class TelegramGateway:
     async def mark_read(self, up_to: int) -> None:
         client = await self._connected()
         await client.send_read_acknowledge(self._peer, max_id=up_to)
+        self.seen_up_to = max(self.seen_up_to, up_to)
 
     async def press(self, message_id: int, row: int, column: int) -> str | None:
         """Presses a bot button and returns the bot's pop-up notice, if it sends one."""

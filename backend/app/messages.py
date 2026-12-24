@@ -214,6 +214,27 @@ def _reactions(raw) -> list[Reaction]:
     ]
 
 
+_KINDS = {
+    "photo": "Photo",
+    "video": "Video",
+    "gif": "GIF",
+    "round": "Video message",
+    "voice": "Voice message",
+    "audio": "Audio",
+    "sticker": "Sticker",
+}
+
+
+def summary(raw) -> str:
+    """One line for a notification."""
+    if raw.message:
+        return raw.message
+    if media := _media(raw):
+        return _KINDS.get(media.kind) or media.name or "File"
+    extra = _extra(raw)
+    return extra.label if extra else "New message"
+
+
 def to_message(raw) -> Message:
     return Message(
         id=raw.id,

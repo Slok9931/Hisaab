@@ -1,13 +1,16 @@
-"""Stores each person's Telegram connection, with the credentials encrypted."""
+"""Stores each person's Telegram connection and notification devices, with secrets encrypted."""
 
 import base64
 import hashlib
 import hmac
+import json
+import time
 from datetime import UTC, datetime
 
 from cryptography.fernet import Fernet, InvalidToken
 from pydantic import BaseModel
-from sqlalchemy import DateTime, String, Text, delete, make_url, text, update
+from sqlalchemy import DateTime, Float, String, Text, delete, make_url, select, text, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -41,6 +44,40 @@ class AccountRow(Base):
     connected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class DeviceRow(Base):
+    """A browser that asked for notifications."""
+
+    __tablename__ = "push_devices"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)  # hash of its push address
+    user_id: Mapped[str] = mapped_column(String(255), index=True)
+    subscription: Mapped[str] = mapped_column(Text)
+    added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class HoldRow(Base):
+    """Which server is using a person's Telegram session.
+
+    Telegram ends a session that two places use at once, such as the old and new server during
+    a deploy, or the live site and a developer's computer.
+    """
+
+    __tablename__ = "telegram_holds"
+
+    user_id: Mapped[str] = mapped_column(String(255), primary_key=True)
+    server: Mapped[str] = mapped_column(String(32))
+    seen: Mapped[float] = mapped_column(Float)
+    wanted_by: Mapped[str | None] = mapped_column(String(32))
+
+
+HOLD_SECONDS = 60  # A server that stopped without letting go loses its hold after this.
+MAX_DEVICES = 10
+
+
+def device_id(endpoint: str) -> str:
+    return hashlib.sha256(endpoint.encode()).hexdigest()
+
+
 def make_engine(database: str) -> AsyncEngine:
     url = make_url(database)
     if url.get_backend_name() != "postgresql":
@@ -61,9 +98,8 @@ async def create_tables(engine: AsyncEngine) -> None:
         if engine.dialect.name == "postgresql":
             # Supabase can publish tables through its web API. With row level security and no
             # policies, that API sees nothing, while this server, as the owner, is unaffected.
-            await connection.execute(
-                text(f"ALTER TABLE {AccountRow.__tablename__} ENABLE ROW LEVEL SECURITY")
-            )
+            for table in Base.metadata.tables:
+                await connection.execute(text(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY"))
 
 
 class AccountStore:
@@ -123,3 +159,95 @@ class AccountStore:
     async def delete(self, user_id: str) -> None:
         async with self._session.begin() as session:
             await session.execute(delete(AccountRow).where(AccountRow.user_id == user_id))
+            await session.execute(delete(DeviceRow).where(DeviceRow.user_id == user_id))
+
+    # Devices that get notifications
+
+    async def add_device(self, user_id: str, subscription: dict) -> None:
+        """A browser has one address, so it moves to whoever turned notifications on last."""
+        secret = self._cipher(user_id).encrypt(json.dumps(subscription).encode()).decode()
+        mine = select(DeviceRow).where(DeviceRow.user_id == user_id)
+        async with self._session.begin() as session:
+            await session.merge(
+                DeviceRow(
+                    id=device_id(subscription["endpoint"]),
+                    user_id=user_id,
+                    subscription=secret,
+                    added_at=datetime.now(UTC),
+                )
+            )
+            await session.flush()
+            rows = await session.scalars(mine.order_by(DeviceRow.added_at.desc()))
+            for old in rows.all()[MAX_DEVICES:]:
+                await session.delete(old)
+
+    async def remove_device(self, user_id: str, endpoint: str) -> None:
+        async with self._session.begin() as session:
+            await session.execute(
+                delete(DeviceRow).where(
+                    DeviceRow.id == device_id(endpoint), DeviceRow.user_id == user_id
+                )
+            )
+
+    async def remove_devices(self, user_id: str) -> None:
+        async with self._session.begin() as session:
+            await session.execute(delete(DeviceRow).where(DeviceRow.user_id == user_id))
+
+    async def devices(self, user_id: str) -> list[dict]:
+        async with self._session() as session:
+            rows = await session.scalars(select(DeviceRow).where(DeviceRow.user_id == user_id))
+            found = []
+            for row in rows:
+                try:
+                    found.append(json.loads(self._cipher(user_id).decrypt(row.subscription)))
+                except InvalidToken:
+                    continue  # ENCRYPTION_KEY has changed. The browser signs up again when opened.
+            return found
+
+    async def people_with_devices(self) -> set[str]:
+        async with self._session() as session:
+            return set(await session.scalars(select(DeviceRow.user_id).distinct()))
+
+    # Which server is using a session
+
+    async def take_hold(self, user_id: str, server: str, ask: bool) -> bool:
+        """Claims the session. If another server has it, `ask` tells that one to let go."""
+        try:
+            async with self._session.begin() as session:
+                row = await session.get(HoldRow, user_id, with_for_update=True)
+                if row is None:
+                    session.add(HoldRow(user_id=user_id, server=server, seen=time.time()))
+                    return True
+                if row.server != server and time.time() - row.seen < HOLD_SECONDS:
+                    if ask:
+                        row.wanted_by = server
+                    return False
+                row.server, row.seen, row.wanted_by = server, time.time(), None
+                return True
+        except IntegrityError:
+            return False  # Another server claimed it at the same moment.
+
+    async def keep_holds(self, server: str, user_ids: list[str]) -> set[str]:
+        """Renews this server's holds. Returns the people whose session it must let go of."""
+        async with self._session.begin() as session:
+            query = select(HoldRow).where(HoldRow.user_id.in_(user_ids)).with_for_update()
+            rows = {row.user_id: row for row in await session.scalars(query)}
+            leave = set()
+            for user_id in user_ids:
+                row = rows.get(user_id)
+                if row is None or row.server != server or row.wanted_by:
+                    leave.add(user_id)
+                if row and row.server == server:
+                    row.seen = time.time()
+            return leave
+
+    async def let_go(self, user_id: str, server: str) -> None:
+        """Call only after disconnecting. Hands the session straight to a server waiting for it."""
+        async with self._session.begin() as session:
+            row = await session.get(HoldRow, user_id, with_for_update=True)
+            if row is None or row.server != server:
+                return
+            if row.wanted_by:
+                row.server, row.seen, row.wanted_by = row.wanted_by, time.time(), None
+            else:
+                await session.delete(row)
