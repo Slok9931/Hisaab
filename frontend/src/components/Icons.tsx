@@ -5,7 +5,7 @@ import {
   FolderPlus, Forward, Image, Info, Layers, ListTodo, LogOut, MessageCircle, Mic, Moon, Music,
   Palette, Paperclip, Pencil, Plus, Repeat, Reply, RotateCw, Search, SendHorizontal, Settings,
   ShieldCheck, Shuffle, SlidersHorizontal, Smile, SquareSlash, Sticker, Sun, SunMoon, Sunrise,
-  Sunset, Trash2, TriangleAlert, Undo2, Unlink, Upload, Video, Volume2, Wallet, X,
+  Sunset, Trash2, TriangleAlert, Undo2, Unlink, Upload, User, Video, Volume2, Wallet, X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -19,6 +19,7 @@ export const PlusIcon = icon(Plus);
 export const BackIcon = icon(ChevronLeft);
 export const ForwardIcon = icon(ChevronRight);
 export const BellIcon = icon(Bell);
+export const PersonIcon = icon(User);
 export const RepeatIcon = icon(Repeat);
 export const CalendarIcon = icon(CalendarDays);
 export const LogoutIcon = icon(LogOut);

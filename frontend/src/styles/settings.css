@@ -38,6 +38,18 @@
 .theme-name svg { width: 15px; height: 15px; stroke-width: 3; color: var(--accent); }
 .themes > button:active { transform: scale(0.97); }
 
+/* Wide screens: themes on the left, everything else beside them */
+@media (min-width: 1100px) {
+  .settings-inner { max-width: 1800px; display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto 1fr; column-gap: 28px; }
+  .settings-inner > * { grid-column: 2; min-width: 0; }
+  .settings-inner > .settings-look { grid-area: 1 / 1 / span 2; }
+  .settings-inner > :last-child { position: sticky; top: 0; align-self: start; }
+  .settings-account h2, .settings-look h2 { margin-top: 8px; }
+  .settings-look .settings-card { padding: 18px; }
+  .settings-look .themes { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px 14px; }
+  .settings-look .theme-sample { height: 96px; }
+}
+
 @media (max-width: 820px) {
   .settings-inner { padding: 8px 16px 32px; }
   .settings .menu-items > * { padding: 14px 12px; font-size: 16px; }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  BellIcon, CloseIcon, CodeIcon, ForwardIcon, InfoIcon, LogoutIcon, PaletteIcon, ShieldIcon,
+  BellIcon, CloseIcon, CodeIcon, ForwardIcon, InfoIcon, LogoutIcon, PaletteIcon, PersonIcon, ShieldIcon,
 } from "../components/Icons";
 import { NotificationsItem } from "../components/NotificationsItem";
 import { SoundsItem } from "../components/SoundsItem";
@@ -18,28 +18,35 @@ export function SettingsPage({ user, onLogout }: { user: User; onLogout: () => v
       )}
       <div className="tasks-scroll">
         <div className="settings-inner">
-          <section className="settings-card profile">
-            {user.picture
-              ? <img className="avatar" src={user.picture} alt="" referrerPolicy="no-referrer" />
-              : <span className="avatar">{user.name[0]}</span>}
-            <div className="account-text"><strong>{user.name}</strong><span>{user.email}</span></div>
-            <button className="pill" onClick={onLogout}><LogoutIcon /> Sign out</button>
-          </section>
+          <div className="settings-account">
+            <h2><PersonIcon /> Account</h2>
+            <section className="settings-card profile">
+              {user.picture
+                ? <img className="avatar" src={user.picture} alt="" referrerPolicy="no-referrer" />
+                : <span className="avatar">{user.name[0]}</span>}
+              <div className="account-text"><strong>{user.name}</strong><span>{user.email}</span></div>
+              <button className="pill" onClick={onLogout}><LogoutIcon /> Sign out</button>
+            </section>
+          </div>
 
-          <h2><PaletteIcon /> Theme</h2>
-          <section className="settings-card"><ThemePicker /></section>
+          <div className="settings-look">
+            <h2><PaletteIcon /> Theme</h2>
+            <section className="settings-card"><ThemePicker /></section>
+          </div>
 
-          <h2><BellIcon /> Alerts</h2>
-          <section className="settings-card menu-items plain-menu">
-            <NotificationsItem onProblem={setProblem} />
-            <SoundsItem />
-          </section>
+          <div>
+            <h2><BellIcon /> Alerts</h2>
+            <section className="settings-card menu-items plain-menu">
+              <NotificationsItem onProblem={setProblem} />
+              <SoundsItem />
+            </section>
 
-          <h2><InfoIcon /> About</h2>
-          <section className="settings-card menu-items plain-menu">
-            <a href="/privacy.html"><ShieldIcon /> Privacy <ForwardIcon /></a>
-            <a href="https://github.com/Slok9931/Hisaab" target="_blank" rel="noreferrer noopener"><CodeIcon /> Source code <ForwardIcon /></a>
-          </section>
+            <h2><InfoIcon /> About</h2>
+            <section className="settings-card menu-items plain-menu">
+              <a href="/privacy.html"><ShieldIcon /> Privacy <ForwardIcon /></a>
+              <a href="https://github.com/Slok9931/Hisaab" target="_blank" rel="noreferrer noopener"><CodeIcon /> Source code <ForwardIcon /></a>
+            </section>
+          </div>
         </div>
       </div>
     </main>
