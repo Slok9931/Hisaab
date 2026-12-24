@@ -120,9 +120,14 @@ export function ExpensesPage({ onSignedOut }: { onSignedOut: () => void }) {
     });
     return true;
   };
-  const removeEntry = (id: string, { kind: k, amount, category: c, note, method, day }: EntryFields) => {
+  const removeEntry = (entry: Entry) => {
+    if (!book) return;
     close();
-    void remove(id).then((done) => done && setToast({ text: "Deleted", undo: () => void add({ kind: k, amount, category: c, note, method, day }) }));
+    const { id, created_at: _created, ...fields } = entry;
+    // At once, as the server can take a while. Undoing waits for its turn after the deletion.
+    const deleted = { text: `Deleted ${titleOf(entry, book.categories)}, ${money(entry.amount, book.currency)}`, undo: () => void add(fields) };
+    setToast(deleted);
+    void remove(id).then((done) => { if (!done) setToast((now) => (now === deleted ? null : now)); });
   };
   const removeRule = async (rule: Rule) => {
     const text = "It won't be added again. What it has added so far is kept.";
@@ -271,7 +276,7 @@ export function ExpensesPage({ onSignedOut }: { onSignedOut: () => void }) {
   const editor = editing && book && (
     <EntryEditor key={editing.type === "new" ? editing.key : editing.id} editing={editing} book={book} onClose={close} onSave={saveEditing}
       ruleName={editing.type === "entry" && rule ? REPEATS[rule.repeat] : undefined} onOpenRule={() => rule && openRule(rule)}
-      onRemove={editing.type === "entry" ? () => removeEntry(editing.id, editing.start) : editing.type === "rule" && rule ? () => void removeRule(rule) : undefined}
+      onRemove={editing.type === "entry" ? editedEntry && (() => removeEntry(editedEntry)) : editing.type === "rule" && rule ? () => void removeRule(rule) : undefined}
       onAddCategory={async (details) => (await save(() => api.expenses.addCategory(details)))?.result} />
   );
   const editorName = !editing ? "" : editing.type === "new" ? "New entry" : editing.type === "rule" ? "Edit what repeats" : "Edit entry";

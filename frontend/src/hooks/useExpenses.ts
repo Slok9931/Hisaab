@@ -68,9 +68,9 @@ export function useExpenses(month: string, onSignedOut: () => void) {
     return problem ? undefined : { result: result as T };
   }, [load, onSignedOut]);
 
-  const add = useCallback((fields: EntryFields & { repeat?: EntryRepeat | null }) => {
+  const add = useCallback((fields: EntryFields & { repeat?: EntryRepeat | null; rule_id?: string | null }) => {
     const { repeat: _repeat, ...entry } = fields;
-    const shown: Entry = { ...entry, id: `new-${crypto.randomUUID()}`, rule_id: null, created_at: new Date().toISOString() };
+    const shown: Entry = { ...entry, id: `new-${crypto.randomUUID()}`, rule_id: entry.rule_id ?? null, created_at: new Date().toISOString() };
     return save(() => api.expenses.add(fields), (book) =>
       entry.day.slice(0, 7) === book.month ? { ...book, entries: [...book.entries, shown].sort(newestFirst) } : book);
   }, [save]);

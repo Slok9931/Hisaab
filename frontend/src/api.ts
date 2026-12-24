@@ -103,7 +103,7 @@ export const api = {
   expenses: {
     month: (month: string) => request<Book>(`/expenses/months/${month}`),
     search: (query: string) => send<Entry[]>("POST", "/expenses/search", { query }),
-    add: (entry: EntryFields & { repeat?: EntryRepeat | null }) =>
+    add: (entry: EntryFields & { repeat?: EntryRepeat | null; rule_id?: string | null }) =>
       send<Entry>("POST", "/expenses/entries", { ...entry, timezone: timezone() }),
     change: (id: string, fields: Partial<EntryFields>) => send<Entry>("PATCH", `/expenses/entries/${id}`, fields),
     remove: (id: string) => send<void>("DELETE", `/expenses/entries/${id}`),

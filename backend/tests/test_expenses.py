@@ -45,6 +45,15 @@ def test_add_change_and_delete(me):  # noqa: F811
     assert book(me)["entries"] == []
 
 
+def test_a_deleted_one_that_repeats_can_be_brought_back(app, client):
+    mine = person(app)
+    entry = add(mine, repeat="monthly")
+    mine.delete(f"/api/expenses/entries/{entry['id']}")
+    assert add(mine, rule_id=entry["rule_id"])["rule_id"] == entry["rule_id"]
+    assert len(book(mine)["rules"]) == 1
+    assert add(person(app, "other@example.com"), rule_id=entry["rule_id"])["rule_id"] is None
+
+
 @pytest.mark.parametrize(
     "fields",
     [

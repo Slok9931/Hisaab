@@ -190,6 +190,7 @@ class NewEntry(EntryChange):
     amount: Amount
     day: date
     repeat: Repeat | None = None
+    rule_id: str | None = Field(None, max_length=32)  # when a deleted one is brought back
     timezone: str = Field("UTC", max_length=64)
 
     @field_validator("timezone")
@@ -452,6 +453,10 @@ class ExpenseStore:
         async with self._session.begin() as session:
             await self._check_category(session, user_id, new.category, new.kind)
             details = new.model_dump(exclude={"repeat", "timezone"})
+            if new.rule_id:
+                rule = await session.get(RuleRow, new.rule_id)
+                if rule is None or rule.user_id != user_id:
+                    details["rule_id"] = None  # It was stopped meanwhile.
             row = EntryRow(
                 id=uuid.uuid4().hex, user_id=user_id, created_at=datetime.now(UTC), **details
             )
