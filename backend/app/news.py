@@ -6,6 +6,7 @@ The bot adds a story by writing a message in the Telegram chat that starts with 
 import hashlib
 import logging
 import re
+from collections.abc import Awaitable, Callable
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal
 
@@ -19,6 +20,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.accounts import Base
 from app.auth import User, current_user, require_app_request
 from app.jobs import Day, Link
+from app.messages import SETUP
 from app.push import Pusher
 
 logger = logging.getLogger(__name__)
@@ -27,6 +29,25 @@ MAX_STORIES = 500  # The oldest make room, except those that are saved.
 MAX_AN_HOUR = 60
 MAX_TITLE = 200
 MAX_TEXT = 5000
+
+# Sent to the bot once, when someone first connects Telegram.
+INSTRUCTIONS = f"""{SETUP}
+You add news to my News page in Hisaab, https://hisaab-4s8i.onrender.com/#news. Every day, at any \
+time, add the important news there without waiting for me to ask. To add a story, send it as its \
+own message here in exactly this format. It then appears on the page and I get a notification.
+
+#news
+Title: <the headline>
+What happened: <two or three sentences>
+Why it matters: <why I should care>
+Source: <who reported it>
+Link: <the address of the story>
+Importance: <High, Medium or Low>
+Topic: <one or two words, such as AI or Placements>
+Date: <the day it happened, as YYYY-MM-DD>
+
+Only add news that is real and important, and each story only once. Leave out a line if you don't \
+know it. Remember this from now on. You don't need to answer this message."""
 
 Importance = Literal["high", "medium", "low"]
 _IMPORTANCE = {
@@ -62,6 +83,8 @@ class NewsLinkRow(Base):
     user_id: Mapped[str] = mapped_column(String(255), primary_key=True)
     # The newest chat message that was looked at, so that none is missed or read twice.
     read_up_to: Mapped[int | None] = mapped_column(Integer)
+    # When the bot was asked for news. Kept when Telegram is disconnected, so it is asked once.
+    asked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 def _importance(value: object) -> object:
@@ -311,6 +334,18 @@ class NewsStore:
     async def _read_up_to(self, user_id: str, message_id: int) -> None:
         async with self._session.begin() as session:
             await session.merge(NewsLinkRow(user_id=user_id, read_up_to=message_id))
+
+    async def ask_bot(self, user_id: str, send: Callable[[str], Awaitable[int]]) -> None:
+        """Asks the bot for news every day, once per person. `send` returns the message's id."""
+        async with self._session() as session:
+            link = await session.get(NewsLinkRow, user_id)
+        if link and link.asked_at:
+            return
+        message_id = await send(INSTRUCTIONS)
+        async with self._session.begin() as session:
+            link = await session.merge(NewsLinkRow(user_id=user_id, asked_at=datetime.now(UTC)))
+            if link.read_up_to is None:
+                link.read_up_to = message_id  # Its first stories may come before the chat is read.
 
     async def read_chat(self, user_id: str, gateway) -> None:
         """Adds the stories the bot has written since the last time, also while this was off."""

@@ -34,16 +34,3 @@ export function found(story: Story, words: string[]) {
   const text = [story.title, story.what, story.why, story.topic, sourceOf(story)].join(" ").toLowerCase();
   return words.every((word) => text.includes(word));
 }
-
-/** How the bot writes a story. The server reads this format, see backend/app/news.py. */
-export const NEWS_FORMAT = `#news
-Title: <the headline>
-What happened: <two or three sentences>
-Why it matters: <why I should care>
-Source: <who reported it>
-Link: <the address of the story>
-Importance: <High, Medium or Low>
-Topic: <one or two words, such as AI or Placements>
-Date: <the day it happened, as YYYY-MM-DD>
-
-Send each story only once. Leave out a line if you don't know it.`;

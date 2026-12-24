@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { dayLabel, formatTime, summary } from "../format";
 import { useBot } from "../hooks/useBot";
+import { withoutSetup } from "../topics";
 import type { Message } from "../types";
 import { CloseIcon, SearchIcon } from "./Icons";
 import { KindIcon } from "./KindIcon";
@@ -23,7 +24,7 @@ export function SearchPanel({ onOpen, onClose }: {
     let stale = false;
     const timer = setTimeout(() => {
       api.search(wanted).then(
-        (found) => { if (!stale) setResults(found); },
+        (found) => { if (!stale) setResults(withoutSetup(found)); },
         () => { if (!stale) setFailed(true); },
       );
     }, 350);

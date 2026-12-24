@@ -425,7 +425,8 @@ def test_only_the_bots_new_reactions_become_notifications():
     async def raw(message_id):
         if message_id == 99:
             raise LookupError
-        return types.Message(message_id, types.PeerUser(7), now, "Lunch 240")
+        text = "[Hisaab: Setup]\nAdd news" if message_id == 98 else "Lunch 240"
+        return types.Message(message_id, types.PeerUser(7), now, text)
 
     gateway._raw = raw
 
@@ -460,6 +461,7 @@ def test_only_the_bots_new_reactions_become_notifications():
         await change(1, reactions(fire))  # yours was removed, the bot's is repeated
         await change(2, reactions(("bot", "👏", 9999), ("me", "👍", 1)))  # an old one
         await change(3, reactions(fire), user=8)  # another chat
+        await change(98, reactions(fire))  # to what Hisaab sent by itself
         await change(99, reactions(fire))
         await change(4, reactions(("me", "👍", 1), ("bot", "❤", 1), listed=False))
         told = "[Hisaab: Expense]\nGo to Hisaab.\n\nMy message: Bus 40"

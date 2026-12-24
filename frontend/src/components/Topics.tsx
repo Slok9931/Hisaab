@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { TOPIC_IDS, TOPICS, type TopicId } from "../topics";
-import { BriefcaseIcon, NewsIcon, TasksIcon, WalletIcon } from "./Icons";
+import { BriefcaseIcon, TasksIcon, WalletIcon } from "./Icons";
 
 export const TOPIC_ICONS: Record<TopicId, ReactNode> = {
-  task: <TasksIcon />, expense: <WalletIcon />, job: <BriefcaseIcon />, news: <NewsIcon />,
+  task: <TasksIcon />, expense: <WalletIcon />, job: <BriefcaseIcon />,
 };
 
 /** Chips above the text field. Pressing the chosen one again lets go of it. */

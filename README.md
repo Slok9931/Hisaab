@@ -41,7 +41,7 @@ Opening the chat marks Instinct's messages as read in Telegram.
 Once deployed, you can install it on a phone: open the site and choose **Add to Home Screen**
 (Safari's Share menu, or Chrome's menu).
 
-**Task**, **Expense**, **Job** and **News** above the message box say what a message is about. Hisaab then puts
+**Task**, **Expense** and **Job** above the message box say what a message is about. Hisaab then puts
 instructions for the bot in front of it: use this site for it, now and in the future. The chat shows only a label
 and your own words, and pressing the label shows the instructions. They are in `frontend/src/topics.ts`.
 
@@ -101,8 +101,9 @@ Your bot adds the stories, at any time. Each has a title, what happened, why it 
 from with a link, how important it is, a topic and its date. A notification arrives for every new one and
 opens it. Stories are new until you open them, and you can save them, filter by importance or topic, and search.
 
-The bot adds a story by writing a message in the chat that starts with `#news`. The **News** chip in the chat
-tells it the format. While notifications are on, stories are noticed with Hisaab
+The bot adds a story by writing a message in the chat that starts with `#news`. When someone first
+connects Telegram, Hisaab asks the bot once to add important news every day in that format (`INSTRUCTIONS`
+in `backend/app/news.py`). The chat doesn't show that message, but Telegram does. While notifications are on, stories are noticed with Hisaab
 closed, and any that came while the server was off are added when it is back (within the last 50 messages).
 A story that is sent twice is added once.
 

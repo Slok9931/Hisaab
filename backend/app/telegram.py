@@ -17,7 +17,7 @@ from telethon.sessions import StringSession
 from app.accounts import Credentials
 from app.convert import audio_seconds, to_voice_note, video_details
 from app.failures import TelegramDisconnected
-from app.messages import Media, Message, has_topic, summary, to_button, to_message
+from app.messages import SETUP, Media, Message, has_topic, summary, to_button, to_message
 
 CHUNK = 512 * 1024
 UPLOAD_PART_KB = 512  # The most Telegram allows. Fewer round trips make uploads much faster.
@@ -224,7 +224,10 @@ class TelegramGateway:
         at, newest = time.monotonic(), self.newest
         text = f"Reacted {' '.join(filter(None, new))}".strip()
         try:
-            text += f" to: {summary(message or await self._raw(message_id))}"
+            message = message or await self._raw(message_id)
+            if (message.message or "").startswith(SETUP):
+                return  # The chat doesn't show that message.
+            text += f" to: {summary(message)}"
         except Exception:
             pass  # Still worth telling, without the message.
         # A message that follows right away is notified instead.

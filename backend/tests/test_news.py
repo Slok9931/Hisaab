@@ -164,12 +164,9 @@ def test_strange_values_in_messages_are_left_out():
     assert len(story.topic) == 40
 
 
-def test_the_instructions_on_the_page_are_not_a_story():
+def test_the_instructions_are_not_a_story():
     """And a bot that follows them is understood."""
-    from pathlib import Path
-
-    page = Path(__file__).parents[2] / "frontend" / "src" / "news.ts"
-    template = re.search(r"#news\n(.*?)`", page.read_text(), re.DOTALL)[0].rstrip("`")
+    template = module.INSTRUCTIONS
     assert read_stories(template) == []
     filled = re.sub(r"<[^>]*>", "x", template).replace("Date: x", "Date: 2026-12-24")
     filled = filled.replace("Link: x", "Link: https://a.com")

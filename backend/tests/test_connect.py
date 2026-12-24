@@ -17,7 +17,9 @@ class FakeClient:
     """Stands in for Telegram. The code is 11111, and api_id 456 also needs a password."""
 
     ended = []
+    sent = []
     lost = False  # whether Telegram can't find the bot
+    mute = False  # whether Telegram refuses messages
 
     def __init__(self, credentials):
         self.credentials = credentials
@@ -50,6 +52,12 @@ class FakeClient:
             raise ValueError
         return types.User(id=1, bot=True, first_name="Instinct")
 
+    async def send_message(self, bot, text, **options):
+        if self.mute:
+            raise errors.FloodWaitError(None, 60)
+        self.sent.append(text)
+        return SimpleNamespace(id=40)
+
     async def log_out(self):
         self.ended.append(self.credentials.session)
         return True
@@ -61,6 +69,7 @@ def site(app, monkeypatch):
     app.dependency_overrides.clear()
     monkeypatch.setattr(module, "make_client", FakeClient)
     monkeypatch.setattr(FakeClient, "ended", [])
+    monkeypatch.setattr(FakeClient, "sent", [])
     with TestClient(app):
         yield app
 
@@ -128,6 +137,30 @@ def test_the_chat_can_be_opened_again_if_telegram_does_not_find_the_bot(site, mo
     assert post(me, "bot").status_code == 404
     monkeypatch.setattr(FakeClient, "lost", False)
     assert post(me, "bot").json()["step"] == "ready"
+
+
+def test_the_bot_is_asked_for_news_once(site, tmp_path):
+    me = person(site, "me@example.com")
+    connect(me)
+    (text,) = FakeClient.sent
+    assert text.startswith("[Hisaab: Setup]\n") and "\n#news\nTitle:" in text
+    with sqlite3.connect(tmp_path / "test.db") as db:  # Stories after it are new.
+        assert db.execute("SELECT read_up_to FROM news_links").fetchall() == [(40,)]
+    me.delete("/api/telegram")
+    connect(me)
+    assert len(FakeClient.sent) == 1
+    connect(person(site, "b@example.com"))
+    assert len(FakeClient.sent) == 2
+
+
+def test_connecting_works_when_the_bot_cannot_be_asked(site, monkeypatch):
+    me = person(site, "me@example.com")
+    monkeypatch.setattr(FakeClient, "mute", True)
+    connect(me)
+    monkeypatch.setattr(FakeClient, "mute", False)
+    me.delete("/api/telegram")
+    connect(me)  # Asked now.
+    assert len(FakeClient.sent) == 1
 
 
 def test_nobody_can_use_another_bot(site, tmp_path):

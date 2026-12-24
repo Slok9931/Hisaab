@@ -17,6 +17,7 @@ import { useAlerts } from "../hooks/useAlerts";
 import { useBot } from "../hooks/useBot";
 import { useChat } from "../hooks/useChat";
 import { useSounds } from "../hooks/useSounds";
+import { withoutSetup } from "../topics";
 import type { Message, MessageActions, SendMode } from "../types";
 
 const MAX_FILES = 10;
@@ -30,6 +31,7 @@ export function ChatPage({ onAccessLost, onDisconnect, onLogout }: {
   const settings = usePopover();
   const chat = useChat(onAccessLost);
   const { send, edit, remove, react, press, loadUntil, setNotice, live } = chat;
+  const messages = useMemo(() => withoutSetup(chat.messages), [chat.messages]);
   useAlerts(chat.messages, bot);
   useSounds(chat.messages);
   const [files, setFiles] = useState<File[]>([]);
@@ -90,7 +92,7 @@ export function ChatPage({ onAccessLost, onDisconnect, onLogout }: {
   };
 
   const editLast = () => {
-    const last = chat.messages.findLast((m) => m.outgoing);
+    const last = messages.findLast((m) => m.outgoing);
     if (last?.text && !last.forwarded) actions.edit(last);
   };
 
@@ -135,7 +137,7 @@ export function ChatPage({ onAccessLost, onDisconnect, onLogout }: {
         <Banner action={{ label: "Dismiss", icon: <CloseIcon />, run: () => setNotice(null) }}>{chat.notice}</Banner>
       )}
       <MessageList
-        messages={chat.messages}
+        messages={messages}
         pending={chat.pending}
         loading={chat.loading}
         hasMore={chat.hasMore}

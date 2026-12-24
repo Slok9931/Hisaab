@@ -177,6 +177,15 @@ class Connections:
             raise LookupError(f"Telegram can't find @{BOT_USERNAME} right now. Try again later")
         await self._store.set_bot(user_id, BOT_USERNAME, bot.first_name or BOT_USERNAME)
 
+        async def send(text: str) -> int:
+            message = await client.send_message(bot, text, parse_mode=None, link_preview=False)
+            return message.id
+
+        try:
+            await asyncio.wait_for(self._stories.ask_bot(user_id, send), 15)
+        except Exception as error:  # The chat works without it.
+            logger.warning("Could not ask the bot for news: %s", type(error).__name__)
+
     async def open_bot(self, user_id: str) -> Status:
         """For someone who is signed in to Telegram, but whose chat isn't open yet."""
         async with self._locks[user_id]:

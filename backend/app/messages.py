@@ -231,6 +231,11 @@ _KINDS = {
 _TOPIC = re.compile(r"^\[Hisaab: (\w+)\]\n.*?\n\nMy message:\s*", re.DOTALL)
 
 
+# The first line of what Hisaab tells the bot by itself. The chat doesn't show that message,
+# see frontend/src/topics.ts.
+SETUP = "[Hisaab: Setup]"
+
+
 def has_topic(text: str) -> bool:
     return _TOPIC.match(text) is not None
 

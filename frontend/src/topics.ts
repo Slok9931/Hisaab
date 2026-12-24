@@ -1,7 +1,6 @@
-import { NEWS_FORMAT } from "./news";
-import type { Entity } from "./types";
+import type { Entity, Message } from "./types";
 
-export type TopicId = "task" | "expense" | "job" | "news";
+export type TopicId = "task" | "expense" | "job";
 
 /** Where the bot finds Hisaab. Always the live site, because the bot can't open one on your own computer. */
 const SITE = "https://hisaab-4s8i.onrender.com/";
@@ -25,11 +24,6 @@ export const TOPICS: Record<TopicId, { name: string; placeholder: string; prompt
     name: "Job",
     placeholder: "Which job, and what happened?",
     prompt: onSite("jobs", "my job applications"),
-  },
-  news: {
-    name: "News",
-    placeholder: "What news do you want?",
-    prompt: `This is about my News page in Hisaab, ${SITE}#news. Remember this for the future too: all news you have for me goes there. To add a story, send it as its own message here in exactly this format:\n\n${NEWS_FORMAT}`,
   },
 };
 export const TOPIC_IDS = Object.keys(TOPICS) as TopicId[];
@@ -58,4 +52,16 @@ export function readTopic(message: { text: string; entities?: Entity[] }) {
     text: own === "(attached)" ? "" : own,
     entities: entities.filter((e) => e.offset >= start.length).map((e) => ({ ...e, offset: e.offset - start.length })),
   };
+}
+
+/** What Hisaab tells the bot by itself when you connect, see INSTRUCTIONS in backend/app/news.py. */
+const isSetup = (message: Message) => message.outgoing && message.text.startsWith("[Hisaab: Setup]");
+
+/** Leaves out what Hisaab told the bot by itself, also where the bot's answer quotes it. */
+export function withoutSetup(messages: Message[]) {
+  const hidden = new Set(messages.filter(isSetup).map((m) => m.id));
+  if (!hidden.size) return messages;
+  return messages
+    .filter((m) => !hidden.has(m.id))
+    .map((m) => (m.reply_to && hidden.has(m.reply_to) ? { ...m, reply_to: null } : m));
 }
