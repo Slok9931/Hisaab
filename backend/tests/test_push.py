@@ -2,7 +2,7 @@ import asyncio
 import base64
 import json
 import os
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import http_ece
@@ -16,7 +16,7 @@ from app import connections as module
 from app.accounts import AccountStore, Credentials
 from app.connections import Connections
 from app.push import Pusher
-from app.telegram import TelegramGateway
+from app.telegram import News, TelegramGateway
 from tests.conftest import HEADERS, sign_in
 from tests.test_accounts import make_settings
 
@@ -137,7 +137,7 @@ class Gateway:
 
     def receive(self, id, text):
         self.newest = id
-        self.on_message(id, text)
+        self.on_news(News("message", text, lambda: self.seen_up_to < id == self.newest))
 
 
 @pytest.fixture
@@ -188,7 +188,7 @@ def test_unread_messages_are_sent_even_when_nobody_has_the_page_open(servers, po
         gateway.receive(3, "Second")
         await asyncio.sleep(0.3)
         assert [phone.read(data) for _, data, _ in posted.items] == [
-            {"title": "Instinct", "body": "Second", "tag": "a_bot"}
+            {"title": "Instinct", "body": "Second", "tag": "a_bot-message"}
         ]
 
         await store.remove_devices("me")
@@ -253,7 +253,7 @@ def test_telegram_updates_become_notifications():
     gateway = TelegramGateway(None, "a_bot")
     gateway._peer = types.InputPeerUser(7, 0)
     heard = []
-    gateway.on_message = lambda *message: heard.append(message)
+    gateway.on_news = lambda news: heard.append(news.text)
 
     def message(id, text="", out=False, user=7, media=None):
         return types.UpdateNewMessage(
@@ -282,5 +282,69 @@ def test_telegram_updates_become_notifications():
         await gateway._on_update(types.UpdateReadHistoryInbox(types.PeerUser(7), 5, 0, 0, 0))
 
     asyncio.run(run())
-    assert heard == [(1, "Hello"), (4, "Contact: Asha 1"), (5, "Short")]
+    assert heard == ["Hello", "Contact: Asha 1", "Short"]
     assert (gateway.newest, gateway.seen_up_to) == (5, 5)
+
+
+def test_only_the_bots_new_reactions_become_notifications():
+    gateway = TelegramGateway(None, "a_bot")
+    gateway._peer = types.InputPeerUser(7, 0)
+    heard = []
+    gateway.on_news = heard.append
+    now = datetime.now(UTC)
+
+    async def raw(message_id):
+        if message_id == 99:
+            raise LookupError
+        return types.Message(message_id, types.PeerUser(7), now, "Lunch 240")
+
+    gateway._raw = raw
+
+    def reactions(*given, listed=True):
+        """Each is who reacted, the emoji and how long ago."""
+        return types.MessageReactions(
+            results=[
+                types.ReactionCount(types.ReactionEmoji(e), 1, 0 if who == "me" else None)
+                for who, e, _ in given
+            ],
+            recent_reactions=[
+                types.MessagePeerReaction(
+                    types.PeerUser(7 if who == "bot" else 1),
+                    now - timedelta(seconds=age),
+                    types.ReactionEmoji(e),
+                )
+                for who, e, age in given
+            ]
+            if listed
+            else None,
+        )
+
+    async def change(message_id, value, user=7):
+        await gateway._on_update(
+            types.UpdateMessageReactions(types.PeerUser(user), message_id, value)
+        )
+
+    async def run():
+        fire = ("bot", "🔥", 1)
+        await change(1, reactions(("me", "👍", 1)))
+        await change(1, reactions(("me", "👍", 1), fire))
+        await change(1, reactions(fire))  # yours was removed, the bot's is repeated
+        await change(2, reactions(("bot", "👏", 9999), ("me", "👍", 1)))  # an old one
+        await change(3, reactions(fire), user=8)  # another chat
+        await change(99, reactions(fire))
+        await change(4, reactions(("me", "👍", 1), ("bot", "❤", 1), listed=False))
+        edited = types.Message(5, types.PeerUser(7), now, "Bus 40", out=True)
+        edited.reactions = reactions(fire)
+        await gateway._on_update(types.UpdateEditMessage(edited, 0, 0))
+        assert heard[-1].unseen()
+        gateway._saw(0)
+        assert not heard[-1].unseen()
+
+    asyncio.run(run())
+    assert [news.text for news in heard] == [
+        "Reacted 🔥 to: Lunch 240",
+        "Reacted 🔥",
+        "Reacted ❤ to: Lunch 240",
+        "Reacted 🔥 to: Bus 40",
+    ]
+    assert {news.kind for news in heard} == {"reaction"}

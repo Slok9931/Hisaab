@@ -27,7 +27,7 @@ through the server and never stored on it.
 - Reactions, replies, edit, delete (for both sides), copy and download
 - Text formatting, link previews, bot buttons and `/` commands
 - Search, jump to a replied message, typing status and read ticks
-- Unread count in the tab, and notifications on phones and computers, even when Hisaab is closed. Turn
+- Unread count in the tab, and notifications for messages and reactions on phones and computers, even when Hisaab is closed. Turn
   them on in the **⋯** menu
 - On phones: hold a message for its menu, swipe it right to reply, and swipe between photos
 

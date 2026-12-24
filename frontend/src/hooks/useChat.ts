@@ -44,7 +44,7 @@ export function useChat(onAccessLost: (cause: ApiError) => void) {
   const more = useRef(false);
   const deleted = useRef(new Set<number>());
   const loaded = useRef(false);
-  const lastRead = useRef(0);
+  const lastRead = useRef("");
   const uploads = useRef(new Map<string, AbortController>());
   const uploadQueue = useRef(Promise.resolve());
 
@@ -79,9 +79,13 @@ export function useChat(onAccessLost: (cause: ApiError) => void) {
 
   const markRead = useCallback(() => {
     const newest = current.current.findLast((m) => !m.outgoing)?.id ?? 0;
-    if (document.hidden || newest <= lastRead.current) return;
-    lastRead.current = newest;
-    api.read(newest).catch(() => (lastRead.current = 0));
+    // Reactions count too, so that you aren't notified about one you are looking at.
+    const reactions = current.current.flatMap((m) =>
+      m.reactions.filter((r) => r.count > (r.mine ? 1 : 0)).map((r) => m.id + r.emoji));
+    const seen = `${newest} ${reactions.join()}`;
+    if (document.hidden || !newest || seen === lastRead.current) return;
+    lastRead.current = seen;
+    api.read(newest).catch(() => (lastRead.current = ""));
   }, []);
 
   useEffect(() => {

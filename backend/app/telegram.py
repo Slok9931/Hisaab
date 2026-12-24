@@ -5,6 +5,8 @@ import math
 import mimetypes
 import time
 from collections.abc import AsyncIterator, Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import BinaryIO, Literal
 
 from pydantic import BaseModel
@@ -22,6 +24,7 @@ MAX_PHOTO_BYTES = 10 * 1024 * 1024
 TYPING_SECONDS = 6
 DRAFT_SECONDS = 30
 CHECK_SECONDS = 5 * 60
+FRESH_SECONDS = 2 * 60  # An older reaction is only being repeated, for example after an edit.
 
 SendMode = Literal["auto", "file", "voice"]
 
@@ -53,6 +56,15 @@ def make_client(credentials: Credentials) -> TelegramClient:
     )
 
 
+@dataclass
+class News:
+    """Something from the bot that is worth a notification."""
+
+    kind: Literal["message", "reaction"]
+    text: str
+    unseen: Callable[[], bool]
+
+
 _MESSAGE_UPDATES = (
     types.UpdateNewMessage,
     types.UpdateEditMessage,
@@ -78,10 +90,12 @@ class TelegramGateway:
         self._draft: str | None = None
         self._read_up_to = 0
 
-        # For notifications: called with the id and a summary of each message from the bot.
-        self.on_message: Callable[[int, str], None] | None = None
+        # For notifications
+        self.on_news: Callable[[News], None] | None = None
         self.newest = 0  # the bot's newest message since connecting
         self.seen_up_to = 0  # the newest one you have read, here or in Telegram
+        self.looked_at = -math.inf  # when you last looked at the chat
+        self._reactions: dict[int, set] = {}  # the bot's, by message
         self._checked = -math.inf
 
     async def _connected(self) -> TelegramClient:
@@ -129,10 +143,11 @@ class TelegramGateway:
         if isinstance(update, _MESSAGE_UPDATES):
             if isinstance(update, types.UpdateNewMessage | types.UpdateShortMessage):
                 self._typing_until, self._draft = 0.0, None
-                self._announce(update)
+                self._announce_message(update)
             self._notify()
+            await self._announce_reactions(update)
         elif isinstance(update, types.UpdateReadHistoryInbox):
-            self.seen_up_to = max(self.seen_up_to, update.max_id)
+            self._saw(update.max_id)
         elif isinstance(update, types.UpdateReadHistoryOutbox):
             self._read_up_to = max(self._read_up_to, update.max_id)
             self._notify(messages=False)
@@ -147,7 +162,11 @@ class TelegramGateway:
                 self._typing_until = now + TYPING_SECONDS
             self._notify(messages=False)
 
-    def _announce(self, update) -> None:
+    def _saw(self, up_to: int) -> None:
+        self.seen_up_to = max(self.seen_up_to, up_to)
+        self.looked_at = time.monotonic()
+
+    def _announce_message(self, update) -> None:
         if isinstance(update, types.UpdateShortMessage):
             raw, text = update, update.message or "New message"
         elif isinstance(update.message, types.Message):
@@ -157,8 +176,56 @@ class TelegramGateway:
         if raw.out:
             return
         self.newest = max(self.newest, raw.id)
-        if self.on_message:
-            self.on_message(raw.id, text)
+        if self.on_news:
+            # Of several in a row, only the last is worth a notification.
+            unseen = lambda: self.seen_up_to < raw.id == self.newest  # noqa: E731
+            self.on_news(News("message", text, unseen))
+
+    def _new_reactions(self, message_id: int, reactions: types.MessageReactions) -> list[str]:
+        """Emoji the bot has just added. Telegram repeats all reactions on every change."""
+        if reactions.recent_reactions:
+            now = datetime.now(UTC)
+            found = {
+                (getattr(r.reaction, "emoticon", ""), r.date): r.date is None
+                or abs((now - r.date).total_seconds()) < FRESH_SECONDS
+                for r in reactions.recent_reactions
+                if getattr(r.peer_id, "user_id", None) == self._peer.user_id
+            }
+        elif reactions.min:
+            return []  # This short form doesn't say which ones are yours.
+        else:
+            found = {
+                (getattr(r.reaction, "emoticon", ""), None): True
+                for r in reactions.results
+                if r.count > (r.chosen_order is not None)
+            }
+        before = self._reactions.get(message_id, set())
+        self._reactions[message_id] = set(found)
+        return [key[0] for key, fresh in found.items() if fresh and key not in before]
+
+    async def _announce_reactions(self, update) -> None:
+        if isinstance(update, types.UpdateMessageReactions):
+            message, message_id, reactions = None, update.msg_id, update.reactions
+        elif isinstance(update, types.UpdateEditMessage):
+            message = update.message
+            message_id, reactions = message.id, getattr(message, "reactions", None)
+        else:
+            return
+        if not reactions:
+            self._reactions.pop(message_id, None)
+            return
+        new = self._new_reactions(message_id, reactions)
+        if not new or not self.on_news:
+            return
+        at, newest = time.monotonic(), self.newest
+        text = f"Reacted {' '.join(filter(None, new))}".strip()
+        try:
+            text += f" to: {summary(message or await self._raw(message_id))}"
+        except Exception:
+            pass  # Still worth telling, without the message.
+        # A message that follows right away is notified instead.
+        unseen = lambda: self.looked_at < at and self.newest == newest  # noqa: E731
+        self.on_news(News("reaction", text, unseen))
 
     async def updates(self, since: int | None, timeout: float) -> Updates:
         """Returns as soon as something differs from `since`, or after `timeout`."""
@@ -374,7 +441,7 @@ class TelegramGateway:
     async def mark_read(self, up_to: int) -> None:
         client = await self._connected()
         await client.send_read_acknowledge(self._peer, max_id=up_to)
-        self.seen_up_to = max(self.seen_up_to, up_to)
+        self._saw(up_to)
 
     async def press(self, message_id: int, row: int, column: int) -> str | None:
         """Presses a bot button and returns the bot's pop-up notice, if it sends one."""

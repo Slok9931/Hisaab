@@ -16,7 +16,7 @@ from telethon import TelegramClient, errors, types
 from app.accounts import Account, AccountStore, Credentials
 from app.failures import TelegramDisconnected
 from app.push import Pusher
-from app.telegram import TelegramGateway, make_client
+from app.telegram import News, TelegramGateway, make_client
 
 logger = logging.getLogger(__name__)
 
@@ -215,12 +215,12 @@ class Connections:
     def _open(self, user_id: str, account: Account) -> TelegramGateway:
         gateway = TelegramGateway(account.credentials, account.bot_username)
 
-        def on_message(message_id: int, text: str) -> None:
-            task = asyncio.create_task(self._announce(user_id, gateway, account, message_id, text))
+        def on_news(news: News) -> None:
+            task = asyncio.create_task(self._announce(user_id, account, news))
             self._sending.add(task)
             task.add_done_callback(self._sending.discard)
 
-        gateway.on_message = on_message
+        gateway.on_news = on_news
         self._gateways[user_id] = gateway
         return gateway
 
@@ -249,19 +249,13 @@ class Connections:
 
     # Notifications
 
-    async def _announce(
-        self,
-        user_id: str,
-        gateway: TelegramGateway,
-        account: Account,
-        message_id: int,
-        text: str,
-    ) -> None:
+    async def _announce(self, user_id: str, account: Account, news: News) -> None:
         await asyncio.sleep(READ_SECONDS)
-        # Skip what was read meanwhile on any device, and all but the last of several in a row.
-        if gateway.seen_up_to < message_id and gateway.newest == message_id:
+        if news.unseen():  # otherwise you saw it meanwhile, on any device
             name = account.bot_name or account.bot_username
-            await self._pusher.send(user_id, name, text, account.bot_username)
+            # A new notification replaces the last one of its kind, so a reaction never hides
+            # a message you haven't read.
+            await self._pusher.send(user_id, name, news.text, f"{account.bot_username}-{news.kind}")
 
     async def watch(self) -> None:
         """Stays connected for everyone who wants notifications, so new messages are noticed."""
