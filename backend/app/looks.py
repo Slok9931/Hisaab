@@ -10,5 +10,8 @@ Icon = Literal[
     "food", "groceries", "transport", "home", "bills", "shopping", "health", "fun", "travel",
     "education", "personal", "gift", "other", "salary", "business", "invest", "refund", "pet",
     "baby", "sport", "phone", "coffee", "fuel", "music", "tools", "book", "heart", "star",
-    "folder", "work", "idea", "code", "people", "goal", "nature",
+    # For sections of tasks
+    "folder", "work", "idea", "code", "people", "goal", "nature", "laptop", "call", "mail",
+    "calendar", "clock", "write", "list", "exam", "research", "project", "talk", "sleep", "camera",
+    "game", "art", "award", "flag",
 ]  # fmt: skip

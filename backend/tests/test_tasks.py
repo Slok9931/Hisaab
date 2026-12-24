@@ -3,7 +3,9 @@ import re
 import sqlite3
 from datetime import UTC, date, datetime, timedelta
 from itertools import islice
+from pathlib import Path
 from types import SimpleNamespace
+from typing import get_args
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,6 +13,7 @@ from sqlalchemy.dialects import sqlite
 from sqlalchemy.schema import CreateTable
 
 from app.accounts import AccountStore
+from app.looks import Icon
 from app.tasks import TaskChange, TaskRow, TaskStore, later_times, send_reminders
 from tests.conftest import HEADERS, FakeGoogle, sign_in
 from tests.test_accounts import make_settings
@@ -77,6 +80,12 @@ def test_sections_have_an_icon_and_a_colour(me):
     assert me.get("/api/tasks").json()["sections"] == [{"id": work["id"], **changed}]
     for wrong in ({"icon": "nope"}, {"colour": "nope"}):
         assert me.post("/api/tasks/sections", json={"name": "x", **wrong}).status_code == 422
+
+
+def test_the_web_app_and_the_server_know_the_same_icons():
+    source = Path(__file__).parents[2] / "frontend/src/components/ui/CategoryIcon.tsx"
+    drawn = source.read_text().split("ICONS: Record<string, LucideIcon> = {")[1].split("}")[0]
+    assert set(re.findall(r"(\w+):", drawn)) == set(get_args(Icon))
 
 
 def test_sections_keep_their_tasks_when_removed(me):

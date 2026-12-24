@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Look } from "../../types";
 import { CheckIcon, TrashIcon } from "../Icons";
-import { CategoryIcon, COLOURS, ICONS } from "./CategoryIcon";
+import { CategoryIcon, COLOURS, EXPENSE_ICONS, ICONS, SECTION_ICONS } from "./CategoryIcon";
 
 /** Names a category or section, and chooses its picture and colour. */
 export function CategoryForm<T extends Look & { name: string }>({ start, what = "category", maxLength = 40, colours = COLOURS, onSave, onRemove }: {
@@ -15,6 +15,9 @@ export function CategoryForm<T extends Look & { name: string }>({ start, what = 
   const [form, setForm] = useState(start);
   const set = (fields: Partial<Look & { name: string }>) => setForm((now) => ({ ...now, ...fields }));
   const name = form.name.trim();
+  const offered = what === "section" ? SECTION_ICONS : EXPENSE_ICONS;
+  // One chosen earlier stays, also if it isn't offered any more.
+  const icons = offered.includes(start.icon) || !ICONS[start.icon] ? offered : [start.icon, ...offered];
   return (
     <form className="picker category-form" onSubmit={(e) => {
       e.preventDefault();
@@ -31,9 +34,10 @@ export function CategoryForm<T extends Look & { name: string }>({ start, what = 
         ))}
       </div>
       <div className="icon-grid" role="radiogroup" aria-label="Picture">
-        {Object.entries(ICONS).map(([icon, Shape]) => (
-          <button key={icon} type="button" role="radio" aria-checked={icon === form.icon} aria-label={icon} onClick={() => set({ icon })}><Shape size={20} strokeWidth={1.8} aria-hidden="true" /></button>
-        ))}
+        {icons.map((icon) => {
+          const Shape = ICONS[icon];
+          return <button key={icon} type="button" role="radio" aria-checked={icon === form.icon} aria-label={icon} title={icon} onClick={() => set({ icon })}><Shape size={20} strokeWidth={1.8} aria-hidden="true" /></button>;
+        })}
       </div>
       <div className="editor-actions">
         {onRemove && <button type="button" className="delete" onClick={onRemove} aria-label={`Delete ${what}`}><TrashIcon /></button>}
