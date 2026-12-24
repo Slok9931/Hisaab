@@ -46,11 +46,6 @@ export function useTelegram(onSignedOut: () => void) {
   const load = useCallback(() => run(api.telegram.status), [run]);
   useEffect(() => void load(), [load]);
 
-  const changeBot = useCallback(
-    () => setStatus((current) => current && { ...current, step: "bot" }),
-    [],
-  );
-
   const disconnect = useCallback(async () => {
     leaving.current = true;
     try {
@@ -67,5 +62,5 @@ export function useTelegram(onSignedOut: () => void) {
     }
   }, [reconnect, onSignedOut, load]);
 
-  return { status, message, run, load, accessLost, changeBot, disconnect };
+  return { status, message, run, load, accessLost, disconnect };
 }

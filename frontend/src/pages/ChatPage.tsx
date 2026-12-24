@@ -3,7 +3,7 @@ import { MAX_FILE_MB, type ApiError } from "../api";
 import { BotAvatar } from "../components/BotAvatar";
 import { Composer } from "../components/Composer";
 import {
-  CloseIcon, LogoutIcon, MoreIcon, SearchIcon, SwapIcon, UnlinkIcon, UploadIcon,
+  CloseIcon, LogoutIcon, MoreIcon, SearchIcon, UnlinkIcon, UploadIcon,
 } from "../components/Icons";
 import { Lightbox } from "../components/Lightbox";
 import { MessageList } from "../components/MessageList";
@@ -21,9 +21,8 @@ import type { Message, MessageActions, SendMode } from "../types";
 
 const MAX_FILES = 10;
 
-export function ChatPage({ onAccessLost, onChangeBot, onDisconnect, onLogout }: {
+export function ChatPage({ onAccessLost, onDisconnect, onLogout }: {
   onAccessLost: (cause: ApiError) => void;
-  onChangeBot: () => void;
   onDisconnect: () => Promise<void>;
   onLogout: () => void;
 }) {
@@ -169,7 +168,6 @@ export function ChatPage({ onAccessLost, onChangeBot, onDisconnect, onLogout }: 
             <span>@{bot.username}</span>
             <NotificationsItem onProblem={setNotice} />
             <SoundsItem />
-            <button onClick={onChangeBot}><SwapIcon /> Change bot</button>
             <button className="mobile-only" onClick={onLogout}><LogoutIcon /> Sign out</button>
             <button className="danger" onClick={() => void disconnect()}><UnlinkIcon /> Disconnect Telegram</button>
           </div>

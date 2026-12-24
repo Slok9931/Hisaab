@@ -169,7 +169,7 @@ class AccountStore:
         )
 
     async def save(self, user_id: str, credentials: Credentials) -> None:
-        """Replaces any earlier connection. The bot is chosen afterwards."""
+        """Replaces any earlier connection. The bot is added afterwards."""
         secret = self._cipher(user_id).encrypt(credentials.model_dump_json().encode())
         row = AccountRow(
             user_id=user_id,

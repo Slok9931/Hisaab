@@ -3,7 +3,6 @@
 import asyncio
 import logging
 import math
-import re
 import secrets
 import time
 from collections import defaultdict, deque
@@ -22,6 +21,7 @@ from app.telegram import News, TelegramGateway, make_client
 
 logger = logging.getLogger(__name__)
 
+BOT_USERNAME = "instinct_telegram_bot"  # Hisaab is made for this bot only.
 LOGIN_SECONDS = 10 * 60
 IDLE_SECONDS = 10 * 60
 CODES_PER_HOUR = 5
@@ -49,6 +49,11 @@ class Status:
     code_in_app: bool = False
     bot_username: str | None = None
     bot_name: str | None = None
+
+
+def has_bot(account: Account) -> bool:
+    """Not for accounts from when people could choose another bot."""
+    return (account.bot_username or "").lower() == BOT_USERNAME
 
 
 async def _hang_up(client: TelegramClient) -> None:
@@ -82,8 +87,9 @@ class Connections:
         account = await self._store.get(user_id)
         if account is None:
             return Status("credentials")
-        step = "ready" if account.bot_username else "bot"
-        return Status(step, bot_username=account.bot_username, bot_name=account.bot_name)
+        if not has_bot(account):
+            return Status("bot")
+        return Status("ready", bot_username=account.bot_username, bot_name=account.bot_name)
 
     def _count_code(self, user_id: str) -> None:
         """Stops anyone using this server to flood a phone with login codes."""
@@ -147,6 +153,10 @@ class Connections:
     async def _finish(self, user_id: str, login: Login) -> None:
         login.credentials.session = login.client.session.save()
         await self._store.save(user_id, login.credentials)
+        try:
+            await self._open_bot(user_id, login.client)
+        except Exception as error:  # Signing in has worked. The page opens the chat again.
+            logger.warning("Could not open the bot's chat: %s", type(error).__name__)
         await self._cancel(user_id)
         await self._drop(user_id)
 
@@ -158,7 +168,17 @@ class Connections:
         async with self._locks[user_id]:
             await self._cancel(user_id)
 
-    async def choose_bot(self, user_id: str, username: str) -> Status:
+    async def _open_bot(self, user_id: str, client: TelegramClient) -> None:
+        try:
+            bot = await client.get_entity(BOT_USERNAME)
+        except (ValueError, errors.UsernameInvalidError, errors.UsernameNotOccupiedError):
+            bot = None
+        if not isinstance(bot, types.User) or not bot.bot:
+            raise LookupError(f"Telegram can't find @{BOT_USERNAME} right now. Try again later")
+        await self._store.set_bot(user_id, BOT_USERNAME, bot.first_name or BOT_USERNAME)
+
+    async def open_bot(self, user_id: str) -> Status:
+        """For someone who is signed in to Telegram, but whose chat isn't open yet."""
         async with self._locks[user_id]:
             account = await self._store.get(user_id)
             if account is None:
@@ -170,16 +190,10 @@ class Connections:
                 await client.connect()
                 if not await client.is_user_authorized():
                     raise TelegramDisconnected
-                try:
-                    bot = await client.get_entity(username)
-                except (ValueError, errors.UsernameInvalidError, errors.UsernameNotOccupiedError):
-                    bot = None
+                await self._open_bot(user_id, client)
             finally:
                 await _hang_up(client)
                 await self._store.let_go(user_id, self._server)
-            if not isinstance(bot, types.User) or not bot.bot:
-                raise LookupError(f"There's no bot called @{username}")
-            await self._store.set_bot(user_id, username, bot.first_name or username)
         return await self.status(user_id)
 
     async def disconnect(self, user_id: str) -> bool:
@@ -234,7 +248,7 @@ class Connections:
         async with self._locks[user_id]:
             if user_id not in self._gateways:
                 account = await self._store.get(user_id)
-                if account is None or not account.bot_username:
+                if account is None or not has_bot(account):
                     raise TelegramDisconnected
                 await self._take_hold(user_id)
                 self._open(user_id, account)
@@ -287,7 +301,7 @@ class Connections:
                 gateway = self._gateways.get(user_id)
                 if gateway is None:
                     account = await self._store.get(user_id)
-                    if account is None or not account.bot_username:
+                    if account is None or not has_bot(account):
                         return
                     if not await self._store.take_hold(user_id, self._server, ask=False):
                         return  # Another server is watching.
@@ -344,14 +358,3 @@ class Connections:
             await self.cancel_login(user_id)
         for user_id in list(self._gateways):
             await self.drop(user_id)
-
-
-_USERNAME = re.compile(r"(?:https?://)?(?:t\.me/|telegram\.me/)?@?([A-Za-z]\w{3,31})/?", re.ASCII)
-
-
-def bot_username(value: str) -> str:
-    """Accepts name, @name or a t.me link."""
-    match = _USERNAME.fullmatch(value.strip())
-    if not match:
-        raise ValueError("That doesn't look like a Telegram username")
-    return match[1]

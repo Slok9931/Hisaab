@@ -1,9 +1,11 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../api";
 import { Logo } from "../components/Logo";
+import { PhoneField } from "../components/ui/PhoneField";
+import { BOT_USERNAME } from "../hooks/useBot";
 import type { TelegramStatus, User } from "../types";
 
-const STEPS = ["Your details", "Login code", "Your bot"];
+const STEPS = ["Your details", "Login code"];
 
 interface Props {
   user: User;
@@ -14,11 +16,11 @@ interface Props {
   onLogout: () => void;
 }
 
-/** Walks someone through connecting their own Telegram account and choosing their bot. */
+/** Walks someone through connecting their own Telegram account. */
 export function ConnectPage({ user, status, message, run, onDisconnect, onLogout }: Props) {
   const [busy, setBusy] = useState(false);
   const { step } = status;
-  const current = step === "credentials" ? 0 : step === "bot" || step === "ready" ? 2 : 1;
+  const current = step === "credentials" ? 0 : 1;
 
   const during = async (work: () => Promise<unknown>) => {
     setBusy(true);
@@ -30,6 +32,13 @@ export function ConnectPage({ user, status, message, run, onDisconnect, onLogout
     const form = new FormData(event.currentTarget);
     void during(() => run(() => send(form)));
   };
+  // The chat normally opens right after signing in. If it didn't, this tries once more by itself.
+  const tried = useRef(false);
+  useEffect(() => {
+    if (step !== "bot" || tried.current) return;
+    tried.current = true;
+    void during(() => run(api.telegram.bot));
+  }, [step]);
   const text = (form: FormData, name: string) => String(form.get(name)).trim();
 
   const startAgain = () =>
@@ -45,9 +54,12 @@ export function ConnectPage({ user, status, message, run, onDisconnect, onLogout
         <header>
           <Logo size={44} />
           <span>{user.email}</span>
-          <a className="text-button" href="#tasks">Tasks</a>
-          <a className="text-button" href="#expenses">Expenses</a>
-          <a className="text-button" href="#jobs">Jobs</a>
+          <nav aria-label="Pages">
+            <a className="text-button" href="#tasks">Tasks</a>
+            <a className="text-button" href="#expenses">Expenses</a>
+            <a className="text-button" href="#jobs">Jobs</a>
+            <a className="text-button" href="#news">News</a>
+          </nav>
           <button className="text-button" onClick={onLogout}>Sign out</button>
         </header>
         <ol className="steps" aria-label="Progress">
@@ -77,13 +89,11 @@ export function ConnectPage({ user, status, message, run, onDisconnect, onLogout
             <label>API hash
               <input name="api_hash" type="password" required autoComplete="off" spellCheck={false} />
             </label>
-            <label>Phone number
-              <input name="phone" type="tel" placeholder="+91 98765 43210" required autoComplete="tel" />
-            </label>
+            <PhoneField label="Phone number" name="phone" />
             {button("Send me a login code")}
             <p className="fine-print">
               This gives Hisaab's server full access to your Telegram account. Your details are stored
-              encrypted, and Hisaab only opens the chat with the bot you choose. Continue only if you
+              encrypted, and Hisaab only opens the chat with @{BOT_USERNAME}. Continue only if you
               trust whoever runs this site. You can disconnect at any time. Hisaab isn't affiliated with
               Telegram. <a href="/privacy.html" target="_blank">What is stored</a>
             </p>
@@ -114,14 +124,11 @@ export function ConnectPage({ user, status, message, run, onDisconnect, onLogout
           </form>
         )}
 
-        {(step === "bot" || step === "ready") && (
-          <form key="bot" onSubmit={submit((form) => api.telegram.bot(text(form, "username")))}>
-            <h1>Choose your bot</h1>
-            <p>Enter the username of the bot you want to chat with, such as your Instinct bot.</p>
-            <label>Bot username
-              <input name="username" placeholder="@your_bot" defaultValue={status.bot_username ?? ""} required autoFocus autoComplete="off" autoCapitalize="none" spellCheck={false} />
-            </label>
-            {button("Open the chat")}
+        {step === "bot" && (
+          <form key="bot" onSubmit={submit(() => api.telegram.bot())}>
+            <h1>Opening your chat</h1>
+            <p>You're signed in to Telegram. Hisaab is opening the chat with @{BOT_USERNAME}.</p>
+            {button("Try again")}
           </form>
         )}
 
@@ -129,16 +136,7 @@ export function ConnectPage({ user, status, message, run, onDisconnect, onLogout
           <button className="text-button" disabled={busy} onClick={startAgain}>Start again</button>
         )}
         {step === "bot" && (
-          <div className="connect-links">
-            {status.bot_username && (
-              <button className="text-button" disabled={busy} onClick={() => during(() => run(api.telegram.status))}>
-                Back to the chat
-              </button>
-            )}
-            <button className="text-button" disabled={busy} onClick={() => during(onDisconnect)}>
-              Disconnect this Telegram account
-            </button>
-          </div>
+          <button className="text-button" disabled={busy} onClick={() => during(onDisconnect)}>Disconnect this Telegram account</button>
         )}
       </div>
     </main>

@@ -2,11 +2,11 @@
 
 import re
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field, field_validator
 
 from app.auth import User, current_user, require_app_request
-from app.connections import Connections, Status, bot_username
+from app.connections import Connections, Status
 from app.failures import telegram
 
 router = APIRouter(prefix="/api/telegram", tags=["telegram"])
@@ -34,7 +34,7 @@ class StartRequest(BaseModel):
     def check_phone(cls, value: str) -> str:
         phone = re.sub(r"[\s()\-.]", "", value)
         if not re.fullmatch(r"\+[1-9]\d{6,14}", phone):
-            raise ValueError("Start the phone number with + and the country code")
+            raise ValueError("That isn't a phone number. Check the country code and the number")
         return phone
 
 
@@ -44,10 +44,6 @@ class CodeRequest(BaseModel):
 
 class PasswordRequest(BaseModel):
     password: str = Field(min_length=1, max_length=256)
-
-
-class BotRequest(BaseModel):
-    username: str = Field(max_length=100)
 
 
 class Disconnected(BaseModel):
@@ -90,15 +86,10 @@ async def password(
 
 @router.post("/bot", dependencies=changes)
 async def bot(
-    body: BotRequest,
-    user: User = Depends(current_user),
-    connections: Connections = Depends(get_connections),
+    user: User = Depends(current_user), connections: Connections = Depends(get_connections)
 ) -> Status:
-    try:
-        username = bot_username(body.username)
-    except ValueError as error:
-        raise HTTPException(422, str(error)) from error
-    return await telegram(connections.choose_bot(user.id, username))
+    """Opens the chat with Hisaab's bot, if that didn't work right after signing in."""
+    return await telegram(connections.open_bot(user.id))
 
 
 @router.post("/cancel", status_code=204, dependencies=changes)

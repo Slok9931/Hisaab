@@ -2,7 +2,7 @@
 
 *Not in Qitaab*
 
-A dashboard for tracking everything. So far it has a web chat with your **Instinct** Telegram bot,
+A dashboard for tracking everything. So far it has a web chat with the **Instinct** Telegram bot,
 tasks with reminders, expenses with budgets, job applications, and news from the bot. Anyone can sign
 in with Google and connect their own Telegram account. A dashboard, habits and notes come next.
 
@@ -11,7 +11,7 @@ in with Google and connect their own Telegram account. A dashboard, habits and n
     React (Vite) → FastAPI → Telegram (as each person, via Telethon) → their bot
 
 The bot has no API, so the server signs in as your own Telegram account and only reads and
-writes the chat with the bot you choose. Telegram stores the messages. The database holds each
+writes the chat with `@instinct_telegram_bot`. Telegram stores the messages. The database holds each
 person's encrypted Telegram credentials, their bot's name, their tasks, expenses, job applications and news.
 
 Each person has their own Telegram connection, closed after 10 idle minutes. Connections and
@@ -132,7 +132,8 @@ adjusts colours that would be hard to read.
        cd frontend && npm install && npm run dev
 
 Open http://localhost:5173 and sign in. The page then asks for your API ID and hash (from
-https://my.telegram.org), your phone number, the login code and your bot's username.
+https://my.telegram.org), your phone number with its country, and the login code. The chat with
+`@instinct_telegram_bot` then opens. The bot is set in `BOT_USERNAME` in `backend/app/connections.py`.
 
 **Letting anyone in:** while the Google consent screen is in testing mode, only listed test users
 can sign in. Choose **Publish app** in Google Cloud Console to open it to everyone.

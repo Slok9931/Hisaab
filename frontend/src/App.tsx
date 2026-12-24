@@ -82,7 +82,6 @@ function Home({ user, onSignedOut, onLogout }: {
             <ChatPage
               key={bot.username}
               onAccessLost={telegram.accessLost}
-              onChangeBot={telegram.changeBot}
               onDisconnect={telegram.disconnect}
               onLogout={onLogout}
             />

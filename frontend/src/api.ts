@@ -78,7 +78,7 @@ export const api = {
       send<TelegramStatus>("POST", "/telegram/start", details),
     code: (code: string) => send<TelegramStatus>("POST", "/telegram/code", { code }),
     password: (password: string) => send<TelegramStatus>("POST", "/telegram/password", { password }),
-    bot: (username: string) => send<TelegramStatus>("POST", "/telegram/bot", { username }),
+    bot: () => send<TelegramStatus>("POST", "/telegram/bot"),
     cancel: () => send<void>("POST", "/telegram/cancel"),
     disconnect: () => send<{ session_ended: boolean }>("DELETE", "/telegram"),
   },

@@ -6,7 +6,6 @@ from fastapi.testclient import TestClient
 from telethon import errors, types
 
 from app import connections as module
-from app.connections import bot_username
 from app.telegram import TelegramGateway
 from tests.conftest import HEADERS, FakeGoogle, sign_in
 
@@ -18,6 +17,7 @@ class FakeClient:
     """Stands in for Telegram. The code is 11111, and api_id 456 also needs a password."""
 
     ended = []
+    lost = False  # whether Telegram can't find the bot
 
     def __init__(self, credentials):
         self.credentials = credentials
@@ -45,9 +45,10 @@ class FakeClient:
             raise errors.SessionPasswordNeededError(None)
 
     async def get_entity(self, username):
-        if username == "nobody_here":
+        assert username == "instinct_telegram_bot"
+        if self.lost:
             raise ValueError
-        return types.User(id=1, bot=username.endswith("bot"), first_name="Instinct")
+        return types.User(id=1, bot=True, first_name="Instinct")
 
     async def log_out(self):
         self.ended.append(self.credentials.session)
@@ -83,8 +84,7 @@ def step(client):
 
 def connect(client, api_id=123):
     assert post(client, "start", **START | {"api_id": api_id}).json()["step"] == "code"
-    assert post(client, "code", code="111 11").json()["step"] == "bot"
-    assert post(client, "bot", username="@instinct_bot").json()["step"] == "ready"
+    assert post(client, "code", code="111 11").json()["step"] == "ready"
 
 
 def test_connecting_needs_sign_in_and_app_header(site):
@@ -101,7 +101,8 @@ def test_connect_then_disconnect(site):
     me = person(site, "me@example.com")
     assert me.get("/api/chat/messages").status_code == 409
     connect(me)
-    assert me.get("/api/telegram/status").json()["bot_name"] == "Instinct"
+    status = me.get("/api/telegram/status").json()
+    assert (status["bot_name"], status["bot_username"]) == ("Instinct", "instinct_telegram_bot")
     assert me.delete("/api/telegram").json() == {"session_ended": True}
     assert FakeClient.ended == ["session-of-123"]
     assert step(me) == "credentials"
@@ -116,17 +117,30 @@ def test_wrong_code_and_password_can_be_retried(site):
     wrong = post(me, "password", password="wrong")
     assert wrong.status_code == 400
     assert wrong.json()["detail"] == "That password isn't right. Try again"
-    assert post(me, "password", password="right").json()["step"] == "bot"
+    assert post(me, "password", password="right").json()["step"] == "ready"
 
 
-def test_only_bots_can_be_chosen(site):
+def test_the_chat_can_be_opened_again_if_telegram_does_not_find_the_bot(site, monkeypatch):
     me = person(site, "me@example.com")
+    monkeypatch.setattr(FakeClient, "lost", True)
     post(me, "start", **START)
-    post(me, "code", code="11111")
-    assert post(me, "bot", username="some_friend").status_code == 404
-    assert post(me, "bot", username="nobody_here").status_code == 404
-    assert post(me, "bot", username="a b").status_code == 422
+    assert post(me, "code", code="11111").json()["step"] == "bot"  # Signed in all the same.
+    assert post(me, "bot").status_code == 404
+    monkeypatch.setattr(FakeClient, "lost", False)
+    assert post(me, "bot").json()["step"] == "ready"
+
+
+def test_nobody_can_use_another_bot(site, tmp_path):
+    me = person(site, "me@example.com")
+    connect(me)
+    status = post(me, "bot", username="another_bot").json()
+    assert status["bot_username"] == "instinct_telegram_bot"
+    # Someone who chose another one when that was possible
+    with sqlite3.connect(tmp_path / "test.db") as db:
+        db.execute("UPDATE telegram_accounts SET bot_username = 'another_bot'")
     assert step(me) == "bot"
+    assert me.get("/api/chat/messages").status_code == 409
+    assert post(me, "bot").json()["step"] == "ready"
 
 
 def test_people_never_share_a_connection(site, monkeypatch):
@@ -184,8 +198,3 @@ def test_code_requests_are_limited(site):
 )
 def test_invalid_details_are_rejected(site, change):
     assert post(person(site, "me@example.com"), "start", **START | change).status_code == 422
-
-
-@pytest.mark.parametrize("value", ["abc_bot", "@abc_bot", "https://t.me/abc_bot", " t.me/abc_bot/"])
-def test_bot_username_forms(value):
-    assert bot_username(value) == "abc_bot"

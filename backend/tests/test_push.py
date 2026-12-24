@@ -168,7 +168,7 @@ def servers(tmp_path, monkeypatch):
             store = AccountStore(settings)
             await store.open()
             await store.save("me", Credentials(api_id=1, api_hash="h", session="s"))
-            await store.set_bot("me", "a_bot", "Instinct")
+            await store.set_bot("me", "instinct_telegram_bot", "Instinct")
             pusher = Pusher(store, settings)
             stories = NewsStore(store.sessions, pusher)
             first, second = (Connections(store, pusher, stories) for _ in range(2))
@@ -205,7 +205,12 @@ def test_unread_messages_are_sent_even_when_nobody_has_the_page_open(servers, po
         gateway.receive(3, "Second")
         await asyncio.sleep(0.3)
         assert [phone.read(data) for _, data, _ in posted.items] == [
-            {"title": "Instinct", "body": "Second", "tag": "a_bot-message", "url": "/#chat"}
+            {
+                "title": "Instinct",
+                "body": "Second",
+                "tag": "instinct_telegram_bot-message",
+                "url": "/#chat",
+            }
         ]
 
         await store.remove_device("me", phone.subscription["endpoint"])
@@ -350,7 +355,7 @@ def test_a_crashed_server_does_not_keep_the_session(servers, monkeypatch):
 
 
 def test_telegram_updates_become_notifications():
-    gateway = TelegramGateway(None, "a_bot")
+    gateway = TelegramGateway(None, "instinct_telegram_bot")
     gateway._peer = types.InputPeerUser(7, 0)
     heard = []
     gateway.on_news = lambda news: heard.append(news.text)
@@ -387,7 +392,7 @@ def test_telegram_updates_become_notifications():
 
 
 def test_unread_count_and_reading_elsewhere_reaches_open_pages():
-    gateway = TelegramGateway(None, "a_bot")
+    gateway = TelegramGateway(None, "instinct_telegram_bot")
     gateway._peer = types.InputPeerUser(7, 0)
 
     class Client:
@@ -411,7 +416,7 @@ def test_unread_count_and_reading_elsewhere_reaches_open_pages():
 
 
 def test_only_the_bots_new_reactions_become_notifications():
-    gateway = TelegramGateway(None, "a_bot")
+    gateway = TelegramGateway(None, "instinct_telegram_bot")
     gateway._peer = types.InputPeerUser(7, 0)
     heard = []
     gateway.on_news = heard.append

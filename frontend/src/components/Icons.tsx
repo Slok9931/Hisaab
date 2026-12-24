@@ -1,6 +1,6 @@
 import {
   AlignLeft, ArrowDown, ArrowLeftRight, ArrowUp, Award, Bell, BellOff, Bookmark, Briefcase, Building2, CirclePause, DoorOpen, CircleX, FileUser, Globe, Kanban, Laptop, Link, MapPin, MessagesSquare, Presentation, Send, Star, Users, ChartColumn, ChartPie, Coins, Delete, ReceiptText, Tag, Target, CalendarArrowUp,
-  CalendarClock, CalendarDays, CalendarX, Check, ChevronLeft, ChevronRight, CircleAlert,
+  CalendarClock, CalendarDays, CalendarX, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert,
   CircleCheckBig, Clock, CodeXml, Copy, Download, Ellipsis, ExternalLink, FileText, Flag, FlagTriangleRight, Flame, Folder,
   FolderPlus, Forward, Image, Info, Layers, LayoutDashboard, ListTodo, LogOut, MessageCircle, Mic, Minus, Moon, Music, Newspaper, NotebookPen,
   Palette, Paperclip, Pencil, Plus, Repeat, Reply, RotateCw, Search, SendHorizontal, Settings,
@@ -54,6 +54,7 @@ export const CalendarIcon = icon(CalendarDays);
 export const LogoutIcon = icon(LogOut);
 export const SendIcon = icon(SendHorizontal);
 export const DownIcon = icon(ArrowDown);
+export const ExpandIcon = icon(ChevronDown);
 export const AttachIcon = icon(Paperclip);
 export const SmileIcon = icon(Smile);
 export const MicIcon = icon(Mic);

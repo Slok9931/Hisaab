@@ -40,7 +40,7 @@ export function NewsFromBot({ onProblem }: { onProblem: (text: string) => void }
 
   return (
     <section className="settings-card news-setup">
-      <p>{bot.name || "Your bot"} adds a story by writing a message in the chat that starts with <b>#news</b>.{!bot.username && " Connect Telegram on the Chat page first."}</p>
+      <p>{bot.name || "Instinct"} adds a story by writing a message in the chat that starts with <b>#news</b>.{!bot.username && " Connect Telegram on the Chat page first."}</p>
       <details><summary>The exact words to tell it</summary><pre>{CHAT_INSTRUCTIONS}</pre></details>
       <div>
         {bot.username && (
