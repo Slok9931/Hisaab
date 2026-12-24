@@ -1,16 +1,16 @@
 # Hisaab हिसाब
 
-A dashboard for tracking everything. The first feature is a web chat with your **Instinct**
-Telegram bot. Anyone can sign in with Google and connect their own Telegram account. Jobs,
-expenses and tasks come next.
+A dashboard for tracking everything. So far it has a web chat with your **Instinct** Telegram bot,
+and tasks with reminders. Anyone can sign in with Google and connect their own Telegram account.
+Jobs and expenses come next.
 
 ## How it works
 
     React (Vite) → FastAPI → Telegram (as each person, via Telethon) → their bot
 
 The bot has no API, so the server signs in as your own Telegram account and only reads and
-writes the chat with the bot you choose. Telegram stores the messages. The database holds one row
-per person: their encrypted Telegram credentials and their bot's name.
+writes the chat with the bot you choose. Telegram stores the messages. The database holds each
+person's encrypted Telegram credentials, their bot's name, and their tasks.
 
 Each person has their own Telegram connection, closed after 10 idle minutes. Connections and
 half-finished logins live in memory, so run a single server process.
@@ -36,6 +36,23 @@ Opening the chat marks Instinct's messages as read in Telegram.
 
 Once deployed, you can install it on a phone: open the site and choose **Add to Home Screen**
 (Safari's Share menu, or Chrome's menu).
+
+## Tasks
+
+Tasks work without connecting Telegram.
+
+- Views for today (with what is overdue), upcoming days, everything by section, a calendar, and
+  completed tasks, which you can reopen
+- Notes, a checklist of steps, priority, a due date and time, and repeating daily, on weekdays,
+  weekly, monthly or yearly. Completing a repeating task creates the next one
+- Reminders as notifications, also while Hisaab is closed. On Android and computers they have
+  **Done** and **In 1 hour** buttons
+- Search, and undo after completing
+- On phones: swipe a task right to complete it, or hold it for quick changes
+
+Reminders go to every device where you have turned on notifications. The server checks for them
+every 20 seconds and sends each one once. If it was down, they arrive when it is back, unless they
+are more than a day old.
 
 ## Setup
 
@@ -68,7 +85,7 @@ can sign in. Choose **Publish app** in Google Cloud Console to open it to everyo
 3. Put it in `DATABASE_URL`, with your password in place of `[YOUR-PASSWORD]`. If the password has
    symbols such as `@`, `#` or `/`, percent-encode them.
 
-The server creates its table on first start and turns on row level security, so Supabase's public
+The server creates its tables on first start and turns on row level security, so Supabase's public
 API can't read it. Without `DATABASE_URL`, a local SQLite file is used, which is enough for
 development. To move accounts from that file, keep the same `ENCRYPTION_KEY` and run:
 
@@ -92,7 +109,7 @@ take turns. Opening Hisaab on one makes the other let go first, which takes a fe
 5. Save a copy of `ENCRYPTION_KEY` somewhere safe.
 
 Free Render services sleep after 15 minutes without a visit. The first visit afterwards takes about
-a minute, and **no notifications arrive while it sleeps**. For reliable notifications, use a paid
+a minute, and **no notifications or task reminders arrive while it sleeps**. For reliable notifications, use a paid
 instance, which doesn't sleep.
 
 ## Security
@@ -101,7 +118,8 @@ instance, which doesn't sleep.
   database and `ENCRYPTION_KEY`, could use every connected account. Protect both, and keep them
   apart.
 - Credentials are encrypted with a key specific to each person. Two-step passwords are never stored.
-- **Disconnect Telegram** ends the session and deletes the stored details. People can also end it
+- Tasks are not encrypted by Hisaab, so whoever can open the database can read them.
+- **Disconnect Telegram** ends the session and deletes the stored details. Tasks are kept. People can also end it
   themselves in Telegram > Settings > Devices.
 - Each person can ask for 5 login codes an hour.
 - Sessions are signed, HTTP-only cookies lasting 7 days.
@@ -114,4 +132,6 @@ instance, which doesn't sleep.
   still picture.
 - Notifications need the server to be running (see *Deploy on Render*). Messages that arrive while
   it is down don't cause one. On an iPhone, add Hisaab to the home screen first.
+- Each person can have up to 1,000 open tasks and 50 sections. The 300 most recently completed
+  tasks are shown.
 - Reactions follow Telegram's rules, so without Premium you have one per message.
