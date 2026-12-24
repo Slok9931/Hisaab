@@ -8,8 +8,9 @@ import { useRecorder } from "../hooks/useRecorder";
 import type { BotInfo, Message, SendMode } from "../types";
 import { EmojiPicker } from "./EmojiPicker";
 import {
-  AttachIcon, CheckIcon, CloseIcon, FileIcon, MicIcon, SendIcon, SmileIcon, TrashIcon,
+  AttachIcon, CheckIcon, CloseIcon, EditIcon, FileIcon, MicIcon, ReplyIcon, SendIcon, SlashIcon, SmileIcon, TrashIcon,
 } from "./Icons";
+import { KindIcon } from "./KindIcon";
 import { useLocalImage } from "./PendingBubble";
 import { Popover, usePopover } from "./Popover";
 
@@ -149,14 +150,15 @@ export function Composer(props: Props) {
         <div className="commands" aria-label="Commands">
           {commands.map((c) => (
             <button key={c.command} type="button" className={c === chosen ? "active" : ""} onClick={() => void submit(`/${c.command}`)}>
-              <strong>/{c.command}</strong> {c.description}
+              <SlashIcon /><span><strong>/{c.command}</strong> {c.description}</span>
             </button>
           ))}
         </div>
       )}
       {context && (
         <div className="context">
-          <span><strong>{editing ? "Editing" : `Replying to ${context.outgoing ? "yourself" : bot.name}`}</strong>{summary(context)}</span>
+          {editing ? <EditIcon /> : <ReplyIcon />}
+          <div><strong>{editing ? "Editing" : `Replying to ${context.outgoing ? "yourself" : bot.name}`}</strong><span className="with-icon"><KindIcon message={context} /><span>{summary(context)}</span></span></div>
           <button type="button" onClick={onCancel} aria-label={editing ? "Stop editing" : "Cancel reply"}><CloseIcon /></button>
         </div>
       )}
@@ -164,10 +166,9 @@ export function Composer(props: Props) {
         <div className="tray">
           <ul>{files.map((f, i) => <Attachment key={`${f.name}-${i}`} file={f} onRemove={() => props.onRemoveFile(f)} />)}</ul>
           {hasVisual && (
-            <label>
-              <input type="checkbox" checked={asFile} onChange={(e) => setAsFile(e.target.checked)} />
-              Send in original quality, as files
-            </label>
+            <button type="button" className="as-file" role="switch" aria-checked={asFile} onClick={() => setAsFile(!asFile)}>
+              <FileIcon /> Send in original quality, as files <i className="toggle" aria-hidden="true" />
+            </button>
           )}
         </div>
       )}

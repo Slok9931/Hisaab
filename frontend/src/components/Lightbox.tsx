@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { downloadUrl, mediaUrl } from "../api";
 import type { Message } from "../types";
-import { CloseIcon, DownloadIcon } from "./Icons";
+import { BackIcon, CloseIcon, DownloadIcon, ForwardIcon } from "./Icons";
 
 const SWIPE_PX = 50;
 
@@ -54,8 +54,8 @@ export function Lightbox({ photos, openId, onOpen, onClose }: {
         <a className="icon-button" href={downloadUrl(photo)} download aria-label="Download"><DownloadIcon /></a>
         <button className="icon-button" onClick={onClose} aria-label="Close"><CloseIcon /></button>
       </div>
-      {previous && <button className="step previous" onClick={() => onOpen(previous.id)} aria-label="Previous photo">‹</button>}
-      {next && <button className="step next" onClick={() => onOpen(next.id)} aria-label="Next photo">›</button>}
+      {previous && <button className="step previous" onClick={() => onOpen(previous.id)} aria-label="Previous photo"><BackIcon /></button>}
+      {next && <button className="step next" onClick={() => onOpen(next.id)} aria-label="Next photo"><ForwardIcon /></button>}
     </dialog>
   );
 }

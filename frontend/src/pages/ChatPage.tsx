@@ -2,12 +2,16 @@ import { useCallback, useMemo, useState, type DragEvent } from "react";
 import { MAX_FILE_MB, type ApiError } from "../api";
 import { BotAvatar } from "../components/BotAvatar";
 import { Composer } from "../components/Composer";
-import { MoreIcon, SearchIcon } from "../components/Icons";
+import {
+  CloseIcon, LogoutIcon, MoreIcon, SearchIcon, SoundIcon, SwapIcon, UnlinkIcon, UploadIcon,
+} from "../components/Icons";
 import { Lightbox } from "../components/Lightbox";
 import { MessageList } from "../components/MessageList";
 import { NotificationsItem } from "../components/NotificationsItem";
 import { Popover, usePopover } from "../components/Popover";
 import { SearchPanel } from "../components/SearchPanel";
+import { Banner } from "../components/ui/Banner";
+import { useConfirm } from "../components/ui/Confirm";
 import { useAlerts } from "../hooks/useAlerts";
 import { useBot } from "../hooks/useBot";
 import { useChat } from "../hooks/useChat";
@@ -42,20 +46,22 @@ export function ChatPage({ onAccessLost, onChangeBot, onDisconnect, onLogout }: 
     [loadUntil],
   );
 
+  const confirm = useConfirm();
   const actions = useMemo<MessageActions>(() => ({
     press,
     react: (message, emoji) => void react(message, emoji),
     reply: (message) => { setEditing(null); setReplyTo(message); },
     edit: (message) => { setReplyTo(null); setEditing(message); },
-    remove: (message) => {
-      if (!confirm(`Delete this message for both you and ${bot.name}? This can't be undone.`)) return;
+    remove: async (message) => {
+      const text = `It will be deleted for both you and ${bot.name}.`;
+      if (!(await confirm({ title: "Delete this message?", text, action: "Delete" }))) return;
       cancel();
       void remove(message.id);
     },
     send: (text) => send(text),
     jumpTo: (id) => void jumpTo(id),
     openPhoto: setPhoto,
-  }), [press, react, remove, send, jumpTo, cancel, bot.name]);
+  }), [press, react, remove, send, jumpTo, cancel, confirm, bot.name]);
 
   const addFiles = (added: File[]) => {
     const fits = added.filter((f) => f.size > 0 && f.size <= MAX_FILE_MB * 1024 ** 2);
@@ -72,11 +78,15 @@ export function ChatPage({ onAccessLost, onChangeBot, onDisconnect, onLogout }: 
     if (mode !== "voice") setFiles([]);
   }, [send, replyTo]);
 
-  const disconnect = () => {
+  const disconnect = async () => {
     settings.close();
-    if (confirm("Disconnect Telegram? This signs Hisaab out of your Telegram account and deletes your saved details. Your messages stay in Telegram.")) {
-      void onDisconnect();
-    }
+    const sure = await confirm({
+      title: "Disconnect Telegram?",
+      text: "Hisaab signs out of your Telegram account and deletes your saved details. Your messages stay in Telegram.",
+      action: "Disconnect",
+      icon: <UnlinkIcon />,
+    });
+    if (sure) void onDisconnect();
   };
 
   const editLast = () => {
@@ -120,12 +130,9 @@ export function ChatPage({ onAccessLost, onChangeBot, onDisconnect, onLogout }: 
       {searching && (
         <SearchPanel onClose={() => setSearching(false)} onOpen={(id) => { setSearching(false); void jumpTo(id); }} />
       )}
-      {chat.error && <div className="banner error" role="alert">{chat.error}</div>}
+      {chat.error && <Banner error>{chat.error}</Banner>}
       {chat.notice && (
-        <div className="banner" role="status">
-          {chat.notice}
-          <button onClick={() => setNotice(null)}>Dismiss</button>
-        </div>
+        <Banner action={{ label: "Dismiss", icon: <CloseIcon />, run: () => setNotice(null) }}>{chat.notice}</Banner>
       )}
       <MessageList
         messages={chat.messages}
@@ -161,15 +168,15 @@ export function ChatPage({ onAccessLost, onChangeBot, onDisconnect, onLogout }: 
             <span>@{bot.username}</span>
             <NotificationsItem onProblem={setNotice} />
             <button role="switch" aria-checked={sounds.on} onClick={sounds.toggle}>
-              Message sounds <i className="toggle" aria-hidden="true" />
+              <SoundIcon /> Message sounds <i className="toggle" aria-hidden="true" />
             </button>
-            <button onClick={onChangeBot}>Change bot</button>
-            <button className="mobile-only" onClick={onLogout}>Sign out</button>
-            <button className="danger" onClick={disconnect}>Disconnect Telegram</button>
+            <button onClick={onChangeBot}><SwapIcon /> Change bot</button>
+            <button className="mobile-only" onClick={onLogout}><LogoutIcon /> Sign out</button>
+            <button className="danger" onClick={() => void disconnect()}><UnlinkIcon /> Disconnect Telegram</button>
           </div>
         </Popover>
       )}
-      {dragging && <div className="drop-zone">Drop files to attach them</div>}
+      {dragging && <div className="drop-zone"><UploadIcon />Drop files to attach them</div>}
       {photo !== null && (
         <Lightbox
           photos={chat.messages.filter((m) => m.media?.kind === "photo")}

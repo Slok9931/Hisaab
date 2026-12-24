@@ -3,7 +3,8 @@ import { api } from "../api";
 import { dayLabel, formatTime, summary } from "../format";
 import { useBot } from "../hooks/useBot";
 import type { Message } from "../types";
-import { CloseIcon } from "./Icons";
+import { CloseIcon, SearchIcon } from "./Icons";
+import { KindIcon } from "./KindIcon";
 
 export function SearchPanel({ onOpen, onClose }: {
   onOpen: (id: number) => void;
@@ -36,6 +37,7 @@ export function SearchPanel({ onOpen, onClose }: {
     <section className="search" aria-label="Search messages"
       onKeyDown={(e) => e.key === "Escape" && onClose()}>
       <div className="search-bar">
+        <SearchIcon />
         <input type="search" value={query} maxLength={200} autoFocus placeholder="Search this chat"
           aria-label="Search this chat" onChange={(e) => setQuery(e.target.value)} />
         <button className="icon-button" onClick={onClose} aria-label="Close search"><CloseIcon /></button>
@@ -48,7 +50,7 @@ export function SearchPanel({ onOpen, onClose }: {
           {results?.map((m) => (
             <button key={m.id} onClick={() => onOpen(m.id)}>
               <small>{m.outgoing ? "You" : bot.name} · {dayLabel(m.sent_at)}, {formatTime(m.sent_at)}</small>
-              <span>{summary(m)}</span>
+              <span className="with-icon"><KindIcon message={m} /><span>{summary(m)}</span></span>
             </button>
           ))}
         </div>

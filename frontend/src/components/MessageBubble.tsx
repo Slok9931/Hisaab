@@ -4,7 +4,8 @@ import { colourEmoji, formatFull, formatTime, summary } from "../format";
 import { useBot } from "../hooks/useBot";
 import { useMessageGestures } from "../hooks/useMessageGestures";
 import type { Message, MessageActions } from "../types";
-import { MoreIcon, ReplyIcon, TicksIcon } from "./Icons";
+import { ForwardedIcon, LinkOutIcon, MoreIcon, ReplyIcon, TicksIcon } from "./Icons";
+import { KindIcon } from "./KindIcon";
 import { MediaView } from "./MediaView";
 import { MessageMenu } from "./MessageMenu";
 import { Popover, usePopover } from "./Popover";
@@ -56,16 +57,19 @@ export function MessageBubble({ message, original, read, highlighted, follows, f
         <div className="bubble-line">
           <div className={`bubble ${bare ? "bare" : ""} ${visual ? "has-visual" : ""}`}>
             <span className="sr-only">{message.outgoing ? "You said: " : `${bot.name} said: `}</span>
-            {message.forwarded && <span className="forwarded">Forwarded</span>}
+            {message.forwarded && <span className="forwarded"><ForwardedIcon />Forwarded</span>}
             {message.reply_to && (
               <button className="quote" onClick={() => actions.jumpTo(message.reply_to!)}>
                 <strong>{original ? (original.outgoing ? "You" : bot.name) : "Reply"}</strong>
-                <span>{original ? summary(original) : "Go to the earlier message"}</span>
+                <span className="with-icon">
+                  {original && <KindIcon message={original} />}
+                  <span>{original ? summary(original) : "Go to the earlier message"}</span>
+                </span>
               </button>
             )}
             {media && <MediaView message={message} onOpenPhoto={actions.openPhoto} />}
             {extra && (extra.url
-              ? <a href={extra.url} target="_blank" rel="noreferrer noopener">{extra.label} ↗</a>
+              ? <a href={extra.url} target="_blank" rel="noreferrer noopener">{extra.label} <LinkOutIcon /></a>
               : <span className="extra">{extra.label}</span>)}
             {message.text && (
               <RichText
@@ -115,7 +119,7 @@ export function MessageBubble({ message, original, read, highlighted, follows, f
             {row.map((button) =>
               button.kind === "link" ? (
                 <a key={button.column} href={button.url!} target="_blank" rel="noreferrer noopener">
-                  {button.text} ↗
+                  {button.text} <LinkOutIcon />
                 </a>
               ) : (
                 <button

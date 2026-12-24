@@ -2,12 +2,16 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { dayLabel } from "../format";
 import { useBot } from "../hooks/useBot";
 import type { Message, MessageActions, PendingMessage } from "../types";
-import { DownIcon } from "./Icons";
+import { BriefcaseIcon, DownIcon, OlderIcon, TasksIcon, WalletIcon } from "./Icons";
 import { Logo } from "./Logo";
 import { MessageBubble } from "./MessageBubble";
 import { PendingBubble } from "./PendingBubble";
 
-const SUGGESTIONS = ["What's on my list today?", "Show my recent expenses", "Any job follow-ups?"];
+const SUGGESTIONS = [
+  { text: "What's on my list today?", icon: <TasksIcon /> },
+  { text: "Show my recent expenses", icon: <WalletIcon /> },
+  { text: "Any job follow-ups?", icon: <BriefcaseIcon /> },
+];
 const REPLY_WINDOW_MS = 45_000;
 const HIGHLIGHT_MS = 2000;
 const GROUP_MS = 5 * 60_000;
@@ -136,15 +140,15 @@ export function MessageList(props: Props) {
               <h2>Start the conversation</h2>
               <p>Tell {bot.name} what you spent, applied for or need to do.</p>
               <div className="chips">
-                {SUGGESTIONS.map((s) => (
-                  <button key={s} onClick={() => props.actions.send(s)}>{s}</button>
+                {SUGGESTIONS.map(({ text, icon }) => (
+                  <button key={text} onClick={() => props.actions.send(text)}>{icon}{text}</button>
                 ))}
               </div>
             </div>
           )}
           {hasMore && (
             <button className="load-older" onClick={loadOlder} disabled={loadingOlder}>
-              {loadingOlder ? "Loading…" : "Load earlier messages"}
+              <OlderIcon />{loadingOlder ? "Loading…" : "Load earlier messages"}
             </button>
           )}
           {days.map(({ label, items }) => (

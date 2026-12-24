@@ -1,18 +1,30 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "../api";
-import { CloseIcon, MoreIcon, PlusIcon, SearchIcon } from "../components/Icons";
+import {
+  AllIcon, CalendarIcon, CheckIcon, CloseIcon, DoneIcon, EditIcon, FolderIcon, FolderPlusIcon, LogoutIcon, MoreIcon,
+  OptionsIcon, OverdueIcon, PlusIcon, RetryIcon, SearchIcon, SunIcon, TrashIcon, UndoIcon, UpcomingIcon,
+} from "../components/Icons";
 import { NotificationsItem } from "../components/NotificationsItem";
 import { Popover, Sheet, usePopover } from "../components/Popover";
 import { Calendar } from "../components/tasks/Calendar";
 import { TaskEditor } from "../components/tasks/TaskEditor";
 import { TaskRow, type TaskActions } from "../components/tasks/TaskRow";
+import { Banner } from "../components/ui/Banner";
+import { useConfirm } from "../components/ui/Confirm";
+import { Ring } from "../components/ui/Ring";
 import { isPhone } from "../device";
 import { useTasks } from "../hooks/useTasks";
 import { clearNotifications } from "../push";
 import { addDays, blankTask, byUrgency, dayName, groupByDay, isOverdue, today, toDay } from "../tasks";
 import type { Task, TaskFields, TaskSection } from "../types";
 
-const VIEWS = { today: "Today", upcoming: "Upcoming", all: "All", calendar: "Calendar", completed: "Completed" };
+const VIEWS = {
+  today: { name: "Today", icon: <SunIcon /> },
+  upcoming: { name: "Upcoming", icon: <UpcomingIcon /> },
+  all: { name: "All", icon: <AllIcon /> },
+  calendar: { name: "Calendar", icon: <CalendarIcon /> },
+  completed: { name: "Completed", icon: <DoneIcon /> },
+};
 type View = keyof typeof VIEWS;
 const VIEW_KEY = "hisaab:tasks-view";
 const UNDO_MS = 5000;
@@ -32,10 +44,11 @@ function SectionForm({ name = "", onSave, onCancel }: {
   return (
     <form className="section-form" onSubmit={(e) => { e.preventDefault(); if (value.trim()) onSave(value.trim()); }}
       onKeyDown={(e) => e.key === "Escape" && onCancel()}>
+      <FolderIcon />
       <input value={value} maxLength={80} autoFocus placeholder="Section name, such as Work" aria-label="Section name"
         onChange={(e) => setValue(e.target.value)} />
-      <button type="submit" className="text-button" disabled={!value.trim()}>Save</button>
-      <button type="button" className="text-button quiet" onClick={onCancel}>Cancel</button>
+      <button type="submit" className="icon-button go" disabled={!value.trim()} aria-label="Save section"><CheckIcon /></button>
+      <button type="button" className="icon-button" onClick={onCancel} aria-label="Cancel"><CloseIcon /></button>
     </form>
   );
 }
@@ -50,15 +63,15 @@ function SectionHeading({ section, count, onAdd, onRename, onRemove }: {
   const menu = usePopover();
   return (
     <div className="group-heading">
-      <h2>{section.name} <small>{count}</small></h2>
+      <h2><FolderIcon />{section.name} <small>{count}</small></h2>
       <button className="icon-button" onClick={onAdd} aria-label={`Add a task to ${section.name}`}><PlusIcon /></button>
       <button className="icon-button" {...menu.trigger} aria-label={`Options for ${section.name}`}><MoreIcon /></button>
       {menu.anchor && (
         <Popover anchor={menu.anchor} label={section.name} onClose={menu.close}>
           <div className="menu-items plain-menu">
-            <span>{section.name}</span>
-            <button onClick={() => { menu.close(); onRename(); }}>Rename</button>
-            <button className="danger" onClick={() => { menu.close(); onRemove(); }}>Delete section</button>
+            <span className="menu-title">{section.name}</span>
+            <button onClick={() => { menu.close(); onRename(); }}><EditIcon /> Rename</button>
+            <button className="danger" onClick={() => { menu.close(); onRemove(); }}><TrashIcon /> Delete section</button>
           </div>
         </Popover>
       )}
@@ -81,8 +94,8 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
   const [naming, setNaming] = useState<string | null>(null);
   const [undo, setUndo] = useState<Task | null>(null);
   const settings = usePopover();
+  const confirm = useConfirm();
   const phone = isPhone();
-  const tabs = useRef<HTMLDivElement>(null);
 
   const sections = list?.sections ?? [];
   const tasks = useMemo(() => [...(list?.tasks ?? [])].sort(byUrgency), [list]);
@@ -91,9 +104,6 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
   const now = today();
 
   useEffect(() => sessionStorage.setItem(VIEW_KEY, view), [view]);
-  useEffect(() => {
-    tabs.current?.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [view]);
 
   // Opened from a reminder.
   const loaded = !!list;
@@ -118,13 +128,14 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
       if (fields.done) void clearNotifications(task.id);
       void change(task.id, fields);
     },
-    remove: (task) => {
-      if (!confirm(`Delete “${task.title}”? This can't be undone.`)) return false;
+    remove: async (task) => {
+      const text = `“${task.title}” will be gone for good.`;
+      if (!(await confirm({ title: "Delete this task?", text, action: "Delete" }))) return false;
       setEditing((id) => (id === task.id ? null : id));
       void remove(task.id);
       return true;
     },
-  }), [change, remove]);
+  }), [change, remove, confirm]);
 
   /** What a new task starts with, so that it appears where you are looking. */
   const preset: Partial<TaskFields> =
@@ -141,13 +152,20 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
     if (!(await add({ title, ...preset }))) setQuick(title);
   };
 
-  const removeSection = (section: TaskSection) => {
-    if (!confirm(`Delete the section “${section.name}”? Its tasks are kept.`)) return;
+  const removeSection = async (section: TaskSection) => {
+    const text = "Its tasks are kept, without a section.";
+    if (!(await confirm({ title: `Delete “${section.name}”?`, text, action: "Delete" }))) return;
     void save(() => api.tasks.removeSection(section.id));
+  };
+  const removeCompleted = async () => {
+    const text = "All completed tasks will be gone for good.";
+    if (!(await confirm({ title: "Clear completed tasks?", text, action: "Delete all" }))) return;
+    setEditing(null);
+    void save(() => api.tasks.removeCompleted());
   };
   const saveSection = useCallback((id: string | null, name: string) => {
     setNaming(null);
-    void save(() => 
+    void save(() =>
       id ? api.tasks.renameSection(id, name) : api.tasks.addSection(name));
   }, [save]);
 
@@ -159,30 +177,30 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
       ))}
     </ul>
   );
-  const group = (title: string, items: Task[], className = "") => items.length > 0 && (
+  const group = (title: string, items: Task[], icon?: ReactNode, className = "") => items.length > 0 && (
     <section key={title} className={`group ${className}`}>
-      <div className="group-heading"><h2>{title} <small>{items.length}</small></h2></div>
+      <div className="group-heading"><h2>{icon}{title} <small>{items.length}</small></h2></div>
       {rows(items)}
     </section>
   );
-  const empty = (title: string, text: string) => (
-    <div className="empty-tasks"><h2>{title}</h2><p>{text}</p></div>
+  const empty = (title: string, text: string, icon = VIEWS[view].icon) => (
+    <div className="empty-tasks"><span>{icon}</span><h2>{title}</h2><p>{text}</p></div>
   );
 
   const content = (): ReactNode => {
     if (query !== null) {
       const words = query.trim().toLowerCase();
-      if (!words) return empty("Search your tasks", "Looks in names, notes and steps.");
+      if (!words) return empty("Search your tasks", "Looks in names, notes and steps.", <SearchIcon />);
       const found = tasks.filter((t) =>
         [t.title, t.notes, ...t.steps.map((s) => s.text)].join("\n").toLowerCase().includes(words));
-      if (!found.length) return empty("Nothing found", "Try another word.");
+      if (!found.length) return empty("Nothing found", "Try another word.", <SearchIcon />);
       return <>{group("Open", found.filter((t) => !t.completed_at))}{group("Completed", found.filter((t) => t.completed_at))}</>;
     }
     if (view === "today") {
       const late = open.filter((t) => t.due_date && t.due_date < now);
       const due = open.filter((t) => t.due_date === now);
       if (!late.length && !due.length) return empty("Nothing due today", "Add something, or look at what's coming up.");
-      return <>{group("Overdue", late, "late")}{group("Today", due)}</>;
+      return <>{group("Overdue", late, <OverdueIcon />, "late")}{group("Today", due, <SunIcon />)}</>;
     }
     if (view === "upcoming") {
       const coming = open.filter((t) => t.due_date && t.due_date > now);
@@ -195,12 +213,7 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
       return (
         <>
           {[...groupByDay(closed, (t) => toDay(new Date(t.completed_at!)))].map(([d, items]) => group(dayName(d), items))}
-          <button className="text-button danger clear-completed" onClick={() => {
-            if (confirm("Delete all completed tasks? This can't be undone.")) {
-              setEditing(null);
-              void save(() => api.tasks.removeCompleted());
-            }
-          }}>Delete all completed</button>
+          <button className="add-section danger" onClick={() => void removeCompleted()}><TrashIcon /> Delete all completed</button>
         </>
       );
     }
@@ -226,7 +239,7 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
                 <SectionForm name={s.name} onSave={(name) => saveSection(s.id, name)} onCancel={() => setNaming(null)} />
               ) : (
                 <SectionHeading section={s} count={items.length} onAdd={() => startAdding({ section_id: s.id })}
-                  onRename={() => setNaming(s.id)} onRemove={() => removeSection(s)} />
+                  onRename={() => setNaming(s.id)} onRemove={() => void removeSection(s)} />
               )}
               {items.length ? rows(items, false) : <p className="day-empty">No open tasks</p>}
             </section>
@@ -234,12 +247,17 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
         })}
         {naming === "new"
           ? <SectionForm onSave={(name) => saveSection(null, name)} onCancel={() => setNaming(null)} />
-          : <button className="add-section" onClick={() => setNaming("new")}><PlusIcon /> Add section</button>}
+          : <button className="add-section" onClick={() => setNaming("new")}><FolderPlusIcon /> Add section</button>}
       </>
     );
   };
 
   const close = () => { setEditing(null); setAdding(null); };
+  const escape = (key: string) => {
+    if (key === "Escape" && !document.querySelector(":popover-open, dialog[open]")) close();
+  };
+  const dueToday = open.filter((t) => t.due_date && t.due_date <= now).length;
+  const doneToday = tasks.filter((t) => t.completed_at && toDay(new Date(t.completed_at)) === now).length;
   const editor = edited ? (
     <TaskEditor key={edited.id} task={edited} start={fieldsOf(edited)} sections={sections} onClose={close} onProblem={setError}
       onSave={(fields) => void change(edited.id, fields)}
@@ -254,7 +272,15 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
     <main className={editor && !phone ? "tasks with-editor" : "tasks"}>
       <div className="tasks-main">
         <header className="tasks-header">
-          <h1>{query !== null ? "Search" : VIEWS[view]}</h1>
+          <div>
+            <h1>{query !== null ? "Search" : VIEWS[view].name}</h1>
+            {query === null && view === "today" && (
+              <p>{new Date().toLocaleDateString([], { weekday: "long", day: "numeric", month: "short" })}</p>
+            )}
+          </div>
+          {query === null && view === "today" && doneToday > 0 && (
+            <span className="progress"><Ring done={doneToday} total={doneToday + dueToday} size={22} /><span>{doneToday} of {doneToday + dueToday}<i> done</i></span></span>
+          )}
           <div className="header-tools">
             <button className="icon-button" aria-label={query === null ? "Search tasks" : "Close search"} onClick={() => setQuery(query === null ? "" : null)}>
               {query === null ? <SearchIcon /> : <CloseIcon />}
@@ -264,26 +290,24 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
         </header>
         {query !== null ? (
           <div className="task-search">
+            <SearchIcon />
             <input type="search" autoFocus value={query} placeholder="Search tasks" aria-label="Search tasks"
               onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setQuery(null)} />
           </div>
         ) : (
-          <div className="views" role="tablist" aria-label="Views" ref={tabs}>
-            {(Object.keys(VIEWS) as View[]).map((v) => {
-              const count = v === "today" ? open.filter((t) => t.due_date && t.due_date <= now).length : 0;
-              return (
-                <button key={v} role="tab" aria-selected={v === view} onClick={() => setView(v)}>
-                  {VIEWS[v]}{count > 0 && <small className={open.some((t) => isOverdue(t)) ? "late" : ""}>{count}</small>}
-                </button>
-              );
-            })}
+          <div className="views" role="tablist" aria-label="Views">
+            {(Object.keys(VIEWS) as View[]).map((v) => (
+              <button key={v} role="tab" aria-selected={v === view} aria-label={VIEWS[v].name} title={VIEWS[v].name} onClick={() => setView(v)}>
+                {VIEWS[v].icon}<span>{VIEWS[v].name}</span>
+                {v === "today" && dueToday > 0 && <small className={open.some(isOverdue) ? "late" : ""}>{dueToday}</small>}
+              </button>
+            ))}
           </div>
         )}
         {error && (
-          <div className="banner" role="alert">
-            {error}
-            {list ? <button onClick={() => setError(null)}>Dismiss</button> : <button onClick={() => void load()}>Try again</button>}
-          </div>
+          <Banner error action={list
+            ? { label: "Dismiss", icon: <CloseIcon />, run: () => setError(null) }
+            : { label: "Try again", icon: <RetryIcon />, run: () => void load() }}>{error}</Banner>
         )}
         <div className="tasks-scroll">
           <div className="tasks-inner">
@@ -292,10 +316,12 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
                 <PlusIcon />
                 <input value={quick} maxLength={500} placeholder={`Add a task${preset.due_date ? ` for ${dayName(preset.due_date).replace(/^T/, "t")}` : ""}`}
                   aria-label="Add a task" onChange={(e) => setQuick(e.target.value)} />
-                <button type="button" className="text-button" onClick={() => { startAdding({ ...preset, title: quick }); setQuick(""); }}>More options</button>
+                <button type="button" className="icon-button" aria-label="More options" title="More options"
+                  onClick={() => { startAdding({ ...preset, title: quick }); setQuick(""); }}><OptionsIcon /></button>
+                {quick.trim() && <button type="submit" className="pill">Add</button>}
               </form>
             )}
-            {list ? content() : !error && <p className="day-empty">Loading your tasks…</p>}
+            {list ? content() : !error && <div className="skeleton" role="status" aria-label="Loading your tasks"><i /><i /><i /></div>}
           </div>
         </div>
         {phone && query === null && view !== "completed" && (
@@ -303,19 +329,19 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
         )}
         {undo && (
           <div className="toast" role="status">
-            Task completed
-            <button onClick={() => { void change(undo.id, { done: false }); setUndo(null); }}>Undo</button>
+            <DoneIcon /> Task completed
+            <button onClick={() => { void change(undo.id, { done: false }); setUndo(null); }}><UndoIcon /> Undo</button>
           </div>
         )}
       </div>
       {editor && (phone
         ? <Sheet label={edited ? "Edit task" : "New task"} onClose={close}>{editor}</Sheet>
-        : <aside className="editor-panel" aria-label={edited ? "Edit task" : "New task"} onKeyDown={(e) => e.key === "Escape" && close()}>{editor}</aside>)}
+        : <aside className="editor-panel" aria-label={edited ? "Edit task" : "New task"} onKeyDown={(e) => escape(e.key)}>{editor}</aside>)}
       {settings.anchor && (
         <Popover anchor={settings.anchor} label="Task settings" onClose={settings.close}>
           <div className="menu-items plain-menu">
             <NotificationsItem onProblem={setError} />
-            <button className="mobile-only" onClick={onLogout}>Sign out</button>
+            <button className="mobile-only" onClick={onLogout}><LogoutIcon /> Sign out</button>
           </div>
         </Popover>
       )}

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { isPhone } from "../device";
 import { useDragDown } from "../hooks/useDragDown";
 
@@ -47,7 +48,8 @@ export function Sheet({ label, onClose, children }: Omit<Props, "anchor">) {
     // Not the first button, which would look selected.
     (dialog.current!.querySelector<HTMLElement>("[data-focus]") ?? dialog.current!).focus();
   }, []);
-  return (
+  // Outside of any sheet it was opened from, which would otherwise be dragged along with it.
+  return createPortal(
     <dialog
       ref={dialog}
       className="sheet"
@@ -58,7 +60,8 @@ export function Sheet({ label, onClose, children }: Omit<Props, "anchor">) {
       onClick={(event) => event.target === event.currentTarget && slideAway()}
     >
       <div className="sheet-body">{children}</div>
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }
 
@@ -68,11 +71,22 @@ function Floating({ anchor, label, onClose, children }: Props) {
   useLayoutEffect(() => {
     const el = box.current!;
     el.showPopover();
-    const { width, height } = el.getBoundingClientRect();
-    const above = anchor.top - height - GAP;
-    const top = above >= EDGE ? above : anchor.bottom + GAP;
-    el.style.top = `${Math.max(EDGE, Math.min(top, innerHeight - height - EDGE))}px`;
-    el.style.left = `${Math.max(EDGE, Math.min(anchor.left, innerWidth - width - EDGE))}px`;
+    const place = () => {
+      const { offsetWidth: width, offsetHeight: height } = el;
+      const above = anchor.top - height - GAP;
+      const below = anchor.bottom + GAP;
+      const top = below + height <= innerHeight - EDGE || above < EDGE ? below : above;
+      el.style.top = `${Math.max(EDGE, Math.min(top, innerHeight - height - EDGE))}px`;
+      el.style.left = `${Math.max(EDGE, Math.min(anchor.left, innerWidth - width - EDGE))}px`;
+    };
+    place();
+    const observer = new ResizeObserver(place); // Its content can change.
+    observer.observe(el);
+    const opener = document.activeElement as HTMLElement | null;
+    return () => {
+      observer.disconnect();
+      if (el.contains(document.activeElement)) opener?.focus({ preventScroll: true });
+    };
   }, [anchor]);
 
   return (

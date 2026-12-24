@@ -1,4 +1,5 @@
 import { needsInstall, useNotifications } from "../hooks/useNotifications";
+import { BellIcon } from "./Icons";
 
 /** The notifications switch in a menu. */
 export function NotificationsItem({ onProblem }: { onProblem: (message: string) => void }) {
@@ -13,7 +14,7 @@ export function NotificationsItem({ onProblem }: { onProblem: (message: string) 
   if (!supported) return null;
   return (
     <button role="switch" aria-checked={on} disabled={busy} onClick={() => void press()}>
-      Notifications <i className="toggle" aria-hidden="true" />
+      <BellIcon /> Notifications <i className="toggle" aria-hidden="true" />
     </button>
   );
 }

@@ -31,6 +31,7 @@ export function useDragDown(dialog: RefObject<HTMLDialogElement | null>, onClose
 
     /** A list that is scrolled down should scroll back up first. */
     const scrolled = (target: EventTarget | null) => {
+      if ((target as Element).closest("[data-no-drag]")) return true;
       for (let el = target as Element | null; el; el = el.parentElement) {
         if (el.scrollTop > 0) return true;
         if (el === sheet) break;

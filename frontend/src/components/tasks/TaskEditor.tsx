@@ -1,11 +1,16 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { isTouch } from "../../device";
 import { useNotifications } from "../../hooks/useNotifications";
 import {
-  addDays, minutesBefore, nextHour, PRIORITIES, reminderAt, reminderChoices, REPEATS, today,
+  dayName, minutesBefore, PRIORITIES, reminderAt, reminderChoices, reminderName, REPEATS, timeName, today,
 } from "../../tasks";
 import type { Repeat, Task, TaskFields, TaskSection } from "../../types";
-import { CheckIcon, CloseIcon, PlusIcon } from "../Icons";
+import {
+  BellIcon, CalendarIcon, CheckIcon, ClockIcon, CloseIcon, FlagIcon, FolderIcon, NotesIcon, PlusIcon, RepeatIcon,
+  TrashIcon,
+} from "../Icons";
+import { Options } from "../ui/Options";
+import { DuePicker, Property, ReminderPicker, TimePicker } from "./pickers";
 
 /** Text that grows with what you type. */
 function Growing({ value, onChange, ...rest }: {
@@ -41,10 +46,6 @@ function Growing({ value, onChange, ...rest }: {
   );
 }
 
-const Line = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className="editor-line"><span>{label}</span><div>{children}</div></div>
-);
-
 /** Sets everything about a task. Changes to an existing one are saved when you leave it. */
 export function TaskEditor({ task, start, sections, onSave, onRemove, onToggle, onClose, onProblem }: {
   /** Null while adding a new one. */
@@ -53,7 +54,7 @@ export function TaskEditor({ task, start, sections, onSave, onRemove, onToggle, 
   sections: TaskSection[];
   onSave: (fields: Partial<TaskFields>) => void;
   /** Returns whether it was removed. */
-  onRemove?: () => boolean;
+  onRemove?: () => Promise<boolean>;
   onToggle?: () => void;
   onClose: () => void;
   onProblem: (message: string) => void;
@@ -122,8 +123,10 @@ export function TaskEditor({ task, start, sections, onSave, onRemove, onToggle, 
     if (problem) onProblem(problem);
   };
 
-  const now = today();
-  const quick: [string, string][] = [["Today", now], ["Tomorrow", addDays(now, 1)], ["Next week", addDays(now, 7)]];
+  const reminder = form.remind_local && (
+    before === null ? reminderName(form.remind_local)
+      : reminderChoices(form.due_time).find(([minutes]) => minutes === before)![1]
+  );
   const steps = form.steps.map((s, i) => ({ ...s, i }));
 
   return (
@@ -143,7 +146,10 @@ export function TaskEditor({ task, start, sections, onSave, onRemove, onToggle, 
           }} />
         <button type="button" className="icon-button editor-close" onClick={onClose} aria-label="Close"><CloseIcon /></button>
       </div>
-      <Growing className="notes-input" value={form.notes} maxLength={5000} placeholder="Notes" onChange={(notes) => set({ notes })} />
+      <div className="editor-notes">
+        <NotesIcon />
+        <Growing className="notes-input" value={form.notes} maxLength={5000} placeholder="Notes" onChange={(notes) => set({ notes })} />
+      </div>
 
       <ul className="steps-list">
         {steps.map((s) => (
@@ -168,74 +174,59 @@ export function TaskEditor({ task, start, sections, onSave, onRemove, onToggle, 
         )}
       </ul>
 
-      <div className="choices" role="group" aria-label="Due">
-        {quick.map(([label, day]) => (
-          <button key={label} type="button" aria-pressed={form.due_date === day}
-            onClick={() => setDue(form.due_date === day ? null : day, form.due_time)}>{label}</button>
-        ))}
+      <div className="property-card">
+        <Property icon={<CalendarIcon />} label="Due date" value={form.due_date && dayName(form.due_date)} onClear={() => setDue(null, null)}>
+          {(close) => <DuePicker value={form.due_date} onPick={(day) => { setDue(day, form.due_time); close(); }} />}
+        </Property>
+        <Property icon={<ClockIcon />} label="Time" value={form.due_time && timeName(form.due_time)} onClear={() => setDue(form.due_date, null)}>
+          {(close) => <TimePicker value={form.due_time} onPick={(time) => { setDue(form.due_date ?? today(), time); close(); }} />}
+        </Property>
+        {form.due_date && (
+          <Property icon={<RepeatIcon />} label="Repeat" value={form.repeat === "none" ? null : REPEATS[form.repeat]} onClear={() => set({ repeat: "none" })}>
+            {(close) => (
+              <Options label="Repeat" value={form.repeat} onPick={(repeat) => { set({ repeat }); close(); }}
+                options={Object.entries(REPEATS).map(([value, label]) => ({ value: value as Repeat, label }))} />
+            )}
+          </Property>
+        )}
       </div>
-      <Line label="Due date">
-        <input type="date" aria-label="Due date" value={form.due_date ?? ""} onChange={(e) => setDue(e.target.value || null, form.due_time)} />
-        {form.due_date && <button type="button" className="clear" onClick={() => setDue(null, null)} aria-label="Remove due date"><CloseIcon /></button>}
-      </Line>
-      {form.due_date && (
-        <Line label="Time">
-          <input type="time" aria-label="Due time" value={form.due_time ?? ""} onChange={(e) => setDue(form.due_date, e.target.value || null)} />
-          {form.due_time && <button type="button" className="clear" onClick={() => setDue(form.due_date, null)} aria-label="Remove time"><CloseIcon /></button>}
-        </Line>
-      )}
-      <Line label="Reminder">
-        <select aria-label="Reminder" value={!form.remind_local ? "none" : (before ?? "custom")}
-          onChange={(e) => {
-            const { value } = e.target;
-            set({
-              remind_local: value === "none" ? null
-                : value === "custom" ? (form.remind_local ?? nextHour())
-                : reminderAt(form.due_date!, form.due_time, Number(value)),
-            });
-          }}>
-          <option value="none">None</option>
-          {form.due_date && reminderChoices(form.due_time).map(([m, label]) => <option key={m} value={m}>{label}</option>)}
-          <option value="custom">Choose a time</option>
-        </select>
-      </Line>
-      {form.remind_local && before === null && (
-        <Line label="Remind me at">
-          <input type="datetime-local" aria-label="Remind me at" value={form.remind_local}
-            onChange={(e) => e.target.value && set({ remind_local: e.target.value.slice(0, 16) })} />
-        </Line>
-      )}
-      {form.remind_local && !notifications.on && (
-        <p className="editor-hint">
-          Reminders arrive as notifications, which are off on this device.
-          {notifications.supported && <button type="button" disabled={notifications.busy} onClick={() => void turnOn()}>Turn on</button>}
-        </p>
-      )}
-      {form.due_date && (
-        <Line label="Repeat">
-          <select aria-label="Repeat" value={form.repeat} onChange={(e) => set({ repeat: e.target.value as Repeat })}>
-            {Object.entries(REPEATS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </Line>
-      )}
-      <Line label="Section">
-        <select aria-label="Section" value={form.section_id ?? ""} onChange={(e) => set({ section_id: e.target.value || null })}>
-          <option value="">No section</option>
-          {sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select>
-      </Line>
-      <div className="editor-line stacked">
-        <span>Priority</span>
-        <div className="choices" role="group" aria-label="Priority">
+      <div className="property-card">
+        <Property icon={<BellIcon />} label="Reminder" tone="amber" value={reminder} onClear={() => set({ remind_local: null })}>
+          {(close) => <ReminderPicker form={form} onPick={(remind_local) => { set({ remind_local }); close(); }} />}
+        </Property>
+        {form.remind_local && !notifications.on && (
+          <p className="editor-hint">
+            Notifications are off on this device, so reminders won't show here.
+            {notifications.supported && <button type="button" disabled={notifications.busy} onClick={() => void turnOn()}>Turn on</button>}
+          </p>
+        )}
+      </div>
+      <div className="property-card">
+        <Property icon={<FolderIcon />} label="Section" value={sections.find((s) => s.id === form.section_id)?.name ?? null} onClear={() => set({ section_id: null })}>
+          {(close) => (
+            <Options<string | null> label="Section" value={form.section_id} onPick={(section_id) => { set({ section_id }); close(); }}
+              options={[{ value: null, label: "No section" }, ...sections.map((s) => ({ value: s.id, label: s.name, icon: <FolderIcon /> }))]} />
+          )}
+        </Property>
+        <div className="priorities" role="radiogroup" aria-label="Priority">
           {PRIORITIES.map((name, i) => (
-            <button key={name} type="button" className={`p${i}`} aria-pressed={form.priority === i} onClick={() => set({ priority: i })}>{name}</button>
+            <button key={name} type="button" role="radio" className={`p${i}`} aria-checked={form.priority === i}
+              aria-label={i ? `${name} priority` : "No priority"} onClick={() => set({ priority: i })}><FlagIcon />{name}</button>
           ))}
         </div>
       </div>
 
       <div className="editor-actions">
-        {onRemove && <button type="button" className="danger" onClick={() => { discarded.current = onRemove(); }}>Delete</button>}
-        <button type="submit" className="primary-button" disabled={!task && !form.title.trim()}>{task ? "Done" : "Add task"}</button>
+        {onRemove && (
+          <button type="button" className="delete" aria-label="Delete task" title="Delete task"
+            onClick={async () => {
+              discarded.current = true; // Leaving it closes the editor, which would save.
+              if (!(await onRemove())) discarded.current = false;
+            }}><TrashIcon /></button>
+        )}
+        <button type="submit" className="primary-button" disabled={!task && !form.title.trim()}>
+          {task ? <CheckIcon /> : <PlusIcon />}{task ? "Done" : "Add task"}
+        </button>
       </div>
     </form>
   );

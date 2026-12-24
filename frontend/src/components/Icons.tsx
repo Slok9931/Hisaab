@@ -1,50 +1,76 @@
-import type { ReactNode } from "react";
+import {
+  AlignLeft, ArrowDown, ArrowLeftRight, ArrowUp, Bell, BellOff, Briefcase, CalendarArrowUp,
+  CalendarClock, CalendarDays, CalendarX, Check, ChevronLeft, ChevronRight, CircleAlert,
+  CircleCheckBig, Clock, Copy, Download, Ellipsis, ExternalLink, FileText, Flag, Folder,
+  FolderPlus, Forward, Image, Info, Layers, ListTodo, LogOut, MessageCircle, Mic, Moon, Music,
+  Paperclip, Pencil, Plus, Repeat, Reply, RotateCw, Search, SendHorizontal, SlidersHorizontal,
+  Smile, SquareSlash, Sticker, Sun, Sunrise, Sunset, Trash2, TriangleAlert, Undo2, Unlink, Upload,
+  Video, Volume2, Wallet, X,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
-function Icon({ children }: { children: ReactNode }) {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {children}
-    </svg>
-  );
-}
+const icon = (Shape: LucideIcon) => () => <Shape size={20} strokeWidth={1.8} aria-hidden="true" />;
 
-export const ChatIcon = () => <Icon><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5Z" /></Icon>;
-export const BriefcaseIcon = () => (
-  <Icon><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V4h6v3M3 12h18" /></Icon>
-);
-export const WalletIcon = () => (
-  <Icon><path d="M4 6h14v3M4 6v13h17V9H4" /><path d="M16 14h.01" /></Icon>
-);
-export const TasksIcon = () => <Icon><path d="m4 7 2 2 3-4M4 17l2 2 3-4M13 7h7M13 17h7" /></Icon>;
-export const PlusIcon = () => <Icon><path d="M12 5v14M5 12h14" /></Icon>;
-export const BackIcon = () => <Icon><path d="m15 5-7 7 7 7" /></Icon>;
-export const ForwardIcon = () => <Icon><path d="m9 5 7 7-7 7" /></Icon>;
-export const BellIcon = () => <Icon><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 21h4" /></Icon>;
-export const RepeatIcon = () => <Icon><path d="M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3" /></Icon>;
-export const CalendarIcon = () => <Icon><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M4 10h16M8 3v4M16 3v4" /></Icon>;
-export const LogoutIcon = () => <Icon><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" /></Icon>;
-export const SendIcon = () => <Icon><path d="m4 12 16-8-6 16-3-7-7-1Z" /></Icon>;
-export const DownIcon = () => <Icon><path d="M12 5v14M6 13l6 6 6-6" /></Icon>;
-export const AttachIcon = () => <Icon><path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7" /></Icon>;
-export const SmileIcon = () => (
-  <Icon><circle cx="12" cy="12" r="9" /><path d="M8 14a5 5 0 0 0 8 0M9 9h.01M15 9h.01" /></Icon>
-);
-export const MicIcon = () => (
-  <Icon><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></Icon>
-);
-export const CloseIcon = () => <Icon><path d="M6 6l12 12M18 6 6 18" /></Icon>;
-export const ReplyIcon = () => <Icon><path d="M9 7 4 12l5 5M4 12h9a7 7 0 0 1 7 7" /></Icon>;
-export const MoreIcon = () => <Icon><path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" /></Icon>;
-export const SearchIcon = () => <Icon><circle cx="11" cy="11" r="7" /><path d="m16 16 5 5" /></Icon>;
-export const FileIcon = () => <Icon><path d="M14 3H6v18h12V7l-4-4Zm0 0v4h4" /></Icon>;
-export const DownloadIcon = () => <Icon><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></Icon>;
-export const CopyIcon = () => (
-  <Icon><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4V4h11v1" /></Icon>
-);
-export const EditIcon = () => <Icon><path d="M4 20h4L19 9l-4-4L4 16v4Z" /></Icon>;
-export const TrashIcon = () => <Icon><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></Icon>;
-export const CheckIcon = () => <Icon><path d="m5 12 5 5 9-10" /></Icon>;
+export const ChatIcon = icon(MessageCircle);
+export const BriefcaseIcon = icon(Briefcase);
+export const WalletIcon = icon(Wallet);
+export const TasksIcon = icon(ListTodo);
+export const PlusIcon = icon(Plus);
+export const BackIcon = icon(ChevronLeft);
+export const ForwardIcon = icon(ChevronRight);
+export const BellIcon = icon(Bell);
+export const RepeatIcon = icon(Repeat);
+export const CalendarIcon = icon(CalendarDays);
+export const LogoutIcon = icon(LogOut);
+export const SendIcon = icon(SendHorizontal);
+export const DownIcon = icon(ArrowDown);
+export const AttachIcon = icon(Paperclip);
+export const SmileIcon = icon(Smile);
+export const MicIcon = icon(Mic);
+export const CloseIcon = icon(X);
+export const ReplyIcon = icon(Reply);
+export const MoreIcon = icon(Ellipsis);
+export const SearchIcon = icon(Search);
+export const FileIcon = icon(FileText);
+export const DownloadIcon = icon(Download);
+export const CopyIcon = icon(Copy);
+export const EditIcon = icon(Pencil);
+export const TrashIcon = icon(Trash2);
+export const CheckIcon = icon(Check);
+export const ClockIcon = icon(Clock);
+export const FlagIcon = icon(Flag);
+export const FolderIcon = icon(Folder);
+export const FolderPlusIcon = icon(FolderPlus);
+export const NotesIcon = icon(AlignLeft);
+export const SunIcon = icon(Sun);
+export const SunriseIcon = icon(Sunrise);
+export const SunsetIcon = icon(Sunset);
+export const MoonIcon = icon(Moon);
+export const NextWeekIcon = icon(CalendarArrowUp);
+export const NoDateIcon = icon(CalendarX);
+export const UpcomingIcon = icon(CalendarClock);
+export const AllIcon = icon(Layers);
+export const DoneIcon = icon(CircleCheckBig);
+export const OverdueIcon = icon(CircleAlert);
+export const UndoIcon = icon(Undo2);
+export const OptionsIcon = icon(SlidersHorizontal);
+export const SoundIcon = icon(Volume2);
+export const SwapIcon = icon(ArrowLeftRight);
+export const UnlinkIcon = icon(Unlink);
+export const BellOffIcon = icon(BellOff);
+export const SlashIcon = icon(SquareSlash);
+export const OlderIcon = icon(ArrowUp);
+export const LinkOutIcon = icon(ExternalLink);
+export const ForwardedIcon = icon(Forward);
+export const RetryIcon = icon(RotateCw);
+export const WarningIcon = icon(TriangleAlert);
+export const UploadIcon = icon(Upload);
+export const ImageIcon = icon(Image);
+export const VideoIcon = icon(Video);
+export const MusicIcon = icon(Music);
+export const StickerIcon = icon(Sticker);
+export const InfoIcon = icon(Info);
+
 /** One tick for sent, two overlapping ticks for read. */
 export const TicksIcon = ({ double }: { double: boolean }) => (
   <svg width={double ? 17 : 12} height="11" viewBox={double ? "0 0 17 11" : "0 0 12 11"} fill="none"

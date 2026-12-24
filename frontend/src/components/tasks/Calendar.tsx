@@ -1,57 +1,49 @@
-import { useState } from "react";
-import { addDays, dayName, groupByDay, toDate, today, toDay } from "../../tasks";
+import { useRef, type TouchEvent } from "react";
+import { useMonth } from "../../hooks/useMonth";
+import { dayName, groupByDay, toDate, today } from "../../tasks";
 import type { Task } from "../../types";
 import { BackIcon, ForwardIcon } from "../Icons";
 
 const SHOWN = 3;
+const SWIPE_PX = 60;
 
-/** 1 is Monday and 7 is Sunday, as customary where you live. */
-function firstWeekday() {
-  try {
-    const locale = new Intl.Locale(navigator.language) as Intl.Locale & {
-      getWeekInfo?: () => { firstDay: number };
-      weekInfo?: { firstDay: number };
-    };
-    return (locale.getWeekInfo?.() ?? locale.weekInfo)?.firstDay ?? 1;
-  } catch {
-    return 1;
-  }
-}
-
-/** A month of tasks. Choosing a day shows its tasks below. */
+/** A month of tasks. Choosing a day shows its tasks below. On phones, swipe to change the month. */
 export function Calendar({ tasks, day, onDay, onOpen }: {
   tasks: Task[];
   day: string;
   onDay: (day: string) => void;
   onOpen: (task: Task) => void;
 }) {
-  const [month, setMonth] = useState(`${day.slice(0, 7)}-01`);
-  const first = toDate(month);
-  const offset = (first.getDay() - (firstWeekday() % 7) + 7) % 7;
-  const start = addDays(month, -offset);
-  const length = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-  const days = Array.from({ length: Math.ceil((offset + length) / 7) * 7 }, (_, i) => addDays(start, i));
+  const month = useMonth(day);
+  const finger = useRef<{ x: number; y: number } | null>(null);
   const now = today();
-
   const byDay = groupByDay(tasks.filter((t) => t.due_date), (t) => t.due_date!);
-  const turn = (by: number) => setMonth(toDay(new Date(first.getFullYear(), first.getMonth() + by, 1)));
+
+  const lifted = (event: TouchEvent) => {
+    const from = finger.current;
+    const { clientX, clientY } = event.changedTouches[0];
+    finger.current = null;
+    if (!from) return;
+    const across = clientX - from.x;
+    if (Math.abs(across) > SWIPE_PX && Math.abs(across) > 2 * Math.abs(clientY - from.y)) month.turn(across > 0 ? -1 : 1);
+  };
 
   return (
-    <section className="calendar" aria-label="Calendar">
+    <section className="calendar" aria-label="Calendar"
+      onTouchStart={(e) => { finger.current = e.touches.length > 1 ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
+      onTouchEnd={lifted}>
       <header>
-        <h2 aria-live="polite">{first.toLocaleDateString([], { month: "long", year: "numeric" })}</h2>
-        <button className="text-button" onClick={() => { setMonth(`${now.slice(0, 7)}-01`); onDay(now); }}>Today</button>
-        <button className="icon-button" onClick={() => turn(-1)} aria-label="Previous month"><BackIcon /></button>
-        <button className="icon-button" onClick={() => turn(1)} aria-label="Next month"><ForwardIcon /></button>
+        <h2 aria-live="polite">{month.title}</h2>
+        <button className="pill" onClick={() => { month.showToday(); onDay(now); }}>Today</button>
+        <button className="icon-button" onClick={() => month.turn(-1)} aria-label="Previous month"><BackIcon /></button>
+        <button className="icon-button" onClick={() => month.turn(1)} aria-label="Next month"><ForwardIcon /></button>
       </header>
       <div className="calendar-grid">
-        {days.slice(0, 7).map((d) => (
-          <span key={d} className="weekday" aria-hidden="true">{toDate(d).toLocaleDateString([], { weekday: "short" })}</span>
-        ))}
-        {days.map((d) => {
+        {month.weekdays.map((name) => <span key={name} className="weekday" aria-hidden="true">{name}</span>)}
+        {month.days.map((d) => {
           const due = byDay.get(d) ?? [];
           const left = due.filter((t) => !t.completed_at).length;
-          const classes = ["day-cell", d.slice(0, 7) !== month.slice(0, 7) && "outside", d === now && "now", d === day && "chosen"];
+          const classes = ["day-cell", !month.contains(d) && "outside", d === now && "now", d === day && "chosen"];
           return (
             <div key={d} className={classes.filter(Boolean).join(" ")}>
               <button className="day-button" aria-pressed={d === day} onClick={() => onDay(d)}

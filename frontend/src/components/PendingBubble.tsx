@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { formatSize } from "../format";
 import type { PendingMessage } from "../types";
-import { FileIcon } from "./Icons";
+import { ClockIcon, CloseIcon, FileIcon, RetryIcon, TrashIcon, WarningIcon } from "./Icons";
 import { linkify } from "./RichText";
 
 /** A temporary address for showing a file that is still on this device. */
@@ -46,17 +46,17 @@ export function PendingBubble({ item, onRetry, onDiscard }: {
           )}
           {item.text && <div className="text">{linkify(item.text)}</div>}
           {file && !failed && <progress value={progress} aria-label="Upload progress" />}
-          <time>{status(item)}</time>
+          <time>{failed ? <WarningIcon /> : <ClockIcon />}{status(item)}</time>
         </div>
         {failed && (
           <div className="failed-actions">
-            <button onClick={() => onRetry(item)}>Retry</button>
-            <button onClick={() => onDiscard(item.key)}>Discard</button>
+            <button onClick={() => onRetry(item)}><RetryIcon />Retry</button>
+            <button onClick={() => onDiscard(item.key)}><TrashIcon />Discard</button>
           </div>
         )}
         {file && !failed && progress < 1 && (
           <div className="failed-actions">
-            <button onClick={() => onDiscard(item.key)}>Cancel</button>
+            <button onClick={() => onDiscard(item.key)}><CloseIcon />Cancel</button>
           </div>
         )}
       </div>
