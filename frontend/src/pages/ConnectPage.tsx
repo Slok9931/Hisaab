@@ -81,7 +81,8 @@ export function ConnectPage({ user, status, message, run, onDisconnect, onLogout
             <p className="fine-print">
               This gives Hisaab's server full access to your Telegram account. Your details are stored
               encrypted, and Hisaab only opens the chat with the bot you choose. Continue only if you
-              trust whoever runs this site. You can disconnect at any time.
+              trust whoever runs this site. You can disconnect at any time. Hisaab isn't affiliated with
+              Telegram. <a href="/privacy.html" target="_blank">What is stored</a>
             </p>
           </form>
         )}

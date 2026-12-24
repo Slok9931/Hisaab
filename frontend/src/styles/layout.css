@@ -12,6 +12,10 @@
 .login-card p { font-size: 17px; line-height: 1.6; color: var(--muted); }
 .login-card .notice { padding: 12px 14px; border-radius: 12px; font-size: 14.5px; color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
 .login-card small { font-size: 13.5px; color: var(--muted); }
+.login-about { max-width: 440px; font-size: 13.5px; color: var(--muted); }
+.login-about p { margin: 0 0 8px; }
+.login-about nav { display: flex; gap: 18px; }
+.login-about a { padding: 6px 0; color: var(--accent); font-weight: 600; }
 .google-button { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; padding: 14px 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); font-size: 16px; font-weight: 600; text-decoration: none; box-shadow: var(--shadow-bubble); transition: border-color 0.15s, box-shadow 0.15s; }
 .google-button:hover { border-color: var(--accent); box-shadow: var(--shadow-float); }
 .login-preview { margin: 16px 16px 16px 0; display: grid; place-items: center; padding: 48px; border-radius: 28px; background: radial-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1px) 0 0 / 22px 22px, var(--teal); }

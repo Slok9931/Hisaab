@@ -28,6 +28,16 @@ export function LoginPage() {
           <a className="google-button" href="/api/auth/login"><GoogleIcon /> Continue with Google</a>
           <small>Next, you'll connect your own Telegram account.</small>
         </div>
+        <footer className="login-about">
+          <p>
+            Hisaab is a personal, open-source project. It connects to your Telegram account so you can
+            chat with your own bot here. It isn't made by or affiliated with Telegram or Google.
+          </p>
+          <nav aria-label="About Hisaab">
+            <a href="/privacy.html">Privacy</a>
+            <a href="https://github.com/Slok9931/Hisaab" target="_blank" rel="noreferrer noopener">Source code</a>
+          </nav>
+        </footer>
       </section>
       <section className="login-preview" aria-hidden="true">
         <div className="sample">
