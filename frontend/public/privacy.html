@@ -12,8 +12,8 @@
       <a href="/">Back to Hisaab</a>
       <h1>Privacy</h1>
       <p>
-        Hisaab is a personal, open-source web app for chatting with your own Telegram bot. It isn't
-        made by or affiliated with Telegram or Google.
+        Hisaab is a personal, open-source web app for chatting with your own Telegram bot
+        and keeping your tasks. It isn't made by or affiliated with Telegram or Google.
       </p>
 
       <h2>Why it needs your Telegram account</h2>
@@ -29,11 +29,13 @@
         <li>Your Google account's ID, to recognise you.</li>
         <li>Your Telegram API ID, API hash and sign-in session, encrypted.</li>
         <li>The bot you chose and when you connected.</li>
+        <li>Your tasks: names, notes, steps, sections, dates, reminders and your time zone. Hisaab
+          doesn't encrypt these, so whoever runs this site could read them.</li>
         <li>In your browser: a sign-in cookie with your Google name, email and picture, which lasts
           7 days, plus unsent drafts, your notification setting and temporary copies of photos and
           files you open. Signing out clears the cookie, drafts and temporary copies.</li>
         <li>If you turn on notifications: this browser's notification address, encrypted. It is
-          deleted when you turn them off, sign out or disconnect Telegram.</li>
+          deleted when you turn them off or sign out.</li>
       </ul>
 
       <h2>What is not stored</h2>
@@ -46,16 +48,20 @@
       <h2>Notifications</h2>
       <p>
         These are off until you turn them on. Each one shows the bot's name and the start of the
-        message, or a reaction, so it may appear on your lock screen. It travels through your browser's notification
+        message, a reaction, or the name of a task you set a reminder for, so it may appear on your lock screen. It travels through your browser's notification
         service, such as Google's or Apple's, encrypted so that the service can't read it. While
-        they are on, the server stays connected to your Telegram so that it notices new messages.
+        they are on and Telegram is connected, the server stays connected to your Telegram so that it
+        notices new messages.
       </p>
 
       <h2>Removing your data</h2>
       <p>
         Choose <strong>Disconnect Telegram</strong> in the chat's menu. This ends the session and
-        deletes your stored details. You can also end the session in Telegram under Settings &gt;
+        deletes your stored Telegram details. You can also end the session in Telegram under Settings &gt;
         Devices.
+      </p>
+      <p>
+        Your tasks are kept until you delete them. Deleting a task removes it from the database.
       </p>
 
       <h2>Questions</h2>

@@ -5,9 +5,10 @@ import { Composer } from "../components/Composer";
 import { MoreIcon, SearchIcon } from "../components/Icons";
 import { Lightbox } from "../components/Lightbox";
 import { MessageList } from "../components/MessageList";
+import { NotificationsItem } from "../components/NotificationsItem";
 import { Popover, usePopover } from "../components/Popover";
 import { SearchPanel } from "../components/SearchPanel";
-import { needsInstall, useAlerts } from "../hooks/useAlerts";
+import { useAlerts } from "../hooks/useAlerts";
 import { useBot } from "../hooks/useBot";
 import { useChat } from "../hooks/useChat";
 import { useSounds } from "../hooks/useSounds";
@@ -25,7 +26,7 @@ export function ChatPage({ onAccessLost, onChangeBot, onDisconnect, onLogout }: 
   const settings = usePopover();
   const chat = useChat(onAccessLost);
   const { send, edit, remove, react, press, loadUntil, setNotice, live } = chat;
-  const alerts = useAlerts(chat.messages, bot, setNotice);
+  useAlerts(chat.messages, bot);
   const sounds = useSounds(chat.messages);
   const [files, setFiles] = useState<File[]>([]);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
@@ -158,15 +159,10 @@ export function ChatPage({ onAccessLost, onChangeBot, onDisconnect, onLogout }: 
         <Popover anchor={settings.anchor} label="Telegram settings" onClose={settings.close}>
           <div className="menu-items plain-menu">
             <span>@{bot.username}</span>
-            {alerts.supported && (
-              <button role="switch" aria-checked={alerts.on} disabled={alerts.busy} onClick={() => void alerts.toggle()}>
-                Notifications <i className="toggle" aria-hidden="true" />
-              </button>
-            )}
+            <NotificationsItem onProblem={setNotice} />
             <button role="switch" aria-checked={sounds.on} onClick={sounds.toggle}>
               Message sounds <i className="toggle" aria-hidden="true" />
             </button>
-            {needsInstall && <span>For notifications, add Hisaab to your home screen from the Share menu</span>}
             <button onClick={onChangeBot}>Change bot</button>
             <button className="mobile-only" onClick={onLogout}>Sign out</button>
             <button className="danger" onClick={disconnect}>Disconnect Telegram</button>

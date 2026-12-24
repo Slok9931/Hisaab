@@ -34,8 +34,10 @@ export async function stopPush() {
   await api.push.remove(subscription.endpoint);
 }
 
-/** Removes notifications you no longer need to read. */
-export async function clearNotifications() {
+/** Removes a task's reminder, or otherwise everything about the chat, once you have seen it. */
+export async function clearNotifications(task?: string) {
   const registration = await navigator.serviceWorker?.getRegistration();
-  for (const shown of (await registration?.getNotifications()) ?? []) shown.close();
+  for (const shown of (await registration?.getNotifications()) ?? []) {
+    if (task ? shown.tag === `task-${task}` : !shown.tag.startsWith("task-")) shown.close();
+  }
 }

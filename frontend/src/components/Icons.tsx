@@ -17,6 +17,12 @@ export const WalletIcon = () => (
   <Icon><path d="M4 6h14v3M4 6v13h17V9H4" /><path d="M16 14h.01" /></Icon>
 );
 export const TasksIcon = () => <Icon><path d="m4 7 2 2 3-4M4 17l2 2 3-4M13 7h7M13 17h7" /></Icon>;
+export const PlusIcon = () => <Icon><path d="M12 5v14M5 12h14" /></Icon>;
+export const BackIcon = () => <Icon><path d="m15 5-7 7 7 7" /></Icon>;
+export const ForwardIcon = () => <Icon><path d="m9 5 7 7-7 7" /></Icon>;
+export const BellIcon = () => <Icon><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 21h4" /></Icon>;
+export const RepeatIcon = () => <Icon><path d="M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3" /></Icon>;
+export const CalendarIcon = () => <Icon><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M4 10h16M8 3v4M16 3v4" /></Icon>;
 export const LogoutIcon = () => <Icon><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" /></Icon>;
 export const SendIcon = () => <Icon><path d="m4 12 16-8-6 16-3-7-7-1Z" /></Icon>;
 export const DownIcon = () => <Icon><path d="M12 5v14M6 13l6 6 6-6" /></Icon>;

@@ -9,6 +9,7 @@ import "./styles/base.css";
 import "./styles/layout.css";
 import "./styles/chat.css";
 import "./styles/connect.css";
+import "./styles/tasks.css";
 
 followKeyboard();
 prepareSounds();

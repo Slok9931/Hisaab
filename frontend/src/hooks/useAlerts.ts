@@ -1,29 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError, avatarUrl } from "../api";
-import { isTouch } from "../device";
+import { useEffect, useRef } from "react";
+import { avatarUrl } from "../api";
 import { summary } from "../format";
-import {
-  clearNotifications, NOTIFICATIONS_KEY as KEY, pushSupported, startPush, stopPush,
-} from "../push";
+import { clearNotifications } from "../push";
 import type { Bot, Message } from "../types";
+import { useNotifications } from "./useNotifications";
 
 const TITLE = "Hisaab";
 
-const supported = "Notification" in window;
-const allowed = () => supported && Notification.permission === "granted";
-
-/** iPhones only offer notifications to a site on the home screen. */
-export const needsInstall =
-  !supported && /iPhone|iPad/.test(navigator.userAgent) && !("standalone" in navigator && navigator.standalone);
-
 /**
- * While the page is in the background: counts new messages in the tab, and can notify you.
- * Where the browser has no push service, that only works while the page is open.
+ * While the page is in the background: counts new messages in the tab, and notifies you if the
+ * browser has no push service that would do it.
  */
-export function useAlerts(messages: Message[], bot: Bot, onProblem: (message: string) => void) {
-  const [on, setOn] = useState(() => allowed() && localStorage.getItem(KEY) === "on");
-  const [busy, setBusy] = useState(false);
-  const push = useRef(false);
+export function useAlerts(messages: Message[], bot: Bot) {
+  const { on, push } = useNotifications();
   const newest = useRef<number | null>(null);
   const missed = useRef(0);
 
@@ -48,13 +37,7 @@ export function useAlerts(messages: Message[], bot: Bot, onProblem: (message: st
     } catch {
       // Phones only allow notifications from installed apps. The tab still shows the count.
     }
-  }, [messages, bot, on]);
-
-  // Runs on every visit, in case the browser or the server has dropped the registration.
-  useEffect(() => {
-    if (!on || !pushSupported) return;
-    startPush().then(() => (push.current = true), () => undefined);
-  }, [on]);
+  }, [messages, bot, on, push]);
 
   useEffect(() => {
     const seen = () => {
@@ -70,33 +53,4 @@ export function useAlerts(messages: Message[], bot: Bot, onProblem: (message: st
       document.title = TITLE;
     };
   }, []);
-
-  const toggle = useCallback(async () => {
-    setBusy(true);
-    try {
-      if (on) {
-        localStorage.removeItem(KEY);
-        setOn(false);
-        push.current = false;
-        return await stopPush();
-      }
-      if ((await Notification.requestPermission()) !== "granted") {
-        return onProblem("Allow notifications for this site in your browser settings first");
-      }
-      push.current = pushSupported && (await startPush().then(() => true, () => false));
-      if (!push.current && isTouch()) {
-        return onProblem("This browser couldn't turn on notifications. Try Chrome or Safari");
-      }
-      localStorage.setItem(KEY, "on");
-      setOn(true);
-      if (push.current) await api.push.test();
-      else onProblem("Notifications will only arrive while Hisaab is open in this browser");
-    } catch (cause) {
-      if (cause instanceof ApiError) onProblem(cause.message);
-    } finally {
-      setBusy(false);
-    }
-  }, [on, onProblem]);
-
-  return { supported, on, busy, toggle };
 }

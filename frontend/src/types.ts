@@ -75,6 +75,43 @@ export interface Message {
   buttons: BotButton[][];
 }
 
+export type Repeat = "none" | "daily" | "weekdays" | "weekly" | "monthly" | "yearly";
+
+export interface Step {
+  text: string;
+  done: boolean;
+}
+
+/** Dates are "2026-12-24" and times "17:30", on your own clock. */
+export interface Task {
+  id: string;
+  section_id: string | null;
+  title: string;
+  notes: string;
+  steps: Step[];
+  priority: number;
+  due_date: string | null;
+  due_time: string | null;
+  repeat: Repeat;
+  remind_local: string | null;
+  created_at: string;
+  completed_at: string | null;
+}
+
+/** What you can set on a task. */
+export type TaskFields = Omit<Task, "id" | "created_at" | "completed_at">;
+export type TaskChange = Partial<TaskFields> & { done?: boolean };
+
+export interface TaskSection {
+  id: string;
+  name: string;
+}
+
+export interface TaskList {
+  sections: TaskSection[];
+  tasks: Task[];
+}
+
 export type SendMode = "auto" | "file" | "voice";
 
 export interface PendingMessage {

@@ -39,12 +39,13 @@ export function Popover(props: Props) {
   return sheet ? <Sheet {...props} /> : <Floating {...props} />;
 }
 
-function Sheet({ label, onClose, children }: Props) {
+export function Sheet({ label, onClose, children }: Omit<Props, "anchor">) {
   const dialog = useRef<HTMLDialogElement>(null);
   const slideAway = useDragDown(dialog, onClose);
   useLayoutEffect(() => {
     dialog.current!.showModal();
-    dialog.current!.focus(); // Not the first button, which would look selected.
+    // Not the first button, which would look selected.
+    (dialog.current!.querySelector<HTMLElement>("[data-focus]") ?? dialog.current!).focus();
   }, []);
   return (
     <dialog

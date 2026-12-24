@@ -1,3 +1,4 @@
+import type { Route } from "../hooks/useRoute";
 import type { User } from "../types";
 import { BriefcaseIcon, ChatIcon, LogoutIcon, TasksIcon, WalletIcon } from "./Icons";
 import { Logo } from "./Logo";
@@ -5,10 +6,27 @@ import { Logo } from "./Logo";
 const UPCOMING = [
   { label: "Expenses", icon: <WalletIcon /> },
   { label: "Jobs", icon: <BriefcaseIcon /> },
-  { label: "Tasks", icon: <TasksIcon /> },
 ];
 
-export function Sidebar({ user, onLogout }: { user: User; onLogout: () => void }) {
+const PAGES = [
+  { page: "chat", label: "Chat", icon: <ChatIcon /> },
+  { page: "tasks", label: "Tasks", icon: <TasksIcon /> },
+];
+
+/** The bar at the bottom of the screen on phones. */
+export function TabBar({ page }: { page: Route["page"] }) {
+  return (
+    <nav className="tab-bar" aria-label="Main">
+      {PAGES.map((item) => (
+        <a key={item.page} href={`#${item.page}`} aria-current={item.page === page ? "page" : undefined}>
+          {item.icon} {item.label}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+export function Sidebar({ user, page, onLogout }: { user: User; page: Route["page"]; onLogout: () => void }) {
   return (
     <aside className="sidebar">
       <div className="brand">
@@ -16,7 +34,12 @@ export function Sidebar({ user, onLogout }: { user: User; onLogout: () => void }
         <span>Hisaab</span>
       </div>
       <nav aria-label="Main">
-        <span className="nav-item active" aria-current="page"><ChatIcon /> Chat</span>
+        {PAGES.map((item) => (
+          <a key={item.page} href={`#${item.page}`} aria-current={item.page === page ? "page" : undefined}
+            className={item.page === page ? "nav-item active" : "nav-item"}>
+            {item.icon} {item.label}
+          </a>
+        ))}
         <h2>Coming soon</h2>
         {UPCOMING.map((item) => (
           <span key={item.label} className="nav-item upcoming">{item.icon} {item.label}</span>

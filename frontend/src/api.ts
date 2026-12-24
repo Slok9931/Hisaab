@@ -1,5 +1,6 @@
 import type {
-  Bot, BotInfo, History, Message, PendingMessage, SendMode, TelegramStatus, Updates, User,
+  Bot, BotInfo, History, Message, PendingMessage, SendMode, Task, TaskChange, TaskList, TaskSection,
+  TelegramStatus, Updates, User,
 } from "./types";
 
 export const MAX_FILE_MB = 50;
@@ -36,6 +37,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!response.ok) throw toError(response.status, await response.json().catch(() => null));
   return response.status === 204 ? (undefined as T) : response.json();
 }
+
+const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const send = <T>(method: string, path: string, body?: unknown) =>
   request<T>(path, { method, body: body ? JSON.stringify(body) : undefined });
@@ -85,6 +88,18 @@ export const api = {
     add: (subscription: PushSubscriptionJSON) => send<void>("POST", "/push/devices", subscription),
     remove: (endpoint: string) => send<void>("DELETE", "/push/devices", { endpoint }),
     test: () => send<void>("POST", "/push/test"),
+  },
+  tasks: {
+    all: () => request<TaskList>("/tasks"),
+    add: (task: TaskChange) => send<Task>("POST", "/tasks", { ...task, timezone: timezone() }),
+    change: (id: string, change: TaskChange) =>
+      send<Task>("PATCH", `/tasks/${id}`, { ...change, timezone: timezone() }),
+    remove: (id: string) => send<void>("DELETE", `/tasks/${id}`),
+    removeCompleted: () => send<void>("DELETE", "/tasks/completed"),
+    addSection: (name: string) => send<TaskSection>("POST", "/tasks/sections", { name }),
+    renameSection: (id: string, name: string) =>
+      send<TaskSection>("PATCH", `/tasks/sections/${id}`, { name }),
+    removeSection: (id: string) => send<void>("DELETE", `/tasks/sections/${id}`),
   },
   info: () => request<BotInfo>("/chat/info"),
   updates: (since: number | null, signal: AbortSignal) =>
