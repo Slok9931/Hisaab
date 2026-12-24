@@ -25,8 +25,12 @@
 .read svg { width: 17px; }
 
 /* Cards */
-.money-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(290px, 1fr); gap: 16px; align-items: start; }
-.money-grid > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.money-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(290px, 1fr); gap: 16px; }
+.money-grid > div { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+/* Both columns end at the same height: the last card of each takes what is left */
+.trend, .recent, .categories:last-child { flex: 1 0 auto; display: flex; flex-direction: column; }
+.trend .bar-chart { flex: 1 0 180px; }
+.recent .entries { flex: 1 0 auto; }
 /* In one column: what matters most first */
 .budget { order: 1; } .categories { order: 2; } .coming { order: 3; } .trend { order: 4; } .sources { order: 5; } .recent { order: 6; }
 .money-card { padding: 16px 20px 18px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-bubble); }
@@ -181,6 +185,17 @@
 .icon-grid button { display: grid; place-items: center; height: 38px; border-radius: 11px; color: var(--muted); }
 .icon-grid [aria-checked="true"] { color: var(--accent); background: var(--accent-soft); }
 
+@media (min-width: 1181px) {
+  .recent .entries { flex-basis: 0; overflow: hidden; }
+  .trend + .recent.all { flex-grow: 0; } /* The chart takes it instead */
+  .recent.all .entries { flex: none; }
+  .recent .rows-1 { min-height: 54px; } .recent .rows-2 { min-height: 107px; } .recent .rows-3 { min-height: 160px; }
+  .recent .rows-4 { min-height: 213px; } .recent .rows-5 { min-height: 266px; }
+  .recent .entry strong, .recent .entry small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sources .by-category { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .sources .donut { width: 180px; margin-inline: auto; }
+  .sources .donut .chart { height: 180px; }
+}
 @media (max-width: 1180px) {
   .money-grid { grid-template-columns: minmax(0, 1fr); }
   .money-grid > div { display: contents; }

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ALL, byCategory, FALLBACK, daysIn, findCategory, freshTrend, money, monthName, moveMonth, perMonth, runningTotal, spentIn, sum,
   thisMonth, titleOf, totalSpent,
@@ -40,7 +40,7 @@ function MonthLine({ book }: { book: Book }) {
   const before = moveMonth(month, -1);
   const build = useCallback((colour: Colours) => {
     const now = runningTotal(spent, days).map((v, i) => (i < until ? v / 100 : null));
-    const then = runningTotal(previous, daysIn(before)).map((v) => v / 100);
+    const then = previous.length ? runningTotal(previous, daysIn(before)).map((v) => v / 100) : [];
     const budget = budgets[ALL];
     const full = (value: number) => money(Math.round(value * 100), currency);
     const line = { type: "line", symbol: "circle", symbolSize: 8, showSymbol: false, lineStyle: { width: 2 } };
@@ -83,7 +83,7 @@ function MonthLine({ book }: { book: Book }) {
     <>
       <Chart className="line-chart" build={build}
         label={`Spending adding up to ${money(sum(spent), currency)} in ${monthName(month)}, against ${money(sum(previous), currency)} in all of ${monthName(before)}`} />
-      <p className="legend"><span><i className="now" />{monthName(month)}</span><span><i className="before" />{monthName(before)}</span></p>
+      <p className="legend"><span><i className="now" />{monthName(month)}</span>{previous.length > 0 && <span><i className="before" />{monthName(before)}</span>}</p>
     </>
   );
 }
@@ -188,6 +188,35 @@ export function MonthBars({ trend, month, currency, only, onMonth }: {
   );
 }
 
+/** The last entries: as many as it takes to end level with the column next to it, or a few when there is only one column. */
+function Latest({ book, onEntry, onAll }: { book: Book; onEntry: (entry: Entry) => void; onAll: () => void }) {
+  const { entries, month } = book;
+  const list = useRef<HTMLUListElement>(null);
+  const [room, setRoom] = useState(RECENT);
+  useLayoutEffect(() => {
+    const el = list.current!;
+    const column = el.closest(".money-grid > div")!;
+    const measure = () => {
+      const row = el.firstElementChild?.getBoundingClientRect().height;
+      if (!row) return;
+      setRoom(getComputedStyle(column).display === "contents" ? RECENT : Math.max(RECENT, Math.floor((el.clientHeight + 1) / row)));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const all = entries.length <= room;
+  return (
+    <Card className={all ? "recent all" : "recent"} title="Latest" icon={<WalletIcon />} more={{ label: "All entries", go: onAll }}>
+      <ul ref={list} className={`entries rows-${Math.min(entries.length, RECENT)}`}>
+        {entries.slice(0, room).map((e) => <EntryRow key={e.id} entry={e} book={book} showDay onOpen={onEntry} />)}
+      </ul>
+      {all && <p className="card-note">That is everything in {monthName(month)}</p>}
+    </Card>
+  );
+}
+
 /** Short enough for a small box: without the hundredths, and "₹12.3L" when it is very much. */
 const brief = (amount: number, currency: string) =>
   amount >= 100_000_000 ? money(amount, currency, "short") : money(Math.round(amount / 100) * 100, currency);
@@ -215,6 +244,16 @@ export function Overview({ book, onEntry, onRule, onCategory, onMonth, onView }:
   const shownTrend = trend.some((t) => t.income || totalSpent(t));
   const coming = current ? book.rules.slice(0, COMING) : [];
 
+  const trendCard = shownTrend && (
+    <Card className="trend" title="The last 12 months" icon={<TrendIcon />}><MonthBars trend={trend} month={month} currency={currency} onMonth={onMonth} /></Card>
+  );
+  // Where the chart of months goes, so that the columns are about as long: on the right when there are few
+  // entries to fill it with. Roughly how tall the cards are, in pixels:
+  const kinds = (kind: Kind) => new Set(entries.filter((e) => e.kind === kind).map((e) => e.category)).size;
+  const left = spent > 0 ? 470 + 80 + Math.max(200, 55 * kinds("expense")) : 210;
+  const right = 160 + (coming.length && 125 + 53 * coming.length) + (income && 270 + 55 * kinds("income")) + (entries.length && 100 + 53 * entries.length);
+  const trendRight = left > right;
+
   return (
     <div className="money-grid">
       <div>
@@ -228,7 +267,7 @@ export function Overview({ book, onEntry, onRule, onCategory, onMonth, onView }:
           )}
           <dl>
             <div><dt>Income</dt><dd>{brief(income, currency)}</dd></div>
-            <div><dt>{income >= spent ? "Left over" : "Overspent"}</dt><dd className={income > 0 && income < spent ? "over" : ""}>{income ? brief(Math.abs(income - spent), currency) : "–"}</dd></div>
+            <div><dt>{!income || income >= spent ? "Left over" : "Overspent"}</dt><dd className={income > 0 && income < spent ? "over" : ""}>{income ? brief(Math.abs(income - spent), currency) : "–"}</dd></div>
             <div><dt>A day</dt><dd>{brief(spent / passed, currency)}</dd></div>
           </dl>
           {(spent > 0 || book.previous.length > 0) && <MonthLine book={book} />}
@@ -238,13 +277,7 @@ export function Overview({ book, onEntry, onRule, onCategory, onMonth, onView }:
           <Card className="categories" title="Where it went" icon={<PieIcon />}><Donut book={book} kind="expense" onCategory={onCategory} /></Card>
         )}
 
-        {income > 0 && (
-          <Card className="sources" title="Where it came from" icon={<CoinsIcon />}><Donut book={book} kind="income" onCategory={onCategory} /></Card>
-        )}
-
-        {shownTrend && (
-          <Card className="trend" title="The last 12 months" icon={<TrendIcon />}><MonthBars trend={trend} month={month} currency={currency} onMonth={onMonth} /></Card>
-        )}
+        {!trendRight && trendCard}
       </div>
       <div>
         <Card className="budget" title="Budget" icon={<TargetIcon />} more={{ label: "All budgets", go: () => onView("budgets") }}>
@@ -270,11 +303,13 @@ export function Overview({ book, onEntry, onRule, onCategory, onMonth, onView }:
           </Card>
         )}
 
-        {entries.length > 0 && (
-          <Card className="recent" title="Latest" icon={<WalletIcon />} more={{ label: "All entries", go: () => onView("entries") }}>
-            <ul className="entries">{entries.slice(0, RECENT).map((e) => <EntryRow key={e.id} entry={e} book={book} showDay onOpen={onEntry} />)}</ul>
-          </Card>
+        {income > 0 && (
+          <Card className="sources" title="Where it came from" icon={<CoinsIcon />}><Donut book={book} kind="income" onCategory={onCategory} /></Card>
         )}
+
+        {trendRight && trendCard}
+
+        {entries.length > 0 && <Latest book={book} onEntry={onEntry} onAll={() => onView("entries")} />}
       </div>
     </div>
   );
