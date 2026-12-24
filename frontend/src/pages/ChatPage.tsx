@@ -10,6 +10,7 @@ import { SearchPanel } from "../components/SearchPanel";
 import { needsInstall, useAlerts } from "../hooks/useAlerts";
 import { useBot } from "../hooks/useBot";
 import { useChat } from "../hooks/useChat";
+import { useSounds } from "../hooks/useSounds";
 import type { Message, MessageActions, SendMode } from "../types";
 
 const MAX_FILES = 10;
@@ -25,6 +26,7 @@ export function ChatPage({ onAccessLost, onChangeBot, onDisconnect, onLogout }: 
   const chat = useChat(onAccessLost);
   const { send, edit, remove, react, press, loadUntil, setNotice, live } = chat;
   const alerts = useAlerts(chat.messages, bot, setNotice);
+  const sounds = useSounds(chat.messages);
   const [files, setFiles] = useState<File[]>([]);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [editing, setEditing] = useState<Message | null>(null);
@@ -161,6 +163,9 @@ export function ChatPage({ onAccessLost, onChangeBot, onDisconnect, onLogout }: 
                 Notifications <i className="toggle" aria-hidden="true" />
               </button>
             )}
+            <button role="switch" aria-checked={sounds.on} onClick={sounds.toggle}>
+              Message sounds <i className="toggle" aria-hidden="true" />
+            </button>
             {needsInstall && <span>For notifications, add Hisaab to your home screen from the Share menu</span>}
             <button onClick={onChangeBot}>Change bot</button>
             <button className="mobile-only" onClick={onLogout}>Sign out</button>

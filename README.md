@@ -29,6 +29,7 @@ through the server and never stored on it.
 - Search, jump to a replied message, typing status and read ticks
 - Unread count in the tab, and notifications for messages and reactions on phones and computers, even when Hisaab is closed. Turn
   them on in the **⋯** menu
+- Sounds for sent and received messages, on by default on phones
 - On phones: hold a message for its menu, swipe it right to reply, and swipe between photos
 
 Opening the chat marks Instinct's messages as read in Telegram.

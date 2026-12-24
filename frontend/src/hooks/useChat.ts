@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorMessage, isAccessLost, MAX_CAPTION } from "../api";
+import { playSent } from "../sounds";
 import type { ApiError } from "../api";
 import type { BotInfo, History, Message, PendingMessage, SendMode, Updates } from "../types";
 
@@ -187,6 +188,7 @@ export function useChat(onAccessLost: (cause: ApiError) => void) {
           const sent = await sending;
           update((all) => (all.some((m) => m.id === sent.id) ? all : [...all, sent]));
           discard(item.key);
+          if (!document.hidden) playSent();
         } catch (cause) {
           if (isAbort(cause)) return;
           patchPending(item.key, { failed: true });
