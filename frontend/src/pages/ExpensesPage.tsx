@@ -15,6 +15,7 @@ import { Banner } from "../components/ui/Banner";
 import { Columns, Split } from "../components/ui/Columns";
 import { useConfirm } from "../components/ui/Confirm";
 import { Options } from "../components/ui/Options";
+import { SidePanel } from "../components/ui/SidePanel";
 import { isPhone } from "../device";
 import {
   budgetWarning, CURRENCIES, currencyName, findCategory, freshTrend, money, monthName, moveMonth, perMonth, readLine,
@@ -384,9 +385,7 @@ export function ExpensesPage({ onSignedOut }: { onSignedOut: () => void }) {
       </div>
       {editor && (phone
         ? <Sheet key={editingId ?? "new"} label={editorName} onClose={close}>{editor}</Sheet>
-        : <aside className="editor-panel" aria-label={editorName} onKeyDown={(e) => {
-            if (e.key === "Escape" && !document.querySelector(":popover-open, dialog[open]")) close();
-          }}>{editor}</aside>)}
+        : <SidePanel label={editorName} onClose={close}>{editor}</SidePanel>)}
       {filter.anchor && book && (
         <Popover anchor={filter.anchor} label="Category" onClose={filter.close}>
           <div className="picker category-options">

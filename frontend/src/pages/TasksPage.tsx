@@ -16,6 +16,7 @@ import { CategoryIcon, COLOURS } from "../components/ui/CategoryIcon";
 import { Columns, Split } from "../components/ui/Columns";
 import { useConfirm } from "../components/ui/Confirm";
 import { Ring } from "../components/ui/Ring";
+import { SidePanel } from "../components/ui/SidePanel";
 import { isPhone } from "../device";
 import { useRoomy } from "../hooks/useRoomy";
 import { useTasks } from "../hooks/useTasks";
@@ -280,9 +281,6 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
   };
 
   const close = () => { setEditing(null); setAdding(null); };
-  const escape = (key: string) => {
-    if (key === "Escape" && !document.querySelector(":popover-open, dialog[open]")) close();
-  };
   const dueToday = open.filter((t) => t.due_date && t.due_date <= now).length;
   const doneToday = tasks.filter((t) => t.completed_at && toDay(new Date(t.completed_at)) === now).length;
   const editor = edited ? (
@@ -363,7 +361,7 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
       </div>
       {editor && (phone
         ? <Sheet label={edited ? "Edit task" : "New task"} onClose={close}>{editor}</Sheet>
-        : <aside className="editor-panel" aria-label={edited ? "Edit task" : "New task"} onKeyDown={(e) => escape(e.key)}>{editor}</aside>)}
+        : <SidePanel label={edited ? "Edit task" : "New task"} onClose={close}>{editor}</SidePanel>)}
       {settings.anchor && (
         <Popover anchor={settings.anchor} label="Task settings" onClose={settings.close}>
           <div className="menu-items plain-menu">

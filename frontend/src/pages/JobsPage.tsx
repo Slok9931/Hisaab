@@ -14,6 +14,7 @@ import {
 import { Popover, Sheet, usePopover } from "../components/Popover";
 import { Banner } from "../components/ui/Banner";
 import { useConfirm } from "../components/ui/Confirm";
+import { SidePanel } from "../components/ui/SidePanel";
 import { isPhone } from "../device";
 import { useJobs } from "../hooks/useJobs";
 import { useRoomy } from "../hooks/useRoomy";
@@ -234,9 +235,7 @@ export function JobsPage({ openId, onSignedOut }: { openId: string | null; onSig
       </div>
       {editor && (phone
         ? <Sheet key={activeId ?? "new"} label={editorName} onClose={close}>{editor}</Sheet>
-        : <aside className="editor-panel" aria-label={editorName} onKeyDown={(e) => {
-            if (e.key === "Escape" && !document.querySelector(":popover-open, dialog[open]")) close();
-          }}>{editor}</aside>)}
+        : <SidePanel label={editorName} onClose={close}>{editor}</SidePanel>)}
       {menu.anchor && (
         <Popover anchor={menu.anchor} label="More" onClose={menu.close}>
           <div className="menu-items plain-menu">
