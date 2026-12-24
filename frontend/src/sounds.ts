@@ -21,11 +21,38 @@ function wake() {
   if (context.state !== "running") void context.resume().catch(() => undefined);
 }
 
-/** A soft click, on phones only. */
+/** A solid knock, like a firm key: a low body, and a moment of noise where it hits. */
+function knock(audio: AudioContext) {
+  const start = audio.currentTime;
+  const end = start + 0.07;
+  // Phone speakers can't play much below this, so a deeper one would only sound weaker.
+  const body = new OscillatorNode(audio, { type: "triangle", frequency: 420 });
+  body.frequency.exponentialRampToValueAtTime(170, start + 0.04);
+  const bodyLevel = new GainNode(audio, { gain: 0 });
+  bodyLevel.gain.setValueAtTime(0, start);
+  bodyLevel.gain.linearRampToValueAtTime(0.32, start + 0.002);
+  bodyLevel.gain.exponentialRampToValueAtTime(0.0001, end);
+  body.connect(bodyLevel).connect(audio.destination);
+  body.start(start);
+  body.stop(end);
+
+  const noise = new AudioBuffer({ length: Math.ceil(audio.sampleRate * 0.012), sampleRate: audio.sampleRate });
+  const samples = noise.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) {
+    samples[i] = (Math.random() * 2 - 1) * (1 - i / samples.length) ** 3;
+  }
+  const hit = new AudioBufferSourceNode(audio, { buffer: noise });
+  hit.connect(new BiquadFilterNode(audio, { type: "lowpass", frequency: 2200 }))
+    .connect(new GainNode(audio, { gain: 0.22 }))
+    .connect(audio.destination);
+  hit.start(start);
+}
+
+/** On phones only. */
 export function playTap() {
   if (!isTouch()) return;
   wake();
-  const click = () => play([[1500, 650, 0]], 0.07, 0.04);
+  const click = () => { if (soundsOn() && context?.state === "running") knock(context); };
   if (!context || context.state === "running") return click();
   const tapped = performance.now();
   void context.resume().then(() => performance.now() - tapped < LATE_MS && click(), () => undefined);
@@ -48,15 +75,15 @@ export function setSounds(on: boolean) {
 }
 
 /** Each note is a pitch in hertz, sliding to a second one, and when it starts in seconds. */
-function play(notes: [from: number, to: number, at: number][], volume: number, length = 0.16) {
+function play(notes: [from: number, to: number, at: number][], volume: number) {
   // Not playing at all is better than playing late.
   if (!context || context.state !== "running" || !soundsOn()) return;
   for (const [from, to, at] of notes) {
     const start = context.currentTime + at;
-    const end = start + length;
+    const end = start + 0.16;
     const tone = new OscillatorNode(context, { frequency: from });
     const level = new GainNode(context, { gain: 0 });
-    tone.frequency.exponentialRampToValueAtTime(to, start + length / 2);
+    tone.frequency.exponentialRampToValueAtTime(to, start + 0.08);
     level.gain.setValueAtTime(0, start);
     level.gain.linearRampToValueAtTime(volume, start + 0.004);
     level.gain.exponentialRampToValueAtTime(0.0001, end);
