@@ -71,7 +71,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .icon-button { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%; color: var(--muted); }
-.icon-button:hover, .icon-button[aria-expanded="true"] { background: var(--hover); color: var(--text); }
+@media (hover: hover) { .icon-button:hover, .icon-button[aria-expanded="true"] { background: var(--hover); color: var(--text); } }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }

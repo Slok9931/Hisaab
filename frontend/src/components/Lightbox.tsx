@@ -12,7 +12,7 @@ export function Lightbox({ photos, openId, onOpen, onClose }: {
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const touchX = useRef<number | null>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const index = photos.findIndex((m) => m.id === openId);
   const photo = photos[index];
   const previous = photos[index - 1];
@@ -29,11 +29,18 @@ export function Lightbox({ photos, openId, onOpen, onClose }: {
       aria-label="Photo"
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      onTouchStart={(e) => { touchX.current = e.touches.length === 1 ? e.touches[0].clientX : null; }}
+      onTouchStart={(e) => {
+        const { clientX: x, clientY: y } = e.touches[0];
+        touch.current = e.touches.length === 1 ? { x, y } : null;
+      }}
       onTouchEnd={(e) => {
-        const moved = touchX.current === null ? 0 : e.changedTouches[0].clientX - touchX.current;
-        touchX.current = null;
+        const from = touch.current;
+        touch.current = null;
+        if (!from) return;
+        const moved = e.changedTouches[0].clientX - from.x;
+        const down = e.changedTouches[0].clientY - from.y;
         if ((window.visualViewport?.scale ?? 1) > 1.01) return; // Moving around a zoomed photo.
+        if (down > 2 * SWIPE_PX && down > 2 * Math.abs(moved)) return onClose();
         if (moved > SWIPE_PX && previous) onOpen(previous.id);
         if (moved < -SWIPE_PX && next) onOpen(next.id);
       }}

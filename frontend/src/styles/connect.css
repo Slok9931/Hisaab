@@ -17,9 +17,9 @@
 .connect-card .fine-print { font-size: 13px; line-height: 1.55; }
 .connect-message { margin-bottom: 20px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--marigold) 18%, transparent); font-size: 14.5px; }
 .primary-button { padding: 13px; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-size: 16px; font-weight: 600; }
-.primary-button:hover:not(:disabled) { filter: brightness(1.1); }
+@media (hover: hover) { .primary-button:hover:not(:disabled) { filter: brightness(1.1); } }
 .text-button { padding: 6px 0; font-size: 14px; color: var(--accent); font-weight: 550; }
-.text-button:hover { text-decoration: underline; }
+@media (hover: hover) { .text-button:hover { text-decoration: underline; } }
 .connect-card > .text-button, .connect-links { margin-top: 14px; }
 .connect-links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 @media (max-width: 560px) {

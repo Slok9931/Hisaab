@@ -158,7 +158,7 @@ export function ChatPage({ onAccessLost, onChangeBot, onDisconnect, onLogout }: 
             <span>@{bot.username}</span>
             {alerts.supported && (
               <button role="switch" aria-checked={alerts.on} disabled={alerts.busy} onClick={() => void alerts.toggle()}>
-                Notifications <small>{alerts.on ? "On" : "Off"}</small>
+                Notifications <i className="toggle" aria-hidden="true" />
               </button>
             )}
             {needsInstall && <span>For notifications, add Hisaab to your home screen from the Share menu</span>}

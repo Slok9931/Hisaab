@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { isPhone } from "../device";
+import { useDragDown } from "../hooks/useDragDown";
 
 const GAP = 6;
 const EDGE = 8;
@@ -40,6 +41,7 @@ export function Popover(props: Props) {
 
 function Sheet({ label, onClose, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const slideAway = useDragDown(dialog, onClose);
   useLayoutEffect(() => {
     dialog.current!.showModal();
     dialog.current!.focus(); // Not the first button, which would look selected.
@@ -51,7 +53,8 @@ function Sheet({ label, onClose, children }: Props) {
       tabIndex={-1}
       aria-label={label}
       onClose={onClose}
-      onClick={(event) => event.target === event.currentTarget && onClose()}
+      onCancel={(event) => { event.preventDefault(); slideAway(); }}
+      onClick={(event) => event.target === event.currentTarget && slideAway()}
     >
       <div className="sheet-body">{children}</div>
     </dialog>

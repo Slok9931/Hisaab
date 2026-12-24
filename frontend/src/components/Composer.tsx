@@ -13,6 +13,9 @@ import {
 import { useLocalImage } from "./PendingBubble";
 import { Popover, usePopover } from "./Popover";
 
+/** Pressing a button would otherwise take the focus, which hides a phone's keyboard. */
+const keepKeyboard = (event: { preventDefault: () => void }) => event.preventDefault();
+
 function Attachment({ file, onRemove }: { file: File; onRemove: () => void }) {
   const image = useLocalImage(file);
   return (
@@ -191,7 +194,7 @@ export function Composer(props: Props) {
           <button type="button" className="plain emoji-button" {...emoji.trigger} aria-label="Emoji" title="Emoji"><SmileIcon /></button>
         </div>
         {canSend || editing ? (
-          <button type="submit" className="primary" disabled={!canSend || saving} aria-label={editing ? "Save changes" : "Send message"}>
+          <button type="submit" className="primary" disabled={!canSend || saving} onMouseDown={keepKeyboard} aria-label={editing ? "Save changes" : "Send message"}>
             {editing ? <CheckIcon /> : <SendIcon />}
           </button>
         ) : (
