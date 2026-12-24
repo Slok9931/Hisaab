@@ -1,3 +1,4 @@
+import { readTopic, TOPICS } from "./topics";
 import type { Message } from "./types";
 
 export const formatTime = (iso: string) =>
@@ -35,8 +36,9 @@ const KIND_LABELS = {
 
 /** One line that stands for a message in replies and search results. */
 export function summary(message: Message) {
-  if (message.text) return message.text;
+  const { text, topic } = readTopic(message);
+  if (text) return text;
   const { media, extra } = message;
   if (media?.kind === "file") return media.name ?? "File";
-  return media ? KIND_LABELS[media.kind] : (extra?.label ?? "Message");
+  return media ? KIND_LABELS[media.kind] : (extra?.label ?? (topic ? TOPICS[topic].name : "Message"));
 }

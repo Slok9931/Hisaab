@@ -157,7 +157,7 @@ async def send_file(request: Request, gateway: TelegramGateway = Depends(get_gat
     async with request.form(max_files=1, max_fields=3) as form:
         file = form.get("file")
         mode = form.get("mode", "auto")
-        caption = str(form.get("caption", "")).strip()
+        caption = str(form.get("caption", "")).replace("\r\n", "\n").strip()  # as browsers send it
         reply_to = str(form.get("reply_to", ""))
         if not isinstance(file, UploadFile) or not file.size:
             raise HTTPException(422, "Choose a file that isn't empty")

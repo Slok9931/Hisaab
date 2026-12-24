@@ -105,7 +105,7 @@ export function NewsPage({ openId, onSignedOut }: { openId: string | null; onSig
     if (query !== null && !shown.length) return empty("Nothing found", "Try another word.", <SearchIcon />);
     if (!stories.length) {
       return empty("No news yet", "Your bot's stories appear here as soon as it adds one, and you get a notification for each.", <NewsIcon />,
-        <p className="empty-hint">It adds one by writing a message that starts with #news. The exact words are in <a href="#settings">Settings</a>.</p>);
+        <p className="empty-hint">To ask for some, choose News above the message box in the <a href="#chat">chat</a>.</p>);
     }
     return (
       <>

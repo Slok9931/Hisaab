@@ -17,7 +17,7 @@ from telethon.sessions import StringSession
 from app.accounts import Credentials
 from app.convert import audio_seconds, to_voice_note, video_details
 from app.failures import TelegramDisconnected
-from app.messages import Media, Message, summary, to_button, to_message
+from app.messages import Media, Message, has_topic, summary, to_button, to_message
 
 CHUNK = 512 * 1024
 UPLOAD_PART_KB = 512  # The most Telegram allows. Fewer round trips make uploads much faster.
@@ -377,7 +377,13 @@ class TelegramGateway:
         client = await self._connected()
         # parse_mode=None sends exactly what was typed, without Markdown rewriting.
         return to_message(
-            await client.send_message(self._peer, text, parse_mode=None, reply_to=reply_to)
+            await client.send_message(
+                self._peer,
+                text,
+                parse_mode=None,
+                reply_to=reply_to,
+                link_preview=not has_topic(text),  # The link to Hisaab isn't worth a picture.
+            )
         )
 
     async def send_file(
@@ -447,7 +453,9 @@ class TelegramGateway:
             raise LookupError("You can only edit your own messages")
         client = await self._connected()
         try:
-            edited = await client.edit_message(self._peer, message_id, text, parse_mode=None)
+            edited = await client.edit_message(
+                self._peer, message_id, text, parse_mode=None, link_preview=not has_topic(text)
+            )
         except MessageNotModifiedError:
             return to_message(raw)
         self._notify()

@@ -35,10 +35,8 @@ export function found(story: Story, words: string[]) {
   return words.every((word) => text.includes(word));
 }
 
-/** What to tell the bot. The server reads this format, see backend/app/news.py. */
-export const CHAT_INSTRUCTIONS = `From now on, whenever you have news for me, send each story as its own message here in exactly this format. It then appears on my News page and I get a notification.
-
-#news
+/** How the bot writes a story. The server reads this format, see backend/app/news.py. */
+export const NEWS_FORMAT = `#news
 Title: <the headline>
 What happened: <two or three sentences>
 Why it matters: <why I should care>

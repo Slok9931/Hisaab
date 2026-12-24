@@ -462,7 +462,8 @@ def test_only_the_bots_new_reactions_become_notifications():
         await change(3, reactions(fire), user=8)  # another chat
         await change(99, reactions(fire))
         await change(4, reactions(("me", "👍", 1), ("bot", "❤", 1), listed=False))
-        edited = types.Message(5, types.PeerUser(7), now, "Bus 40", out=True)
+        told = "[Hisaab: Expense]\nGo to Hisaab.\n\nMy message: Bus 40"
+        edited = types.Message(5, types.PeerUser(7), now, told, out=True)
         edited.reactions = reactions(fire)
         await gateway._on_update(types.UpdateEditMessage(edited, 0, 0))
         assert heard[-1].unseen()

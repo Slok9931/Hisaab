@@ -3,6 +3,7 @@ import { previewUrl } from "../api";
 import { colourEmoji, formatFull, formatTime, summary } from "../format";
 import { useBot } from "../hooks/useBot";
 import { useMessageGestures } from "../hooks/useMessageGestures";
+import { readTopic } from "../topics";
 import type { Message, MessageActions } from "../types";
 import { ForwardedIcon, LinkOutIcon, MoreIcon, ReplyIcon, TicksIcon } from "./Icons";
 import { KindIcon } from "./KindIcon";
@@ -10,6 +11,7 @@ import { MediaView } from "./MediaView";
 import { MessageMenu } from "./MessageMenu";
 import { Popover, usePopover } from "./Popover";
 import { RichText } from "./RichText";
+import { TopicLabel } from "./Topics";
 
 interface Props {
   message: Message;
@@ -32,12 +34,13 @@ export function MessageBubble({ message, original, read, highlighted, follows, f
   const row = useRef<HTMLDivElement>(null);
   const gestures = useMessageGestures(() => menu.openAt(row.current!), () => actions.reply(message));
   const { media, preview, extra } = message;
+  const { topic, prompt, text, entities } = readTopic(message);
   const bare = media?.kind === "sticker" || media?.kind === "round";
   const visual = media?.kind === "photo" || media?.kind === "video" || media?.kind === "gif";
   const time = `${message.edited ? "edited · " : ""}${formatTime(message.sent_at)}`;
   const sound = media?.kind === "voice" || media?.kind === "audio";
-  const inline = !preview && (!!message.text || sound);
-  const overlay = visual && !message.text && !preview;
+  const inline = !preview && (!!text || sound);
+  const overlay = visual && !text && !preview;
 
   const press = async (row: number, column: number) => {
     setBusy(true);
@@ -67,14 +70,15 @@ export function MessageBubble({ message, original, read, highlighted, follows, f
                 </span>
               </button>
             )}
+            {topic && <TopicLabel topic={topic} prompt={prompt} />}
             {media && <MediaView message={message} onOpenPhoto={actions.openPhoto} />}
             {extra && (extra.url
               ? <a href={extra.url} target="_blank" rel="noreferrer noopener">{extra.label} <LinkOutIcon /></a>
               : <span className="extra">{extra.label}</span>)}
-            {message.text && (
+            {text && (
               <RichText
-                text={message.text}
-                entities={message.entities}
+                text={text}
+                entities={entities}
                 onCommand={actions.send}
                 reserve={inline && <span className={message.outgoing ? "reserve ticked" : "reserve"} data-time={time} />}
               />

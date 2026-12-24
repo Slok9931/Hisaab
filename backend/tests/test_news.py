@@ -107,13 +107,6 @@ def test_too_many_in_an_hour(bot, sent, monkeypatch):
     assert len(sent) == 2
 
 
-def test_the_example(me, sent):  # noqa: F811
-    assert me.post("/api/news/example").status_code == 201
-    assert me.post("/api/news/example").status_code == 201
-    assert len(me.get("/api/news").json()) == 1
-    assert len(sent) == 2
-
-
 def test_reads_stories_from_messages():
     full, short = read_stories(
         """Good morning! Two things today.

@@ -132,7 +132,6 @@ export const api = {
     see: (ids: string[]) => send<void>("POST", "/news/seen", { ids }),
     change: (id: string, change: { seen?: boolean; saved?: boolean }) => send<Story>("PATCH", `/news/${id}`, change),
     remove: (id: string) => send<void>("DELETE", `/news/${id}`),
-    example: () => send<Story>("POST", "/news/example"),
   },
   info: () => request<BotInfo>("/chat/info"),
   updates: (since: number | null, signal: AbortSignal) =>

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { downloadUrl, mediaUrl } from "../api";
+import { readTopic } from "../topics";
 import type { Message } from "../types";
 import { BackIcon, CloseIcon, DownloadIcon, ForwardIcon } from "./Icons";
 
@@ -49,7 +50,7 @@ export function Lightbox({ photos, openId, onOpen, onClose }: {
         if (e.key === "ArrowRight" && next) onOpen(next.id);
       }}
     >
-      <img src={mediaUrl(photo)} alt={photo.text || "Photo"} />
+      <img src={mediaUrl(photo)} alt={readTopic(photo).text || "Photo"} />
       <div className="lightbox-tools">
         <a className="icon-button" href={downloadUrl(photo)} download aria-label="Download"><DownloadIcon /></a>
         <button className="icon-button" onClick={onClose} aria-label="Close"><CloseIcon /></button>

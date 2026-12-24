@@ -41,16 +41,6 @@
 .story-reader .primary-button { text-decoration: none; }
 
 /* Telling the bot, in the settings */
-.news-setup { font-size: 14.5px; }
-.news-setup p { color: var(--muted); }
-.news-setup b { color: var(--text); }
-.news-setup > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.news-setup .pill { display: flex; align-items: center; gap: 7px; }
-.news-setup .pill svg { width: 16px; height: 16px; }
-.news-setup .pill.filled { color: var(--on-accent); background: var(--accent); }
-.news-setup details { margin-top: 10px; }
-.news-setup summary { font-weight: 600; cursor: pointer; color: var(--accent); }
-.news-setup pre { max-height: 300px; margin: 8px 0 0; padding: 12px; overflow: auto; border-radius: 12px; font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--sunken); }
 
 @media (max-width: 820px) {
   .story-open strong { font-size: 17.5px; }

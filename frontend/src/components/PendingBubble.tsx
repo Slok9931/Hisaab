@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { formatSize } from "../format";
+import { readTopic } from "../topics";
 import type { PendingMessage } from "../types";
 import { ClockIcon, CloseIcon, FileIcon, RetryIcon, TrashIcon, WarningIcon } from "./Icons";
 import { linkify } from "./RichText";
+import { TopicLabel } from "./Topics";
 
 /** A temporary address for showing a file that is still on this device. */
 export function useLocalImage(file?: File) {
@@ -29,11 +31,13 @@ export function PendingBubble({ item, onRetry, onDiscard }: {
 }) {
   const { file, failed, progress = 0 } = item;
   const image = useLocalImage(file);
+  const { topic, prompt, text } = readTopic(item);
 
   return (
     <div className="row mine">
       <div className="stack">
         <div className={`bubble ${failed ? "failed" : "sending"}`}>
+          {topic && <TopicLabel topic={topic} prompt={prompt} />}
           {image && <img className="visual pending-image" src={image} alt={file!.name} />}
           {file && !image && (
             <div className="file">
@@ -44,7 +48,7 @@ export function PendingBubble({ item, onRetry, onDiscard }: {
               </span>
             </div>
           )}
-          {item.text && <div className="text">{linkify(item.text)}</div>}
+          {text && <div className="text">{linkify(text)}</div>}
           {file && !failed && <progress value={progress} aria-label="Upload progress" />}
           <time>{failed ? <WarningIcon /> : <ClockIcon />}{status(item)}</time>
         </div>

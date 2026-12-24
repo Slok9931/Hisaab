@@ -80,6 +80,10 @@
 .spoiler { padding: 0 3px; border-radius: 5px; background: currentColor; }
 .spoiler span { opacity: 0; }
 .forwarded, .extra { display: block; font-size: 13px; opacity: 0.75; }
+.topic-label { margin: 1px 0 4px; }
+.topic-label button { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px 2px 7px; border-radius: 99px; background: color-mix(in srgb, currentColor 14%, transparent); font-size: 12.5px; font-weight: 600; }
+.topic-label svg { width: 14px; height: 14px; }
+.topic-label p { margin: 5px 0 7px; padding-left: 9px; border-left: 2px solid color-mix(in srgb, currentColor 35%, transparent); font-size: 13px; opacity: 0.85; white-space: pre-wrap; }
 .quote, .link-preview { display: block; padding: 6px 11px; border-radius: 10px; background: var(--accent-soft); font-size: 13.5px; line-height: 1.4; text-align: left; text-decoration: none; }
 .mine .quote, .mine .link-preview { background: color-mix(in srgb, var(--mine-text) 14%, transparent); }
 .quote { width: 100%; margin: 1px 0 6px; }
@@ -94,7 +98,7 @@
 
 /* Media */
 .bubble.has-visual { padding: 4px; }
-.has-visual > :is(.text, .quote, .forwarded, .link-preview) { margin: 5px 9px 4px; width: auto; }
+.has-visual > :is(.text, .topic-label, .quote, .forwarded, .link-preview) { margin: 5px 9px 4px; width: auto; }
 .has-visual > time:not(.overlay, .inline) { margin: 2px 9px 4px; }
 /* The picture decides the width, and a caption wraps to fit it. */
 .has-visual > .text { width: 0; min-width: calc(100% - 18px); }
@@ -201,6 +205,12 @@
 .field { display: contents; }
 .composer-box { display: flex; align-items: flex-end; gap: 4px; padding: 7px; border-radius: 28px; }
 .composer-box:focus-within { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), var(--shadow-float); }
+.composer-box:not(.recording) { flex-wrap: wrap; }
+.composer-box .topics { flex: 0 0 100%; min-width: 0; display: flex; gap: 6px; padding: 3px 3px 2px; overflow-x: auto; scrollbar-width: none; }
+.composer-box .topics button { width: auto; height: 32px; display: flex; align-items: center; gap: 6px; padding: 0 12px 0 10px; border-radius: 99px; background: var(--sunken); color: var(--muted); font-size: 13.5px; font-weight: 550; transition: background 0.15s, color 0.15s; }
+.composer-box .topics [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.topics svg { width: 16px; height: 16px; }
+@media (hover: hover) { .composer-box .topics [aria-pressed="false"]:hover { background: var(--hover); color: var(--text); } }
 .composer textarea { flex: 1; min-width: 0; padding: 8px 6px; border: 0; outline: 0; resize: none; background: none; font-size: 16px; line-height: 1.5; }
 .composer textarea::placeholder, input::placeholder { color: var(--muted); opacity: 0.85; }
 .composer-box button { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%; }
@@ -254,8 +264,11 @@
   /* A rounded field with its own round button, as in other chat apps */
   .composer { padding: 4px 8px calc(8px + env(safe-area-inset-bottom)); }
   .composer-box:not(.recording) { gap: 7px; padding: 0; border-radius: 0; background: none; box-shadow: none; }
-  .field { flex: 1; min-width: 0; display: flex; align-items: flex-end; padding: 4px; border-radius: 25px; background: var(--surface); box-shadow: var(--shadow-bubble); }
+  .composer-box:not(.recording) { flex-wrap: nowrap; }
+  .field { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-end; padding: 4px; border-radius: 25px; background: var(--surface); box-shadow: var(--shadow-bubble); }
   .field textarea { padding-right: 12px; }
+  .composer-box .topics { gap: 5px; padding: 2px 2px 0; }
+  .composer-box .topics button { height: 34px; gap: 5px; padding: 0 9px 0 8px; font-size: 13px; }
   .composer-box .primary { width: 48px; height: 48px; }
   .emoji-button { display: none !important; } /* The keyboard has emoji. */
 }

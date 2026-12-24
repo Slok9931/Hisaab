@@ -5,6 +5,7 @@ import { isTouch } from "../device";
 import { formatDuration, formatSize, summary } from "../format";
 import { useBot } from "../hooks/useBot";
 import { useRecorder } from "../hooks/useRecorder";
+import { readTopic, TOPICS, withTopic, type TopicId } from "../topics";
 import type { BotInfo, Message, SendMode } from "../types";
 import { EmojiPicker } from "./EmojiPicker";
 import {
@@ -13,6 +14,7 @@ import {
 import { KindIcon } from "./KindIcon";
 import { useLocalImage } from "./PendingBubble";
 import { Popover, usePopover } from "./Popover";
+import { TopicChips } from "./Topics";
 
 /** Pressing a button would otherwise take the focus, which hides a phone's keyboard. */
 const keepKeyboard = (event: { preventDefault: () => void }) => event.preventDefault();
@@ -49,6 +51,12 @@ export function Composer(props: Props) {
   const draftKey = `draft:${bot.username}`;
   const [draft, setDraft] = useState(() => sessionStorage.getItem(draftKey) ?? "");
   useEffect(() => sessionStorage.setItem(draftKey, draft), [draftKey, draft]);
+  /** What the next message is about. It is let go of once that is sent. */
+  const [topic, setTopic] = useState<TopicId | null>(() => {
+    const kept = sessionStorage.getItem(`topic:${bot.username}`) ?? "";
+    return kept in TOPICS ? (kept as TopicId) : null;
+  });
+  useEffect(() => sessionStorage.setItem(`topic:${bot.username}`, topic ?? ""), [bot.username, topic]);
   /** What you have typed while editing. Kept apart, so your draft is still there afterwards. */
   const [edited, setEdited] = useState<string | null>(null);
   const [asFile, setAsFile] = useState(false);
@@ -56,11 +64,17 @@ export function Composer(props: Props) {
   const [active, setActive] = useState(0);
   const input = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
-  const text = editing ? (edited ?? editing.text) : draft;
+  const written = editing && readTopic(editing);
+  const text = written ? (edited ?? written.text) : draft;
+  /** What the bot is told takes some of the room Telegram gives a message. */
+  const room = 4096 - (written ? written.start.length : topic ? withTopic(topic, " ").length : 0);
   const setText = editing ? setEdited : setDraft;
   const emoji = usePopover();
 
-  const sendVoice = useCallback((file: File) => onSend("", [file], "voice"), [onSend]);
+  const sendVoice = useCallback((file: File) => {
+    onSend(topic ? withTopic(topic, "") : "", [file], "voice");
+    setTopic(null);
+  }, [onSend, topic]);
   const recorder = useRecorder(sendVoice, props.onError);
 
   useLayoutEffect(() => {
@@ -80,16 +94,20 @@ export function Composer(props: Props) {
   const chosen = commands[Math.min(active, commands.length - 1)];
 
   const submit = async (value = text.trim()) => {
-    if (editing) {
+    if (editing && written) {
       if (!value || saving) return;
       setSaving(true);
-      if (value === editing.text || (await props.onEdit(editing.id, value))) onCancel();
+      if (value === written.text || (await props.onEdit(editing.id, written.start + value))) onCancel();
       setSaving(false);
       return;
     }
     if (!value && !files.length) return;
-    onSend(value, files, asFile ? "file" : "auto");
+    if (value.length > room) return props.onError(`That's too long for one message. Shorten it by ${value.length - room} characters`);
+    // A command only works at the start of a message.
+    const about = topic && !/^\/\w/.test(value) ? topic : null;
+    onSend(about ? withTopic(about, value) : value, files, asFile ? "file" : "auto");
     setText("");
+    if (about) setTopic(null);
     setAsFile(false);
     input.current?.focus();
   };
@@ -133,7 +151,7 @@ export function Composer(props: Props) {
       <div className="composer">
         <div className="composer-box recording">
           <button type="button" className="plain" onClick={() => recorder.stop(false)} aria-label="Discard recording"><TrashIcon /></button>
-          <span className="recording-time" role="timer"><i /> Recording {formatDuration(recorder.seconds)}</span>
+          <span className="recording-time" role="timer"><i /> Recording {formatDuration(recorder.seconds)}{topic && ` · ${TOPICS[topic].name}`}</span>
           <button type="button" className="primary" data-own-sound onClick={() => recorder.stop(true)} aria-label="Send voice message" autoFocus><SendIcon /></button>
         </div>
       </div>
@@ -174,6 +192,7 @@ export function Composer(props: Props) {
       )}
       <div className="composer-box">
         <div className="field">
+          {!editing && <TopicChips value={topic} onPick={(picked) => { setTopic(picked); input.current?.focus(); }} />}
           {!editing && (
             <button type="button" className="plain" onClick={() => picker.current!.click()} aria-label="Attach files" title="Attach files"><AttachIcon /></button>
           )}
@@ -182,12 +201,12 @@ export function Composer(props: Props) {
           <textarea
             ref={input}
             rows={1}
-            maxLength={4096}
+            maxLength={room}
             value={text}
             onChange={(e) => { setText(e.target.value); setActive(0); }}
             onKeyDown={onKeyDown}
             onPaste={onPaste}
-            placeholder={files.length ? "Add a caption…" : `Message ${bot.name}…`}
+            placeholder={files.length ? "Add a caption…" : topic && !editing ? TOPICS[topic].placeholder : `Message ${bot.name}…`}
             aria-label={`Message ${bot.name}`}
             autoFocus={!isTouch()}
             enterKeyHint={isTouch() ? "enter" : "send"}

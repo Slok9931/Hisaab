@@ -9,7 +9,7 @@ import re
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import AfterValidator, BaseModel, BeforeValidator, Field, ValidationError
 from sqlalchemy import Boolean, Date, DateTime, Integer, String, Text, func, select, update
 from sqlalchemy.exc import IntegrityError
@@ -375,23 +375,6 @@ async def unseen(user: Me, store: Store) -> Count:
 @router.post("/seen", status_code=204, dependencies=changes)
 async def see(body: Ids, user: Me, store: Store) -> None:
     await store.see(user.id, body.ids)
-
-
-@router.post("/example", status_code=201, dependencies=changes)
-async def example(user: Me, store: Store, later: BackgroundTasks) -> Story:
-    """Shows what a story looks like, and that its notification arrives."""
-    story, _ = await store.add(
-        user.id,
-        NewStory(
-            title="This is how a story from your bot looks",
-            what_happened="Your bot sent a story, and Hisaab put it here and notified you.",
-            why_it_matters="You see at a glance whether something is worth your time.",
-            source="Hisaab",
-            topic="Example",
-        ),
-    )
-    later.add_task(store.notify, user.id, story)
-    return story
 
 
 @router.patch("/{story_id}", dependencies=changes)

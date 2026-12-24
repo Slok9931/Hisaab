@@ -57,11 +57,11 @@ def test_reply_and_upload(client, app):
     upload = client.post(
         "/api/chat/files",
         files={"file": ("../bill.pdf", b"pdf")},
-        data={"caption": " lunch ", "mode": "file", "reply_to": "7"},
+        data={"caption": " lunch\r\n240 ", "mode": "file", "reply_to": "7"},
         headers=HEADERS,
     )
     assert upload.status_code == 201
-    assert app.state.fake.sent[-1] == (b"pdf", 3, ".._bill.pdf", "file", "lunch", 7)
+    assert app.state.fake.sent[-1] == (b"pdf", 3, ".._bill.pdf", "file", "lunch\n240", 7)
 
 
 def test_upload_is_protected_and_validated(client, app, monkeypatch):

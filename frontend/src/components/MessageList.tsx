@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { dayLabel } from "../format";
 import { useBot } from "../hooks/useBot";
+import { withTopic } from "../topics";
 import type { Message, MessageActions, PendingMessage } from "../types";
 import { BriefcaseIcon, DownIcon, OlderIcon, TasksIcon, WalletIcon } from "./Icons";
 import { Logo } from "./Logo";
@@ -8,10 +9,10 @@ import { MessageBubble } from "./MessageBubble";
 import { PendingBubble } from "./PendingBubble";
 
 const SUGGESTIONS = [
-  { text: "What's on my list today?", icon: <TasksIcon /> },
-  { text: "Show my recent expenses", icon: <WalletIcon /> },
-  { text: "Any job follow-ups?", icon: <BriefcaseIcon /> },
-];
+  { text: "What's on my list today?", topic: "task", icon: <TasksIcon /> },
+  { text: "Show my recent expenses", topic: "expense", icon: <WalletIcon /> },
+  { text: "Any job follow-ups?", topic: "job", icon: <BriefcaseIcon /> },
+] as const;
 const REPLY_WINDOW_MS = 45_000;
 const HIGHLIGHT_MS = 2000;
 const GROUP_MS = 5 * 60_000;
@@ -140,8 +141,8 @@ export function MessageList(props: Props) {
               <h2>Start the conversation</h2>
               <p>Tell {bot.name} what you spent, applied for or need to do.</p>
               <div className="chips">
-                {SUGGESTIONS.map(({ text, icon }) => (
-                  <button key={text} onClick={() => props.actions.send(text)}>{icon}{text}</button>
+                {SUGGESTIONS.map(({ text, topic, icon }) => (
+                  <button key={text} onClick={() => props.actions.send(withTopic(topic, text))}>{icon}{text}</button>
                 ))}
               </div>
             </div>

@@ -1,5 +1,6 @@
 """Turns Telegram messages into the plain shapes the web app shows."""
 
+import re
 from datetime import datetime
 from typing import Literal
 
@@ -225,10 +226,20 @@ _KINDS = {
 }
 
 
+# What the web page puts in front of a message about tasks, expenses and so on. It tells the bot
+# to use Hisaab, see frontend/src/topics.ts.
+_TOPIC = re.compile(r"^\[Hisaab: (\w+)\]\n.*?\n\nMy message:\s*", re.DOTALL)
+
+
+def has_topic(text: str) -> bool:
+    return _TOPIC.match(text) is not None
+
+
 def summary(raw) -> str:
     """One line for a notification."""
-    if raw.message:
-        return raw.message
+    text = _TOPIC.sub("", raw.message or "")
+    if text and text != "(attached)":
+        return text
     if media := _media(raw):
         return _KINDS.get(media.kind) or media.name or "File"
     extra = _extra(raw)
