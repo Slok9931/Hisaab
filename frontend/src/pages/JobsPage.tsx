@@ -16,6 +16,7 @@ import { Banner } from "../components/ui/Banner";
 import { useConfirm } from "../components/ui/Confirm";
 import { isPhone } from "../device";
 import { useJobs } from "../hooks/useJobs";
+import { useRoomy } from "../hooks/useRoomy";
 import { blankJob, byNext, eventIsOver, isClosed, readLine, STAGES } from "../jobs";
 import { clearNotifications } from "../push";
 import { dayName, today } from "../tasks";
@@ -55,6 +56,7 @@ export function JobsPage({ openId, onSignedOut }: { openId: string | null; onSig
   const confirm = useConfirm();
   const phone = isPhone();
   const scroll = useRef<HTMLDivElement>(null);
+  const roomy = useRoomy(scroll);
   const opened = useRef(0);
 
   useEffect(() => sessionStorage.setItem(VIEW_KEY, view), [view]);
@@ -141,8 +143,8 @@ export function JobsPage({ openId, onSignedOut }: { openId: string | null; onSig
       );
     }
     if (view === "list") return <JobList jobs={jobs} activeId={activeId} actions={actions} />;
-    if (view === "upcoming") return <Upcoming jobs={jobs} activeId={activeId} actions={actions} />;
-    if (view === "stats") return <Stats jobs={jobs} />;
+    if (view === "upcoming") return <Upcoming jobs={jobs} roomy={roomy} activeId={activeId} actions={actions} />;
+    if (view === "stats") return <Stats jobs={jobs} roomy={roomy} />;
     return phone
       ? <StagePager jobs={jobs} activeId={activeId} actions={actions} stage={stage} onStage={setStage} />
       : <Board jobs={jobs} activeId={activeId} actions={actions} onAdd={startIn} />;

@@ -2,9 +2,10 @@ import { useState } from "react";
 import { ALL, amountText, daysIn, money, readAmount, spentIn, sum, symbolOf, thisMonth } from "../../expenses";
 import { today } from "../../tasks";
 import type { Book } from "../../types";
-import { EditIcon, PlusIcon, TargetIcon } from "../Icons";
+import { EditIcon, PlusIcon, TargetIcon, WalletIcon } from "../Icons";
 import { Popover, usePopover } from "../Popover";
 import { CategoryIcon } from "../ui/CategoryIcon";
+import { Split } from "../ui/Columns";
 import { Meter } from "./Meter";
 
 type Save = (category: string, amount: number | null) => void;
@@ -54,7 +55,7 @@ function BudgetButton({ label, className, form, onSave, children }: {
   );
 }
 
-export function Budgets({ book, onSave }: { book: Book; onSave: Save }) {
+export function Budgets({ book, roomy, onSave }: { book: Book; roomy: boolean; onSave: Save }) {
   const { budgets, currency, month } = book;
   const spent = spentIn(book.entries);
   const daysLeft = month === thisMonth() ? daysIn(month) - Number(today().slice(8)) + 1 : 0;
@@ -68,11 +69,30 @@ export function Budgets({ book, onSave }: { book: Book; onSave: Save }) {
   };
   const formOf = (id: string, name: string) => ({ name, start: budgets[id], usual: usual(id), currency });
   const inUse = categories.filter((c) => budgets[c.id]);
+  const spentOn = (id: string) => sum(spent.filter((e) => e.category === id));
   const open = categories.filter((c) => !budgets[c.id]);
   const planned = inUse.reduce((total, c) => total + budgets[c.id], 0);
 
+  /** Where a budget would help most comes first. */
+  const without = roomy && open.length > 0 && (
+    <section className="money-card">
+      <header><h2><WalletIcon />Without a budget</h2></header>
+      <ul className="entries">
+        {[...open].sort((a, b) => spentOn(b.id) - spentOn(a.id)).map((c) => (
+          <li key={c.id}>
+            <BudgetButton className="entry" label={`Set a budget for ${c.name}`} form={formOf(c.id, c.name)} onSave={(a) => onSave(c.id, a)}>
+              <CategoryIcon category={c} />
+              <span className="entry-text"><strong>{c.name}</strong><small>{spentOn(c.id) ? `${money(spentOn(c.id), currency)} spent` : "Nothing spent"}</small></span>
+              <PlusIcon />
+            </BudgetButton>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+
   return (
-    <div className="budgets">
+    <Split side={without}>
       <section className="money-card">
         <header>
           <h2><TargetIcon />Everything together</h2>
@@ -93,12 +113,12 @@ export function Budgets({ book, onSave }: { book: Book; onSave: Save }) {
                 <h2><CategoryIcon category={c} />{c.name}</h2>
                 <BudgetButton className="icon-button" label={`Change the budget for ${c.name}`} form={formOf(c.id, c.name)} onSave={(a) => onSave(c.id, a)}><EditIcon /></BudgetButton>
               </header>
-              <Meter spent={sum(spent.filter((e) => e.category === c.id))} budget={budgets[c.id]} currency={currency} daysLeft={daysLeft} />
+              <Meter spent={spentOn(c.id)} budget={budgets[c.id]} currency={currency} daysLeft={daysLeft} />
             </li>
           ))}
         </ul>
       )}
-      {open.length > 0 && (
+      {!roomy && open.length > 0 && (
         <>
           <h2 className="money-heading">Add a budget for</h2>
           <div className="budget-more">
@@ -110,6 +130,6 @@ export function Budgets({ book, onSave }: { book: Book; onSave: Save }) {
           </div>
         </>
       )}
-    </div>
+    </Split>
   );
 }

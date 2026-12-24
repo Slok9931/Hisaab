@@ -18,7 +18,6 @@
 .month-bar { flex: 1; display: flex; align-items: center; margin-left: 18px; }
 .month-name { min-width: 122px; padding: 6px 4px; border-radius: 10px; font-weight: 600; text-align: center; }
 .expenses .header-tools { margin-left: auto; }
-.expenses .tasks-inner.wide { max-width: 1240px; }
 .tasks-inner.loading { opacity: 0.55; transition: opacity 0.2s 0.15s; }
 .read { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; white-space: nowrap; color: var(--muted); }
 .read b { font-weight: 650; color: var(--text); }
@@ -87,7 +86,13 @@
 .share { font-weight: 600; text-align: right; white-space: nowrap; }
 .share small { display: block; font-size: 12.5px; font-weight: 450; color: var(--muted); }
 
+.side .by-category { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.side .donut { width: 180px; margin-inline: auto; }
+.side .donut .chart { height: 180px; }
+.side.side dl { grid-template-columns: 1fr 1fr; }
+
 /* Budgets */
+.side .entry > svg { flex: none; width: 18px; color: var(--accent); }
 .meter { --state: var(--accent); }
 .meter.nearly { --state: var(--c-yellow); }
 .meter.over { --state: var(--danger); }

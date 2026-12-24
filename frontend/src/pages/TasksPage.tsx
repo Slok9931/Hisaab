@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "../api";
 import {
-  AllIcon, CalendarIcon, CloseIcon, DoneIcon, EditIcon, FolderPlusIcon, LogoutIcon, MoreIcon,
+  AllIcon, CalendarIcon, CloseIcon, DoneIcon, EditIcon, FolderPlusIcon, ForwardIcon, LogoutIcon, MoreIcon,
   OptionsIcon, OverdueIcon, PlusIcon, RetryIcon, SearchIcon, SunIcon, TrashIcon, UndoIcon, UpcomingIcon,
 } from "../components/Icons";
 import { NotificationsItem } from "../components/NotificationsItem";
@@ -13,9 +13,11 @@ import { SoundsItem } from "../components/SoundsItem";
 import { Banner } from "../components/ui/Banner";
 import { CategoryForm } from "../components/ui/CategoryForm";
 import { CategoryIcon, COLOURS } from "../components/ui/CategoryIcon";
+import { Columns, Split } from "../components/ui/Columns";
 import { useConfirm } from "../components/ui/Confirm";
 import { Ring } from "../components/ui/Ring";
 import { isPhone } from "../device";
+import { useRoomy } from "../hooks/useRoomy";
 import { useTasks } from "../hooks/useTasks";
 import { clearNotifications } from "../push";
 import { addDays, blankTask, byUrgency, dayName, groupByDay, isOverdue, today, toDay, withoutLaterTimes } from "../tasks";
@@ -33,6 +35,8 @@ const VIEW_KEY = "hisaab:tasks-view";
 const UNDO_MS = 5000;
 /** How many days ahead Upcoming shows the later times of repeating tasks. */
 const DAYS_AHEAD = 7;
+/** Of what is coming up, next to today. */
+const NEXT_SHOWN = 6;
 
 const savedView = () => {
   const saved = sessionStorage.getItem(VIEW_KEY);
@@ -91,6 +95,8 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
   const newSection = usePopover();
   const confirm = useConfirm();
   const phone = isPhone();
+  const scroll = useRef<HTMLDivElement>(null);
+  const roomy = useRoomy(scroll);
 
   const sections = list?.sections ?? [];
   const tasks = useMemo(() => [...(list?.tasks ?? [])].sort(byUrgency), [list]);
@@ -195,57 +201,73 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
       const found = tasks.filter((t) =>
         [t.title, t.notes, ...t.steps.map((s) => s.text)].join("\n").toLowerCase().includes(words));
       if (!found.length) return empty("Nothing found", "Try another word.", <SearchIcon />);
-      return <>{group("Open", found.filter((t) => !t.completed_at))}{group("Completed", found.filter((t) => t.completed_at))}</>;
+      return <Columns roomy={roomy}>{group("Open", found.filter((t) => !t.completed_at))}{group("Completed", found.filter((t) => t.completed_at))}</Columns>;
     }
     if (view === "today") {
       const late = open.filter((t) => t.due_date && t.due_date < now);
       const due = open.filter((t) => t.due_date === now);
-      if (!late.length && !due.length) return empty("Nothing due today", "Add something, or look at what's coming up.");
-      return <>{group("Overdue", late, <OverdueIcon />, "late")}{group("Today", due, <SunIcon />)}</>;
+      const main = late.length || due.length
+        ? <>{group("Overdue", late, <OverdueIcon />, "late")}{group("Today", due, <SunIcon />)}</>
+        : empty("Nothing due today", "Add something, or look at what's coming up.");
+      if (!roomy) return main;
+      const next = withoutLaterTimes(open).filter((t) => t.due_date && t.due_date > now).sort((a, b) => a.due_date!.localeCompare(b.due_date!));
+      const finished = tasks.filter((t) => t.completed_at && toDay(new Date(t.completed_at)) === now);
+      const side = (next.length > 0 || finished.length > 0) && (
+        <>
+          {next.length > 0 && (
+            <section className="group">
+              <div className="group-heading"><h2><UpcomingIcon />Coming up <small>{next.length}</small></h2>
+                <button className="heading-link" onClick={() => setView("upcoming")}>All<ForwardIcon /></button></div>
+              {rows(next.slice(0, NEXT_SHOWN))}
+            </section>
+          )}
+          {group("Done today", finished, <DoneIcon />)}
+        </>
+      );
+      return <Split side={side}>{main}</Split>;
     }
     if (view === "upcoming") {
       const coming = open.filter((t) => t.due_date && t.due_date > now);
       if (!coming.length) return empty("Nothing coming up", "Tasks with a later date appear here.");
       const byDay = groupByDay(coming, (t) => t.due_date!);
       const soon = Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(now, i + 1)).filter((d) => laterOn(d).length);
-      return [...new Set([...byDay.keys(), ...soon])].sort()
-        .map((d) => group(dayName(d), byDay.get(d) ?? [], undefined, "", soon.includes(d) ? laterOn(d) : []));
+      const days = [...new Set([...byDay.keys(), ...soon])].sort();
+      return <Columns roomy={roomy}>{days.map((d) => group(dayName(d), byDay.get(d) ?? [], undefined, "", soon.includes(d) ? laterOn(d) : []))}</Columns>;
     }
     if (view === "completed") {
       const closed = tasks.filter((t) => t.completed_at).sort((a, b) => b.completed_at!.localeCompare(a.completed_at!));
       if (!closed.length) return empty("Nothing completed yet", "Finished tasks are kept here. You can reopen them.");
       return (
         <>
-          {[...groupByDay(closed, (t) => toDay(new Date(t.completed_at!)))].map(([d, items]) => group(dayName(d), items))}
+          <Columns roomy={roomy}>{[...groupByDay(closed, (t) => toDay(new Date(t.completed_at!)))].map(([d, items]) => group(dayName(d), items))}</Columns>
           <button className="add-section danger" onClick={() => void removeCompleted()}><TrashIcon /> Delete all completed</button>
         </>
       );
     }
     if (view === "calendar") {
       const due = tasks.filter((t) => t.due_date === day);
-      return (
-        <>
-          <Calendar tasks={tasks} day={day} onDay={setDay} onOpen={actions.open} />
-          {group(dayName(day), due, undefined, "", laterOn(day)) || <p className="day-empty">Nothing due {dayName(day).toLowerCase().replace(/^(?!today|tomorrow|yesterday)/, "on ")}</p>}
-        </>
-      );
+      const month = <Calendar tasks={tasks} day={day} onDay={setDay} onOpen={actions.open} />;
+      const chosen = group(dayName(day), due, undefined, "", laterOn(day)) || <p className="day-empty">Nothing due {dayName(day).toLowerCase().replace(/^(?!today|tomorrow|yesterday)/, "on ")}</p>;
+      return <Split side={roomy && chosen}>{month}{!roomy && chosen}</Split>;
     }
     const listed = withoutLaterTimes(open);
     const loose = listed.filter((t) => !t.section_id);
     return (
       <>
-        {loose.length > 0 && (sections.length ? group("No section", loose) : <section className="group">{rows(loose)}</section>)}
-        {!open.length && !sections.length && empty("No open tasks", "Add your first one, and sort them into sections if you like.")}
-        {sections.map((s) => {
-          const items = listed.filter((t) => t.section_id === s.id);
-          return (
-            <section key={s.id} className="group">
-              <SectionHeading section={s} count={items.length} onAdd={() => startAdding({ section_id: s.id })}
-                onChange={(details) => saveSection(s.id, details)} onRemove={() => void removeSection(s)} />
-              {items.length ? rows(items, false) : <p className="day-empty">No open tasks</p>}
-            </section>
-          );
-        })}
+        <Columns roomy={roomy}>
+          {loose.length > 0 && (sections.length ? group("No section", loose) : <section className="group">{rows(loose)}</section>)}
+          {!open.length && !sections.length && empty("No open tasks", "Add your first one, and sort them into sections if you like.")}
+          {sections.map((s) => {
+            const items = listed.filter((t) => t.section_id === s.id);
+            return (
+              <section key={s.id} className="group">
+                <SectionHeading section={s} count={items.length} onAdd={() => startAdding({ section_id: s.id })}
+                  onChange={(details) => saveSection(s.id, details)} onRemove={() => void removeSection(s)} />
+                {items.length ? rows(items, false) : <p className="day-empty">No open tasks</p>}
+              </section>
+            );
+          })}
+        </Columns>
         <button className="add-section" {...newSection.trigger}><FolderPlusIcon /> Add section</button>
         {newSection.anchor && (
           <Popover anchor={newSection.anchor} label="New section" onClose={newSection.close}>
@@ -314,7 +336,7 @@ export function TasksPage({ openId, onSignedOut, onLogout }: {
             ? { label: "Dismiss", icon: <CloseIcon />, run: () => setError(null) }
             : { label: "Try again", icon: <RetryIcon />, run: () => void load() }}>{error}</Banner>
         )}
-        <div className="tasks-scroll">
+        <div className="tasks-scroll" ref={scroll}>
           <div className="tasks-inner">
             {!phone && query === null && view !== "completed" && (
               <form className="quick-add" onSubmit={(e) => { e.preventDefault(); void addQuickly(); }}>

@@ -35,7 +35,7 @@ function Weeks({ jobs }: { jobs: Job[] }) {
 }
 
 /** How far your applications get, how you applied, and how many you send. */
-export function Stats({ jobs }: { jobs: Job[] }) {
+export function Stats({ jobs, roomy }: { jobs: Job[]; roomy: boolean }) {
   const sent = jobs.map((job) => ({ job, far: reached(job) })).filter(({ far }) => far > 0);
   if (!sent.length) {
     return (
@@ -51,14 +51,14 @@ export function Stats({ jobs }: { jobs: Job[] }) {
   const channels = byChannel(sent.map(({ job }) => job)).map(({ name, list }) => ({ name: name || "Not filled in", list: sent.filter(({ job }) => list.includes(job)) }));
 
   return (
-    <div className="job-stats">
+    <div className={roomy ? "job-stats roomy" : "job-stats"}>
       <dl className="stat-tiles">
         <div><dt>Applied</dt><dd>{total}</dd></div>
         <div><dt>In progress</dt><dd>{sent.filter(({ job }) => !isClosed(job) && job.stage !== "offer").length}</dd></div>
         <div><dt>Got an answer</dt><dd>{percent(answered)}</dd></div>
         <div><dt>Offers</dt><dd>{got(4)}</dd></div>
       </dl>
-      <section className="money-card">
+      <section className="money-card funnel-card">
         <header><h2><TargetIcon />How far they get</h2></header>
         <ol className="funnel">
           {OPEN_STAGES.slice(1).map((stage, i) => (
@@ -69,11 +69,11 @@ export function Stats({ jobs }: { jobs: Job[] }) {
         </ol>
         <p className="card-note">Of everything you applied for, also what has ended since. A skipped stage counts as passed.</p>
       </section>
-      <section className="money-card">
+      <section className="money-card weeks-card">
         <header><h2><TrendIcon />Applications by week</h2></header>
         <Weeks jobs={jobs} />
       </section>
-      <section className="money-card">
+      <section className="money-card source-card">
         <header><h2><SwapIcon />What works for you</h2></header>
         <table className="source-table">
           <thead><tr><th scope="col">Applied through</th><th scope="col">Sent</th><th scope="col">Interviews</th><th scope="col">Offers</th></tr></thead>

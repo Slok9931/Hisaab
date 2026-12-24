@@ -5,13 +5,14 @@ import { CategoryForm } from "../components/ui/CategoryForm";
 import { CategoryIcon } from "../components/ui/CategoryIcon";
 import { EntryEditor, type Editing } from "../components/expenses/EntryEditor";
 import { EntryRow } from "../components/expenses/EntryRow";
-import { MonthBars, Overview } from "../components/expenses/Overview";
+import { Card, Donut, MonthBars, Overview, Shares } from "../components/expenses/Overview";
 import {
   BackIcon, CloseIcon, CoinsIcon, DoneIcon, DownloadIcon, ForwardIcon, ListIcon, MoreIcon, OptionsIcon, PieIcon, PlusIcon,
   RepeatIcon, RetryIcon, SearchIcon, TagIcon, TargetIcon, TrendIcon, UndoIcon, WalletIcon,
 } from "../components/Icons";
 import { Popover, Sheet, usePopover } from "../components/Popover";
 import { Banner } from "../components/ui/Banner";
+import { Columns, Split } from "../components/ui/Columns";
 import { useConfirm } from "../components/ui/Confirm";
 import { Options } from "../components/ui/Options";
 import { isPhone } from "../device";
@@ -20,6 +21,7 @@ import {
   REPEATS, sum, symbolOf, thisMonth, titleOf, totalSpent,
 } from "../expenses";
 import { useExpenses } from "../hooks/useExpenses";
+import { useRoomy } from "../hooks/useRoomy";
 import { addDays, dayName, today } from "../tasks";
 import type { Category, CategoryDetails, Entry, EntryFields, EntryRepeat, Kind, MonthTotal, Rule } from "../types";
 
@@ -80,6 +82,7 @@ export function ExpensesPage({ onSignedOut }: { onSignedOut: () => void }) {
   const confirm = useConfirm();
   const phone = isPhone();
   const scroll = useRef<HTMLDivElement>(null);
+  const roomy = useRoomy(scroll);
 
   useEffect(() => sessionStorage.setItem(VIEW_KEY, view), [view]);
   useEffect(() => { scroll.current?.scrollTo(0, 0); }, [view, category]);
@@ -210,14 +213,32 @@ export function ExpensesPage({ onSignedOut }: { onSignedOut: () => void }) {
       if (!found) return <div className="skeleton" role="status" aria-label="Searching"><i /><i /></div>;
       if (!found.length) return empty("Nothing found", "Try another word.", <SearchIcon />);
       const spent = sum(found.filter((e) => e.kind === "expense"));
-      return <><p className="money-heading">{found.length === 1 ? "1 entry" : `${found.length} entries`}{spent > 0 && `, ${money(spent, book.currency)} spent`}</p>{byDay(found)}</>;
+      return <><p className="money-heading">{found.length === 1 ? "1 entry" : `${found.length} entries`}{spent > 0 && `, ${money(spent, book.currency)} spent`}</p><Columns roomy={roomy}>{byDay(found)}</Columns></>;
     }
-    if (view === "budgets") return <Budgets book={book} onSave={setBudget} />;
+    if (view === "budgets") return <Budgets book={book} roomy={roomy} onSave={setBudget} />;
     if (view === "repeating") {
       const expenses = book.rules.filter((r) => r.kind === "expense");
+      const out = perMonth(expenses);
+      const into = perMonth(book.rules.filter((r) => r.kind === "income"));
+      const totals = [...new Set(expenses.map((r) => r.category))]
+        .map((id) => ({ category: id, amount: perMonth(expenses.filter((r) => r.category === id)) })).sort((a, b) => b.amount - a.amount);
+      const side = roomy && book.rules.length > 0 && (
+        <Card className="summary" title="In a usual month" icon={<RepeatIcon />}>
+          <p className="hero">{money(out, book.currency)}</p>
+          <p className="compare">goes out by itself</p>
+          {into > 0 && (
+            <dl>
+              <div><dt>Comes in</dt><dd>{money(into, book.currency)}</dd></div>
+              <div><dt>{into >= out ? "Left over" : "Missing"}</dt><dd className={into < out ? "over" : ""}>{money(Math.abs(into - out), book.currency)}</dd></div>
+            </dl>
+          )}
+          {totals.length > 0 && <div className="by-category"><Shares totals={totals} book={book} onCategory={showCategory} /></div>}
+          {book.rules.some((r) => r.repeat !== "monthly") && <p className="card-note">What repeats every week or year counts for its part of a month.</p>}
+        </Card>
+      );
       return (
-        <div className="repeating">
-          {expenses.length > 0 && <p className="repeating-total"><strong>{money(perMonth(expenses), book.currency)}</strong> a month for what repeats</p>}
+        <Split side={side}><div className="repeating">
+          {!side && expenses.length > 0 && <p className="repeating-total"><strong>{money(out, book.currency)}</strong> a month for what repeats</p>}
           {book.rules.length ? (
             <ul className="entries boxed">
               {book.rules.map((rule) => (
@@ -232,14 +253,26 @@ export function ExpensesPage({ onSignedOut }: { onSignedOut: () => void }) {
             </ul>
           ) : empty("Nothing repeats yet", "Rent, subscriptions or your salary can add themselves on their day.", <RepeatIcon />)}
           <button className="add-section" onClick={() => startNew({ repeat: "monthly" })}><PlusIcon /> Add something that repeats</button>
-        </div>
+        </div></Split>
       );
     }
     if (view === "entries") {
       const shown = book.entries.filter((e) => (!kind || e.kind === kind) && (!category || e.category === category));
       const total = sum(shown);
+      const chart = charted && (
+        <section className="money-card">
+          <header><h2>{chosen ? <><CategoryIcon category={chosen} />{chosen.name}</> : <><TrendIcon />{kind === "income" ? "Received" : "Spent"}</>}</h2><strong>{money(total, book.currency)}</strong></header>
+          <MonthBars trend={trend} month={book.month} currency={book.currency} only={charted} onMonth={setMonth} />
+        </section>
+      );
+      const sideKind = kind ?? chosen?.kind ?? (book.entries.some((e) => e.kind === "expense") ? "expense" : "income");
+      const parts = roomy && book.entries.some((e) => e.kind === sideKind) && (
+        <Card title={sideKind === "income" ? "Where it came from" : "Where it went"} icon={<PieIcon />}>
+          <Donut book={book} kind={sideKind} onCategory={setCategory} />
+        </Card>
+      );
       return (
-        <>
+        <Split side={roomy && (chart || parts) && <>{chart}{parts}</>}>
           <div className="filters">
             <div className="segments" role="radiogroup" aria-label="Show">
               {([[null, "All"], ["expense", "Spent"], ["income", "Received"]] as const).map(([k, name]) => (
@@ -249,14 +282,9 @@ export function ExpensesPage({ onSignedOut }: { onSignedOut: () => void }) {
             <button className={chosen ? "choice set" : "choice"} {...filter.trigger}><TagIcon /><span>{chosen?.name ?? "Category"}</span></button>
             {chosen && <button className="icon-button" onClick={() => setCategory(null)} aria-label="All categories"><CloseIcon /></button>}
           </div>
-          {charted && (
-            <section className="money-card">
-              <header><h2>{chosen ? <><CategoryIcon category={chosen} />{chosen.name}</> : <><TrendIcon />{kind === "income" ? "Received" : "Spent"}</>}</h2><strong>{money(total, book.currency)}</strong></header>
-              <MonthBars trend={trend} month={book.month} currency={book.currency} only={charted} onMonth={setMonth} />
-            </section>
-          )}
+          {!roomy && chart}
           {shown.length ? byDay(shown) : empty(`Nothing in ${monthName(book.month)}`, "What you add appears here, day by day.", <ListIcon />)}
-        </>
+        </Split>
       );
     }
     const nothing = !book.entries.length && !book.previous.length && !book.rules.length && trend.every((t) => !t.income && !Object.keys(t.spent).length);
@@ -320,7 +348,7 @@ export function ExpensesPage({ onSignedOut }: { onSignedOut: () => void }) {
             : { label: "Try again", icon: <RetryIcon />, run: () => void load() }}>{error}</Banner>
         )}
         <div className="tasks-scroll" ref={scroll}>
-          <div className={`tasks-inner ${view === "overview" && query === null ? "wide" : ""} ${loading && book ? "loading" : ""}`}>
+          <div className={loading && book ? "tasks-inner loading" : "tasks-inner"}>
             {!phone && book && query === null && (view === "overview" || view === "entries") && (
               <form className="quick-add" onSubmit={(e) => { e.preventDefault(); void addLine(); }}>
                 <PlusIcon />

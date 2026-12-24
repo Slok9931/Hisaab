@@ -1,7 +1,6 @@
 /* Jobs */
-.jobs .tasks-inner { max-width: 900px; }
 .jobs .tasks-inner.wide { display: flex; flex-direction: column; max-width: none; min-height: 100%; padding-bottom: 18px; }
-.jobs .wide .quick-add { max-width: 836px; width: 100%; margin-bottom: 16px; }
+.jobs .wide .quick-add { margin-bottom: 16px; }
 .jobs .quick-add .stage-badge { padding: 3px 9px; }
 .jobs .quick-add .read { flex: 0 1 auto; overflow: hidden; }
 .jobs .read > span:last-child { overflow: hidden; text-overflow: ellipsis; }
@@ -78,6 +77,7 @@
 .stage-group small { padding: 0 8px; border-radius: 99px; font-size: 13px; line-height: 20px; color: var(--muted); background: var(--hover); }
 .stage-group .icon-button { width: 34px; height: 34px; }
 .stage-group .icon-button svg { width: 18px; }
+.job-grid { margin: 0; padding: 0; list-style: none; }
 .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 10px; }
 .stage-none { padding: 26px 16px; border: 1.5px dashed var(--line); border-radius: 16px; text-align: center; color: var(--muted); }
 .board .job { cursor: grab; }
@@ -100,6 +100,11 @@
 
 /* Progress */
 .job-stats { display: grid; gap: 16px; }
+.job-stats.roomy { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; }
+.roomy .stat-tiles { grid-column: 1 / -1; }
+.roomy .source-card { grid-area: 2 / 2 / span 2; align-self: start; }
+.roomy .weeks-card { display: flex; flex-direction: column; }
+.roomy .weeks-card .bar-chart { flex: 1 0 180px; }
 .stat-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 0; }
 .stat-tiles div { padding: 14px 18px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-bubble); }
 .stat-tiles dt { font-size: 13.5px; color: var(--muted); }

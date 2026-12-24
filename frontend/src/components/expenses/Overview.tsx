@@ -15,7 +15,7 @@ const SLICES = 5;
 const RECENT = 5;
 const COMING = 4;
 
-function Card({ title, icon, more, className = "", children }: {
+export function Card({ title, icon, more, className = "", children }: {
   title: string;
   icon: ReactNode;
   more?: { label: string; go: () => void };
@@ -88,8 +88,33 @@ function MonthLine({ book }: { book: Book }) {
   );
 }
 
+/** Amounts by category, from the largest, as bars to compare. */
+export function Shares({ totals, book, onCategory }: {
+  totals: { category: string; amount: number }[];
+  book: Pick<Book, "categories" | "currency">;
+  onCategory: (id: string) => void;
+}) {
+  const total = sum(totals);
+  return (
+    <ul>
+      {totals.map(({ category: id, amount }) => {
+        const category = findCategory(book.categories, id);
+        return (
+          <li key={id}>
+            <button onClick={() => onCategory(id)}>
+              <CategoryIcon category={category} />
+              <span><strong>{category.name}</strong><i className={`c-${category.colour}`}><b style={{ width: `${(amount / totals[0].amount) * 100}%` }} /></i></span>
+              <span className="share">{money(amount, book.currency)}<small>{Math.round((amount / total) * 100)}%</small></span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** What was spent or received, by category. */
-function Donut({ book, kind, onCategory }: { book: Book; kind: Kind; onCategory: (id: string) => void }) {
+export function Donut({ book, kind, onCategory }: { book: Book; kind: Kind; onCategory: (id: string) => void }) {
   const { currency, categories, entries } = book;
   const totals = useMemo(() => byCategory(entries.filter((e) => e.kind === kind)), [entries, kind]);
   const total = sum(totals);
@@ -121,20 +146,7 @@ function Donut({ book, kind, onCategory }: { book: Book; kind: Kind; onCategory:
         <Chart build={build} onPick={(i) => slices[i].id && onCategory(slices[i].id)} label={`${kind === "income" ? "Income" : "Spending"} by category: ${slices.map((s) => `${s.name} ${share(s.amount)}`).join(", ")}`} />
         <p><strong>{money(total, currency, total >= 10_000_000 ? "short" : "full")}</strong><small>{kind === "income" ? "received" : "spent"}</small></p>
       </div>
-      <ul>
-        {totals.map(({ category: id, amount }) => {
-          const category = findCategory(categories, id);
-          return (
-            <li key={id}>
-              <button onClick={() => onCategory(id)}>
-                <CategoryIcon category={category} />
-                <span><strong>{category.name}</strong><i className={`c-${category.colour}`}><b style={{ width: `${(amount / totals[0].amount) * 100}%` }} /></i></span>
-                <span className="share">{money(amount, currency)}<small>{share(amount)}</small></span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <Shares totals={totals} book={book} onCategory={onCategory} />
     </div>
   );
 }
