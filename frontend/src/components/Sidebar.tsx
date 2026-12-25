@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Route } from "../hooks/useRoute";
 import type { User } from "../types";
 import {
-  BriefcaseIcon, ChatIcon, DashboardIcon, LogoutIcon, MoreIcon, NewsIcon, NotebookIcon, SettingsIcon, TasksIcon, WalletIcon,
+  BriefcaseIcon, ChatIcon, DashboardIcon, FitnessIcon, LogoutIcon, MoreIcon, NewsIcon, NotebookIcon, SettingsIcon, TasksIcon, WalletIcon,
 } from "./Icons";
 import { Logo } from "./Logo";
 import { Popover, usePopover } from "./Popover";
@@ -15,6 +15,7 @@ const PAGES = [
   { page: "tasks", label: "Tasks", icon: <TasksIcon /> },
   { page: "expenses", label: "Expenses", icon: <WalletIcon /> },
   { page: "news", label: "News", icon: <NewsIcon /> },
+  { page: "fitness", label: "Fitness", icon: <FitnessIcon /> },
   { page: "jobs", label: "Jobs", icon: <BriefcaseIcon /> },
   { page: "notes", label: "Notes", icon: <NotebookIcon /> },
   { page: "settings", label: "Settings", icon: <SettingsIcon /> },

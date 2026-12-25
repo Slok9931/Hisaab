@@ -13,6 +13,7 @@ from app import (
     chat,
     connect,
     expenses,
+    fitness,
     habits,
     jobs,
     news,
@@ -73,6 +74,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.reviews = review_store
     app.state.jobs = job_store
     app.state.habits = habit_store
+    app.state.fitness = fitness.FitnessStore(store.sessions)
     app.state.news = news_store
     app.state.notes = notes.NoteStore(store.sessions)
     app.add_middleware(
@@ -91,6 +93,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(tasks.router)
     app.include_router(habits.router)
     app.include_router(expenses.router)
+    app.include_router(fitness.router)
     app.include_router(jobs.router)
     app.include_router(news.router)
     app.include_router(notes.router)

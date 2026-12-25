@@ -3,7 +3,7 @@
 *Not in Qitaab*
 
 One place for tracking everything: a dashboard, a web chat with the **Instinct** Telegram bot,
-tasks with reminders, habits, expenses with budgets, job applications, news from the bot, and notes. Anyone can sign
+tasks with reminders, habits, expenses with budgets, workouts and food, job applications, news from the bot, and notes. Anyone can sign
 in with Google and connect their own Telegram account.
 
 ## How it works
@@ -12,7 +12,7 @@ in with Google and connect their own Telegram account.
 
 The bot has no API, so the server signs in as your own Telegram account and only reads and
 writes the chat with `@instinct_telegram_bot`. Telegram stores the messages. The database holds each
-person's encrypted Telegram credentials, their bot's name, their tasks, habits, expenses, job applications, news and notes.
+person's encrypted Telegram credentials, their bot's name, their tasks, habits, expenses, workouts, food, job applications, news and notes.
 
 Each person has their own Telegram connection, closed after 10 idle minutes. Connections and
 half-finished logins live in memory, so run a single server process.
@@ -49,7 +49,7 @@ and your own words, and pressing the label shows the instructions. They are in `
 
 What pages show is kept in a Redux store (`frontend/src/store`), so a page opens at once with what is known and
 is refreshed in the background. After you sign in, the other pages are loaded ahead. Changes show at once and are
-taken back if the server refuses them; `createResource` in `store/resource.ts` does this for tasks, habits, expenses, jobs
+taken back if the server refuses them; `createResource` in `store/resource.ts` does this for tasks, habits, expenses, fitness, jobs
 and news. The store lives only in memory: nothing of it is saved on the device, and signing out empties it.
 
 ## Dashboard
@@ -62,6 +62,7 @@ Everything at a glance, and the page Hisaab opens with. On phones it is called *
 - **The week:** press a day to see its tasks, dates of applications and repeating money. Tasks can be completed there
 - **Money:** what you spent this month against the last one, your budget and the latest entries
 - **Applications:** how many are open and in which stage, and which need you or come next
+- **Fitness:** today's calories and this week's workouts, once you use it
 - **New stories,** the most important first, and a line when the bot has written
 - **Adding:** one line for a task (for the chosen day), an expense or a job. On phones, press the plus
 
@@ -118,6 +119,20 @@ Expenses work without connecting Telegram.
   convert amounts), search, and a spreadsheet download
 
 Charts are drawn with [Apache ECharts](https://echarts.apache.org), loaded only on this page and the dashboard.
+
+## Fitness
+
+Fitness works without connecting Telegram.
+
+- **Workouts:** note each set with weight and reps, reps alone, time or distance. Each set shows what you did last time, and
+  one press logs the same again. It saves as you go, and marks your best sets
+- **Routines** such as Push, Pull and Legs, with the next one in turn on top. Any workout can be kept as one
+- **Food:** type a line such as "2 roti, 1 katori dal, 200g paneer". Calories, protein, carbs and fat come from a list of
+  about 130 mostly Indian foods (`frontend/src/foods.ts`). They are estimates, and can be changed. What you note yourself is remembered
+- **Goals** for calories and protein a day, if you want any
+- **Progress:** each exercise, body weight, workouts a week, and calories by day
+
+Food is shown for the last 120 days, workouts and body weight for the last two years.
 
 ## Jobs
 
@@ -247,7 +262,7 @@ instance, which doesn't sleep.
   database and `ENCRYPTION_KEY`, could use every connected account. Protect both, and keep them
   apart.
 - Credentials are encrypted with a key specific to each person. Two-step passwords are never stored.
-- Tasks, habits, expenses, job applications and notes are not encrypted by Hisaab, so whoever can open the database can read them.
+- Tasks, habits, expenses, workouts, food, body weight, job applications and notes are not encrypted by Hisaab, so whoever can open the database can read them.
 - **Disconnect Telegram** ends the session and deletes the stored details. Everything else is kept. People can also
   end it themselves in Telegram > Settings > Devices.
 - Each person can ask for 5 login codes an hour.
@@ -259,8 +274,6 @@ instance, which doesn't sleep.
   text is sent as its own message.
 - Polls, payments and web-app buttons need Telegram itself. Animated `.tgs` stickers show as a
   still picture.
-- Notifications need the server to be running (see *Deploy on Render*). Messages that arrive while
-  it is down don't cause one. On an iPhone, add Hisaab to the home screen first.
 - Each person can have up to 1,000 open tasks and 50 sections. The 300 most recently completed
   tasks are shown.
 - Reactions follow Telegram's rules, so without Premium you have one per message.

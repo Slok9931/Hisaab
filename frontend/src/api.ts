@@ -1,5 +1,5 @@
 import type {
-  Book, Bot, BotInfo, Category, CategoryDetails, Entry, EntryFields, EntryRepeat, EventResult, Habit, HabitFields, History, Job, JobFields, Message, Note, NoteFields, NoteSummary, PendingMessage, Review, Rule, SectionDetails, SendMode, Story, Task, TaskChange, TaskList, TaskSection, TelegramStatus, Updates, User,
+  Book, Bot, BotInfo, Category, CategoryDetails, Entry, EntryFields, EntryRepeat, EventResult, Fitness, FitnessGoals, Food, Habit, HabitFields, History, Job, JobFields, Message, Note, NoteFields, NoteSummary, PendingMessage, Review, Routine, Rule, SectionDetails, SendMode, Story, Task, TaskChange, TaskList, TaskSection, TelegramStatus, Updates, User, Workout,
 } from "./types";
 
 export const MAX_FILE_MB = 50;
@@ -123,6 +123,14 @@ export const api = {
     removeCategory: (id: string) => send<void>("DELETE", `/expenses/categories/${id}`),
     setBudget: (category: string, amount: number | null) => send<void>("PUT", "/expenses/budgets", { category, amount }),
     setCurrency: (currency: string) => send<void>("PUT", "/expenses/preferences", { currency }),
+  },
+  fitness: {
+    all: () => request<Fitness>("/fitness"),
+    /** Adds it, or replaces what has its id. */
+    put: (kind: "workouts" | "routines" | "food", { id, ...fields }: Workout | Routine | Food) => send<void>("PUT", `/fitness/${kind}/${id}`, fields),
+    remove: (kind: "workouts" | "routines" | "food", id: string) => send<void>("DELETE", `/fitness/${kind}/${id}`),
+    weigh: (day: string, kg: number | null) => send<void>("PUT", `/fitness/weights/${day}`, { kg }),
+    setGoals: (goals: FitnessGoals) => send<void>("PUT", "/fitness/goals", goals),
   },
   jobs: {
     all: () => request<Job[]>("/jobs"),

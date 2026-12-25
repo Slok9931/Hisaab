@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "../api";
-import { HabitsCard, JobsCard, MoneyCard, NewsCard } from "../components/dashboard/cards";
+import { FitnessCard, HabitsCard, JobsCard, MoneyCard, NewsCard } from "../components/dashboard/cards";
 import { Planner, tasksAfter } from "../components/dashboard/Planner";
 import { ReviewCard } from "../components/dashboard/ReviewCard";
 import { QuickAdd, type Adding } from "../components/dashboard/QuickAdd";
@@ -10,8 +10,10 @@ import type { TaskActions } from "../components/tasks/TaskRow";
 import { Banner } from "../components/ui/Banner";
 import { isPhone } from "../device";
 import { budgetWarning, money, monthName, thisMonth } from "../expenses";
+import { isUsed } from "../fitness";
 import { useBot } from "../hooks/useBot";
 import { useExpenses } from "../hooks/useExpenses";
+import { useFitness } from "../hooks/useFitness";
 import { useHabits } from "../hooks/useHabits";
 import { useJobs } from "../hooks/useJobs";
 import { useNews } from "../hooks/useNews";
@@ -48,6 +50,7 @@ export function DashboardPage({ user, unread, connect }: {
   const expenses = useExpenses(thisMonth());
   const applications = useJobs();
   const habits = useHabits();
+  const fitness = useFitness();
   const news = useNews();
   const [back, setBack] = useState(0);
   const review = useReview(addDays(latestWeek(), -7 * back));
@@ -112,7 +115,7 @@ export function DashboardPage({ user, unread, connect }: {
   };
 
   // One line is enough, also when the server can't be reached and all of them say so.
-  const parts = [tasks, expenses, applications, news, habits, review];
+  const parts = [tasks, expenses, applications, news, habits, fitness, review];
   const error = parts.find((part) => part.error)?.error;
   const missing = !list || !book || !jobs || !news.stories;
   const retry = () => parts.forEach((part) => part.load());
@@ -129,10 +132,11 @@ export function DashboardPage({ user, unread, connect }: {
   const jobsCard = jobs ? <JobsCard key="jobs" jobs={jobs} grows={jobsGrow} /> : wait("applications");
   const newsCard = news.stories ? <NewsCard key="news" stories={news.stories} shown={roomy ? 4 : 3} grows={newsGrows} /> : wait("news");
   const habitsCard = !!habits.habits?.length && <HabitsCard key="habits" habits={habits.habits} onMark={(h, d, count) => habits.mark(h.id, { [d]: count })} />;
+  const fitnessCard = fitness.fitness && isUsed(fitness.fitness) && <FitnessCard key="fitness" fitness={fitness.fitness} />;
   const reviewCard = <ReviewCard review={review.review} back={back} onBack={setBack} compact={!roomy || !isFresh()} />;
-  const columns: ReactNode[][] = wide ? [[planner, habitsCard], [moneyCard], [jobsCard, newsCard]]
-    : roomy ? [[planner, habitsCard, newsCard], [moneyCard, jobsCard]]
-    : [[planner, habitsCard, moneyCard, jobsCard, newsCard]];
+  const columns: ReactNode[][] = wide ? [[planner, habitsCard, fitnessCard], [moneyCard], [jobsCard, newsCard]]
+    : roomy ? [[planner, habitsCard, fitnessCard, newsCard], [moneyCard, jobsCard]]
+    : [[planner, habitsCard, fitnessCard, moneyCard, jobsCard, newsCard]];
   const growing: ReactNode[] = [plannerGrows && planner, jobsGrow && jobsCard];
 
   return (

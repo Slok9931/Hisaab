@@ -13,6 +13,7 @@ import { ChatPage } from "./pages/ChatPage";
 import { ConnectPage } from "./pages/ConnectPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ExpensesPage } from "./pages/ExpensesPage";
+import { FitnessPage } from "./pages/FitnessPage";
 import { JobsPage } from "./pages/JobsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NewsPage } from "./pages/NewsPage";
@@ -77,6 +78,8 @@ function Home({ user, onLogout }: {
             <SettingsPage user={user} connect={!!status && !connected} onLogout={onLogout} />
           ) : page === "expenses" ? (
             <ExpensesPage />
+          ) : page === "fitness" ? (
+            <FitnessPage part={id} />
           ) : page === "jobs" ? (
             <JobsPage openId={id} />
           ) : page === "news" ? (

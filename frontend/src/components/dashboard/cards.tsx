@@ -3,11 +3,13 @@ import { ALL, daysIn, money, monthName, spentIn, sum } from "../../expenses";
 import { byMoment, coming, eventIsOver, eventName, isClosed, OPEN_STAGES, quietDays, STAGES, weekOf } from "../../jobs";
 import { byImportance, sourceOf, whenAdded } from "../../news";
 import { addDays, dayInSentence, timeName, today } from "../../tasks";
-import type { Book, Habit, Job, Story } from "../../types";
+import type { Book, Fitness, Habit, Job, Story } from "../../types";
 import { Card, Comparison, MonthLine } from "../expenses/Overview";
 import { EntryRow } from "../expenses/EntryRow";
 import { Meter } from "../expenses/Meter";
-import { BriefcaseIcon, ClockIcon, ForwardIcon, HabitsIcon, NewsIcon, WalletIcon } from "../Icons";
+import { inWeek, on, totalOf } from "../../fitness";
+import { Eaten } from "../fitness/cards";
+import { BriefcaseIcon, ClockIcon, FitnessIcon, ForwardIcon, HabitsIcon, NewsIcon, WalletIcon } from "../Icons";
 import { Fit } from "./Fit";
 import { HabitRow } from "../habits/HabitCard";
 import { forToday, isDone } from "../../habits";
@@ -52,6 +54,18 @@ export function HabitsCard({ habits, onMark }: { habits: Habit[]; onMark: (habit
     <Card title="Habits" icon={<HabitsIcon />} more={{ label: todays.length ? `${done} of ${todays.length} today` : "All", go: open }}>
       {todays.length ? <ul className="habit-rows">{todays.map((h) => <HabitRow key={h.id} habit={h} onMark={(day, count) => onMark(h, day, count)} onOpen={open} />)}</ul>
         : <p className="money-empty">Nothing left for today.</p>}
+    </Card>
+  );
+}
+
+/** What was eaten today, and the workouts of this week. */
+export function FitnessCard({ fitness }: { fitness: Fitness }) {
+  const done = inWeek(fitness.workouts, weekOf(today()));
+  const last = done[0];
+  return (
+    <Card title="Fitness" icon={<FitnessIcon />} more={{ label: "Fitness", go: go("fitness") }}>
+      <Eaten total={totalOf(on(fitness.food, today()))} goals={fitness.goals} />
+      <p className="card-note">{done.length ? `${plural(done.length, "workout")} this week, the last one ${last.name}, ${dayInSentence(last.day)}` : "No workout yet this week"}</p>
     </Card>
   );
 }

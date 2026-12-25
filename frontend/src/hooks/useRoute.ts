@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 
 export interface Route {
-  page: "dashboard" | "chat" | "tasks" | "expenses" | "jobs" | "news" | "notes" | "settings";
-  /** The task, application, story or note to open, for example from a reminder. */
+  page: "dashboard" | "chat" | "tasks" | "expenses" | "fitness" | "jobs" | "news" | "notes" | "settings";
+  /** The task, application, story or note to open, for example from a reminder, or the part of the page. */
   id: string | null;
 }
 
-const PAGES = ["dashboard", "chat", "tasks", "expenses", "jobs", "news", "notes", "settings"] as const;
+const PAGES = ["dashboard", "chat", "tasks", "expenses", "fitness", "jobs", "news", "notes", "settings"] as const;
 
 /** The address after the #, such as #tasks or #tasks/<id>. */
 function read(): Route {

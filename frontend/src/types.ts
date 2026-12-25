@@ -402,3 +402,60 @@ export interface NoteFields {
   pinned?: boolean;
   trashed?: boolean;
 }
+
+export type ExerciseKind = "reps" | "time";
+/** Not done yet without `reps` or `seconds`. Without `weight`, it is with your own. */
+export interface WorkoutSet {
+  weight: number | null;
+  reps: number | null;
+  seconds: number | null;
+  km: number | null;
+}
+export interface Exercise {
+  name: string;
+  kind: ExerciseKind;
+  sets: WorkoutSet[];
+}
+export interface Workout {
+  id: string;
+  day: string;
+  name: string;
+  note: string;
+  exercises: Exercise[];
+}
+/** Exercises that are done together, with how many sets of each. */
+export interface Routine {
+  id: string;
+  name: string;
+  exercises: { name: string; kind: ExerciseKind; sets: number }[];
+}
+export type Meal = "breakfast" | "lunch" | "snack" | "dinner";
+export interface Macros {
+  kcal: number;
+  protein: number | null;
+  carbs: number | null;
+  fat: number | null;
+}
+/** Something eaten. The numbers are for all of it, not for one. */
+export interface Food extends Macros {
+  id: string;
+  day: string;
+  meal: Meal;
+  name: string;
+  quantity: number;
+  unit: string;
+}
+/** For a day. */
+export interface FitnessGoals {
+  kcal: number | null;
+  protein: number | null;
+}
+/** Newest first. */
+export interface Fitness {
+  workouts: Workout[];
+  routines: Routine[];
+  food: Food[];
+  /** In kilograms, by day. */
+  weights: Record<string, number>;
+  goals: FitnessGoals;
+}

@@ -24,6 +24,7 @@ import "./styles/settings.css";
 import "./styles/dashboard.css";
 import "./styles/notes.css";
 import "./styles/habits.css";
+import "./styles/fitness.css";
 
 followKeyboard();
 prepareSounds();
