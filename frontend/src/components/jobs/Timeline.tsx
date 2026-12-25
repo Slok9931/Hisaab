@@ -69,7 +69,7 @@ export function Timeline({ timeline, actions }: { timeline: Moment[]; actions: T
     else setText(note);
   };
   return (
-    <section className="timeline" aria-label="Timeline">
+    <section className="job-timeline" aria-label="Timeline">
       <h3>Timeline</h3>
       <div className="timeline-add">
         <Growing className="timeline-input" value={text} maxLength={2000} placeholder="What happened?" onChange={(t) => setText(t.replace(/\n/g, " "))}
