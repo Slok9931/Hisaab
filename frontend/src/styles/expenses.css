@@ -220,6 +220,8 @@
   .month-name { flex: 1; font-size: 16.5px; }
   .money-grid { gap: 12px; }
   .money-card { padding: 14px 16px 16px; }
+  /* As easy to hit as the other buttons, without taking more room */
+  .money-card header > button:not(.icon-button), .heading-link { min-height: 44px; margin-block: -8px; padding-left: 14px; }
   .hero { font-size: 38px; }
   .summary dl div { padding: 9px 11px; }
   .summary dd { font-size: 15.5px; }
@@ -235,6 +237,7 @@
   .segments button { padding: 8px 14px; }
   .choice { min-height: 42px; }
   .filters .segments button { padding-inline: 11px; }
+  @media (max-width: 360px) { .filters { gap: 6px; } .filters .segments button { padding-inline: 8px; } .filters .choice { padding-inline: 10px; } }
   /* Above the add button */
   .expenses .toast { right: 16px; bottom: 94px; width: fit-content; white-space: normal; }
   .expenses .toast button { flex: none; }

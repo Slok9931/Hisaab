@@ -266,6 +266,7 @@ export function Overview({ book, onEntry, onRule, onCategory, onMonth, onView }:
   const passed = current ? Number(today().slice(8)) : days;
   const budget = book.budgets[ALL];
   const trend = useMemo(() => freshTrend(book), [book]);
+  const repeating = perMonth(book.rules.filter((r) => r.kind === "expense"));
   const shownTrend = trend.some((t) => t.income || totalSpent(t));
   const coming = current ? book.rules.slice(0, COMING) : [];
 
@@ -319,7 +320,7 @@ export function Overview({ book, onEntry, onRule, onCategory, onMonth, onView }:
                 </li>
               ))}
             </ul>
-            <p className="card-note">{money(perMonth(book.rules.filter((r) => r.kind === "expense")), currency)} a month in all</p>
+            {repeating > 0 && <p className="card-note">{money(repeating, currency)} a month in all</p>}
           </Card>
         )}
 

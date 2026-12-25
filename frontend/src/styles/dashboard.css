@@ -158,4 +158,4 @@
   .sheet .dash-add .read { min-height: 30px; padding-inline: 4px; }
   .sheet .dash-add .pill { padding: 14px; border-radius: 14px; font-size: 16px; color: var(--on-accent); background: var(--accent); }
 }
-@media (max-width: 380px) { .dashboard .tasks-header h1 { font-size: 22px; } }
+@media (max-width: 380px) { .dashboard .tasks-header h1 { font-size: 22px; } .review header { gap: 4px; } .review h2 { white-space: nowrap; } .review-weeks { font-size: 13px; } .review-weeks .icon-button { width: 26px; } }

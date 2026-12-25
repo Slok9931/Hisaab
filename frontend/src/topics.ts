@@ -17,17 +17,17 @@ export const TOPICS: Record<TopicId, { name: string; placeholder: string; prompt
   },
   expense: {
     name: "Expense",
-    placeholder: "What did you spend or earn?",
+    placeholder: "Spent or earned?",
     prompt: onSite("expenses", "my expenses, income and budgets"),
   },
   job: {
     name: "Job",
-    placeholder: "Which job, and what happened?",
+    placeholder: "Which job, what news?",
     prompt: onSite("jobs", "my job applications"),
   },
   note: {
     name: "Note",
-    placeholder: "What should be written down?",
+    placeholder: "What to write down?",
     prompt: onSite("notes", "my notes"),
   },
 };

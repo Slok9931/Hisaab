@@ -86,5 +86,6 @@
   .habit-month .habit-day { width: 100%; }
   .habit-day span { width: min(38px, 100% - 4px); height: auto; aspect-ratio: 1; font-size: 14px; }
   .habit-row { padding-block: 8px; }
+  .habit-row .habit-name { min-height: 44px; justify-content: center; }
   .habit-row .habit-check { width: 42px; height: 42px; }
 }

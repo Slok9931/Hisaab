@@ -218,7 +218,7 @@ export function Composer(props: Props) {
             {editing ? <CheckIcon /> : <SendIcon />}
           </button>
         ) : (
-          <button type="button" className="primary" onClick={() => void recorder.start()} aria-label="Record voice message" title="Record voice message"><MicIcon /></button>
+          <button type="button" className="primary mic" onClick={() => void recorder.start()} aria-label="Record voice message" title="Record voice message"><MicIcon /></button>
         )}
       </div>
       {emoji.anchor && (

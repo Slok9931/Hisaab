@@ -103,7 +103,7 @@ export function ChatPage({ onAccessLost, onDisconnect, onLogout }: {
   const status = chat.loading ? "Connecting…"
     : chat.error ? "Connection problem"
     : live.typing ? "Typing…"
-    : "Connected via Telegram";
+    : "Connected";
 
   return (
     <main

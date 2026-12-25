@@ -97,7 +97,7 @@ export function Planner({ list, jobs, book, grows, day, onDay, actions }: {
         ))}
       </div>
       {isToday && done > 0 && (
-        <p className="day-progress"><Ring done={done} total={done + left} size={18} />{left ? `${done} of ${done + left} tasks done` : `All ${done === 1 ? "done" : `${done} tasks done`} for today`}</p>
+        <p className="day-progress"><Ring done={done} total={done + left} size={18} />{left ? `${done} of ${done + left} tasks done` : done === 1 ? "Your task for today is done" : `All ${done} tasks for today are done`}</p>
       )}
       {late.length > 0 && <><h3 className="late"><OverdueIcon />Overdue</h3>{rows(late.slice(0, LATE_SHOWN))}{chosen.tasks.length > 0 && <h3>Today</h3>}</>}
       {rows(chosen.tasks.slice(0, TASKS_SHOWN))}
@@ -128,7 +128,7 @@ export function Planner({ list, jobs, book, grows, day, onDay, actions }: {
       {nothing && (
         <div className="day-free">
           <DoneIcon />
-          <p><strong>{isToday ? (done ? "You are done for today" : "Nothing due today") : "Nothing planned"}</strong>
+          <p><strong>{isToday ? (done ? "No tasks left for today" : "Nothing due today") : "Nothing planned"}</strong>
             {next ? <button onClick={() => onDay(next.day)}>Next is {dayInSentence(next.day)}<ForwardIcon /></button> : "The rest of the week is free too"}</p>
         </div>
       )}

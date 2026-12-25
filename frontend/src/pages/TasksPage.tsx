@@ -273,9 +273,10 @@ export function TasksPage({ openId, onLogout }: {
       const main = late.length || due.length
         ? <>{group("Overdue", late, <OverdueIcon />, "late")}{group("Today", due, <SunIcon />)}{habitGroup}</>
         : habitGroup || empty("Nothing due today", "Add something, or look at what's coming up.");
-      if (!roomy) return main;
       const next = withoutLaterTimes(open).filter((t) => t.due_date && t.due_date > now).sort((a, b) => a.due_date!.localeCompare(b.due_date!));
       const finished = tasks.filter((t) => t.completed_at && toDay(new Date(t.completed_at)) === now);
+      // What you ticked off doesn't just disappear.
+      if (!roomy) return <>{main}{group("Done today", finished, <DoneIcon />)}</>;
       const side = (next.length > 0 || finished.length > 0) && (
         <>
           {next.length > 0 && (
@@ -345,6 +346,9 @@ export function TasksPage({ openId, onLogout }: {
 
   const dueToday = open.filter((t) => t.due_date && t.due_date <= now).length;
   const doneToday = tasks.filter((t) => t.completed_at && toDay(new Date(t.completed_at)) === now).length;
+  const habitsDone = todays.filter((h) => isDone(h, now)).length;
+  /** Everything Today shows: its tasks, with what was overdue, and its habits. */
+  const everything = { done: doneToday + habitsDone, total: doneToday + dueToday + todays.length };
   const editor = edited ? (
     <TaskEditor key={edited.id} task={edited} start={fieldsOf(edited)} sections={sections} onClose={close} onProblem={setError}
       onSave={(fields) => void change(edited.id, fields)}
@@ -371,11 +375,11 @@ export function TasksPage({ openId, onLogout }: {
               <p>{new Date().toLocaleDateString([], { weekday: "long", day: "numeric", month: "short" })}</p>
             )}
           </div>
-          {query === null && view === "today" && doneToday > 0 && (
-            <span className="progress"><Ring done={doneToday} total={doneToday + dueToday} size={22} /><span>{doneToday} of {doneToday + dueToday}<i> done</i></span></span>
+          {query === null && view === "today" && list && everything.done > 0 && (
+            <span className="progress"><Ring {...everything} size={22} /><span>{everything.done} of {everything.total}<i> done</i></span></span>
           )}
           {query === null && view === "habits" && todays.length > 0 && (
-            <span className="progress"><Ring done={todays.filter((h) => isDone(h, now)).length} total={todays.length} size={22} /><span>{todays.filter((h) => isDone(h, now)).length} of {todays.length}<i> today</i></span></span>
+            <span className="progress"><Ring done={habitsDone} total={todays.length} size={22} /><span>{habitsDone} of {todays.length}<i> today</i></span></span>
           )}
           <div className="header-tools">
             {!phone && query === null && view === "habits" && all.length > 0 && <button className="pill new-note" onClick={() => startHabit()}><PlusIcon /><span>New habit</span></button>}

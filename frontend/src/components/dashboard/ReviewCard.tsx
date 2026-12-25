@@ -171,7 +171,7 @@ export function ReviewCard({ review, back, onBack, connect, compact, actions }: 
   return (
     <section className="money-card review" aria-label="Your week in review">
       <header>
-        <h2><NotebookIcon />Your week in review</h2>
+        <h2><NotebookIcon />Week in review</h2>
         <div className="review-weeks">
           <button className="icon-button" aria-label="The week before" disabled={back >= MOST_WEEKS} onClick={() => onBack(back + 1)}><BackIcon /></button>
           <span aria-live="polite">{review ? weekName(review.week) : "…"}</span>
