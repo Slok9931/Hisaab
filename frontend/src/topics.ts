@@ -1,6 +1,6 @@
 import type { Entity, Message } from "./types";
 
-export type TopicId = "task" | "expense" | "job";
+export type TopicId = "task" | "expense" | "job" | "note";
 
 /** Where the bot finds Hisaab. Always the live site, because the bot can't open one on your own computer. */
 const SITE = "https://hisaab-4s8i.onrender.com/";
@@ -24,6 +24,11 @@ export const TOPICS: Record<TopicId, { name: string; placeholder: string; prompt
     name: "Job",
     placeholder: "Which job, and what happened?",
     prompt: onSite("jobs", "my job applications"),
+  },
+  note: {
+    name: "Note",
+    placeholder: "What should be written down?",
+    prompt: onSite("notes", "my notes"),
   },
 };
 export const TOPIC_IDS = Object.keys(TOPICS) as TopicId[];

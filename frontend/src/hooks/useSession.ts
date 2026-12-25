@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { api, ApiError } from "../api";
 import { NOTIFICATIONS_KEY, stopPush } from "../push";
 import { useAppDispatch, useAppSelector } from "../store";
+import { allSaved } from "../store/saver";
 import { sessionChanged, signedOut } from "../store/session";
 
 export function useSession() {
@@ -27,6 +28,7 @@ export function useSession() {
   }, [session.status]);
 
   const logout = useCallback(async () => {
+    await dispatch(allSaved());
     localStorage.removeItem(NOTIFICATIONS_KEY);
     await stopPush().catch(() => undefined); // The next person here shouldn't see your messages.
     await api.logout();

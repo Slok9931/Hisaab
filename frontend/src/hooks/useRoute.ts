@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
 
 export interface Route {
-  page: "chat" | "dashboard" | "tasks" | "expenses" | "jobs" | "news" | "settings";
-  /** The task, application or story to open, for example from a reminder. */
+  page: "dashboard" | "chat" | "tasks" | "expenses" | "jobs" | "news" | "notes" | "settings";
+  /** The task, application, story or note to open, for example from a reminder. */
   id: string | null;
 }
 
-const PAGES = ["dashboard", "tasks", "expenses", "jobs", "news", "settings"] as const;
+const PAGES = ["dashboard", "chat", "tasks", "expenses", "jobs", "news", "notes", "settings"] as const;
 
 /** The address after the #, such as #tasks or #tasks/<id>. */
 function read(): Route {
   const [page, id] = location.hash.slice(1).split("/");
-  return { page: PAGES.find((p) => p === page) ?? "chat", id: id || null };
+  return { page: PAGES.find((p) => p === page) ?? "dashboard", id: id || null };
 }
 
 export function useRoute() {

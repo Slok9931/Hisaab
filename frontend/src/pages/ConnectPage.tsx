@@ -60,6 +60,7 @@ export function ConnectPage({ user, status, message, run, onDisconnect, onLogout
             <a className="text-button" href="#expenses">Expenses</a>
             <a className="text-button" href="#jobs">Jobs</a>
             <a className="text-button" href="#news">News</a>
+            <a className="text-button" href="#notes">Notes</a>
           </nav>
           <button className="text-button" onClick={onLogout}>Sign out</button>
         </header>

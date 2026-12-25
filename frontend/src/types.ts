@@ -310,3 +310,41 @@ export interface Story {
   seen_at: string | null;
   saved: boolean;
 }
+
+/** A note without its text. */
+export interface NoteSummary {
+  id: string;
+  title: string;
+  /** How it starts, without formatting. */
+  preview: string;
+  /** Of its checklists: how many are done, of how many. */
+  done: number;
+  todo: number;
+  labels: string[];
+  colour: string | null;
+  pinned: boolean;
+  /** Grows with every change. 0 for one that hasn't been saved yet. */
+  version: number;
+  created_at: string;
+  edited_at: string;
+  trashed_at: string | null;
+}
+/** Formatted text, as the editor makes it. */
+export interface NoteDoc {
+  type?: string;
+  attrs?: Record<string, unknown>;
+  content?: NoteDoc[];
+  text?: string;
+  marks?: { type: string; attrs?: Record<string, unknown> }[];
+}
+export interface Note extends NoteSummary {
+  content: NoteDoc;
+}
+export interface NoteFields {
+  title?: string;
+  content?: NoteDoc;
+  labels?: string[];
+  colour?: string | null;
+  pinned?: boolean;
+  trashed?: boolean;
+}

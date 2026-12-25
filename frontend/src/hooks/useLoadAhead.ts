@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { thisMonth } from "../expenses";
 import { useAppStore } from "../store";
-import { books, jobs, stories, tasks } from "../store/resources";
+import { books, jobs, notes, stories, tasks } from "../store/resources";
 
 /** Loads the other pages while you look at the first one, so that they open at once. */
 export function useLoadAhead() {
@@ -14,6 +14,7 @@ export function useLoadAhead() {
       if (!getState().tasks.data) await dispatch(tasks.load(undefined, { quiet: true }));
       if (!left && !getState().books.data?.[month]) await dispatch(books.load(month, { quiet: true }));
       if (!left && !getState().jobs.data) await dispatch(jobs.load(undefined, { quiet: true }));
+      if (!left && !getState().notes.data) await dispatch(notes.load(undefined, { quiet: true }));
       if (!left && !getState().stories.data) await dispatch(stories.load(undefined, { quiet: true }));
     };
     const timer = setTimeout(run, 0); // After the page you are on has asked for its own.

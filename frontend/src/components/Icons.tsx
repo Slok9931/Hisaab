@@ -4,6 +4,7 @@ import {
   CircleCheckBig, Clock, CodeXml, Copy, Download, Ellipsis, ExternalLink, FileText, Flag, FlagTriangleRight, Flame, Folder,
   FolderPlus, Forward, Image, Info, Layers, LayoutDashboard, ListTodo, LogOut, MessageCircle, Mic, Minus, Moon, Music, Newspaper, NotebookPen,
   Palette, Paperclip, Pencil, Plus, Repeat, Reply, RotateCw, Search, SendHorizontal, Settings,
+  Pin, PinOff, Printer,
   ShieldCheck, Shuffle, SlidersHorizontal, Smile, SquareSlash, Sticker, Sun, SunMoon, Sunrise,
   Sunset, Trash2, TriangleAlert, Undo2, Unlink, Upload, User, Video, Volume2, Wallet, X,
 } from "lucide-react";
@@ -32,6 +33,9 @@ export const StarIcon = icon(Star);
 export const PeopleIcon = icon(Users);
 export const NewsIcon = icon(Newspaper);
 export const DashboardIcon = icon(LayoutDashboard);
+export const PinIcon = icon(Pin);
+export const UnpinIcon = icon(PinOff);
+export const PrintIcon = icon(Printer);
 export const HabitsIcon = icon(Flame);
 export const NotebookIcon = icon(NotebookPen);
 export const WalletIcon = icon(Wallet);

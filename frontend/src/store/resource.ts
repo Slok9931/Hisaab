@@ -97,5 +97,11 @@ export function createResource<T, Fresh = T, Key = void>(
       return saved;
     };
 
-  return { reducer, load, save, failed };
+  /** Shows a change that is saved in some other way. */
+  const set = (change: (now: T) => T): AppThunk<void> => (dispatch, getState) => {
+    const { data } = current(getState());
+    if (data) dispatch(shown(change(data)));
+  };
+
+  return { reducer, load, save, set, failed };
 }

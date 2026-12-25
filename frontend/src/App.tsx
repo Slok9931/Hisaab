@@ -16,6 +16,7 @@ import { ExpensesPage } from "./pages/ExpensesPage";
 import { JobsPage } from "./pages/JobsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NewsPage } from "./pages/NewsPage";
+import { NotesPage } from "./pages/NotesPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { TasksPage } from "./pages/TasksPage";
 import type { User } from "./types";
@@ -71,7 +72,7 @@ function Home({ user, onLogout }: {
         <div className="shell">
           <Sidebar user={user} page={page} waiting={waiting} onLogout={onLogout} />
           {page === "dashboard" ? (
-            <DashboardPage user={user} unread={unread} />
+            <DashboardPage user={user} unread={unread} connect={!!status && !connected} />
           ) : page === "settings" ? (
             <SettingsPage user={user} onLogout={onLogout} />
           ) : page === "expenses" ? (
@@ -80,6 +81,8 @@ function Home({ user, onLogout }: {
             <JobsPage openId={id} />
           ) : page === "news" ? (
             <NewsPage openId={id} />
+          ) : page === "notes" ? (
+            <NotesPage openId={id} />
           ) : page === "tasks" ? (
             <TasksPage openId={id} onLogout={onLogout} />
           ) : (

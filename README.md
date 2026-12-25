@@ -3,8 +3,8 @@
 *Not in Qitaab*
 
 One place for tracking everything: a dashboard, a web chat with the **Instinct** Telegram bot,
-tasks with reminders, expenses with budgets, job applications, and news from the bot. Anyone can sign
-in with Google and connect their own Telegram account. Habits and notes come next.
+tasks with reminders, expenses with budgets, job applications, news from the bot, and notes. Anyone can sign
+in with Google and connect their own Telegram account. Habits come next.
 
 ## How it works
 
@@ -12,7 +12,7 @@ in with Google and connect their own Telegram account. Habits and notes come nex
 
 The bot has no API, so the server signs in as your own Telegram account and only reads and
 writes the chat with `@instinct_telegram_bot`. Telegram stores the messages. The database holds each
-person's encrypted Telegram credentials, their bot's name, their tasks, expenses, job applications and news.
+person's encrypted Telegram credentials, their bot's name, their tasks, expenses, job applications, news and notes.
 
 Each person has their own Telegram connection, closed after 10 idle minutes. Connections and
 half-finished logins live in memory, so run a single server process.
@@ -41,7 +41,7 @@ Opening the chat marks Instinct's messages as read in Telegram.
 Once deployed, you can install it on a phone: open the site and choose **Add to Home Screen**
 (Safari's Share menu, or Chrome's menu).
 
-**Task**, **Expense** and **Job** above the message box say what a message is about. Hisaab then puts
+**Task**, **Expense**, **Job** and **Note** above the message box say what a message is about. Hisaab then puts
 instructions for the bot in front of it: use this site for it, now and in the future. The chat shows only a label
 and your own words, and pressing the label shows the instructions. They are in `frontend/src/topics.ts`.
 
@@ -54,7 +54,8 @@ and news. The store lives only in memory: nothing of it is saved on the device, 
 
 ## Dashboard
 
-Everything at a glance, at `#dashboard`. On phones it is called **Home**, and Settings are behind the gear there.
+Everything at a glance, and the page Hisaab opens with. On phones it is called **Home**; Jobs, Notes and Settings are behind
+**More** in the bar at the bottom.
 
 - **The week:** press a day to see its tasks, dates of applications and repeating money. Tasks can be completed there
 - **Money:** what you spent this month against the last one, your budget and the latest entries
@@ -128,6 +129,23 @@ back (within the last 50 messages).
 A story that is sent twice is added once.
 
 The newest 500 stories are kept, and saved ones for as long as you like.
+
+## Notes
+
+As many notes as you like (up to 2,000), which save themselves while you write.
+
+- **Text:** bold, italic, underline, strikethrough, colours, highlights, links, three sizes of headings, alignment
+- **Blocks:** bulleted, numbered and check lists, quotes, code with colours for its language, tables, sections that
+  fold, dividers. Type `/` for all of them, or write and paste Markdown
+- **Templates** for a checklist, a lecture, an interview and a coding problem
+- **Keeping order:** labels, colours, pins, and a search through the whole text
+- Copy as text or Markdown, download, print or save as PDF
+- The trash keeps notes for 30 days
+
+Without a connection, changes wait in the open page and are sent when it is back, so keep it open until then. If a
+note's text was changed on two devices at once, Hisaab asks which one to keep. Notes can't have pictures yet.
+
+The editor is [Tiptap](https://tiptap.dev), loaded only on this page. Saving is in `frontend/src/store/saver.ts`.
 
 ## Themes
 
@@ -204,7 +222,7 @@ instance, which doesn't sleep.
   database and `ENCRYPTION_KEY`, could use every connected account. Protect both, and keep them
   apart.
 - Credentials are encrypted with a key specific to each person. Two-step passwords are never stored.
-- Tasks, expenses and job applications are not encrypted by Hisaab, so whoever can open the database can read them.
+- Tasks, expenses, job applications and notes are not encrypted by Hisaab, so whoever can open the database can read them.
 - **Disconnect Telegram** ends the session and deletes the stored details. Everything else is kept. People can also
   end it themselves in Telegram > Settings > Devices.
 - Each person can ask for 5 login codes an hour.

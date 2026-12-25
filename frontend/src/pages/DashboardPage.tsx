@@ -32,7 +32,12 @@ function greeting() {
 const Waiting = ({ name }: { name: string }) => <div className="skeleton" role="status" aria-label={`Loading your ${name}`}><i /><i /><i /></div>;
 
 /** Everything at a glance. The pages themselves have the rest. */
-export function DashboardPage({ user, unread }: { user: User; unread: boolean }) {
+export function DashboardPage({ user, unread, connect }: {
+  user: User;
+  unread: boolean;
+  /** Whether Telegram isn't connected yet. */
+  connect: boolean;
+}) {
   const tasks = useTasks();
   const expenses = useExpenses(thisMonth());
   const applications = useJobs();
@@ -134,6 +139,7 @@ export function DashboardPage({ user, unread }: { user: User; unread: boolean })
         <div className="tasks-scroll" ref={scroll}>
           <div className="tasks-inner">
             {!phone && <QuickAdd day={chosen} book={book} adding={add} />}
+            {connect && <a className="unread-line" href="#chat"><ChatIcon /><span>Connect your Telegram to chat with your bot here</span><ForwardIcon /></a>}
             {unread && <a className="unread-line" href="#chat"><ChatIcon /><span>{bot} has written to you</span><ForwardIcon /></a>}
             <div className={`dash-grid of-${columns.length}`}>
               {columns.map((cards, i) => <div key={i}>{cards.map((card, j) => <div key={j} className={card === planner && plannerGrows ? "dash-cell grows" : "dash-cell"}>{card}</div>)}</div>)}

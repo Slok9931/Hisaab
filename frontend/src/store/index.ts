@@ -1,9 +1,10 @@
-import { combineReducers, configureStore, type ThunkAction, type UnknownAction } from "@reduxjs/toolkit";
+import { combineReducers, configureStore, type ThunkAction, type ThunkDispatch, type UnknownAction } from "@reduxjs/toolkit";
 import { useDispatch, useSelector, useStore } from "react-redux";
-import type { Book, Job, Story, TaskList } from "../types";
+import type { Book, Job, NoteSummary, Story, TaskList } from "../types";
 import { chat, type Chat } from "./chat";
+import { notebook, type Notebook } from "./notebook";
 import type { Loaded } from "./resource";
-import { books, jobs, stories, tasks } from "./resources";
+import { books, jobs, notes, stories, tasks } from "./resources";
 import { session, signedOut, type Session } from "./session";
 
 export interface RootState {
@@ -14,6 +15,9 @@ export interface RootState {
   books: Loaded<Record<string, Book>>;
   jobs: Loaded<Job[]>;
   stories: Loaded<Story[]>;
+  notes: Loaded<NoteSummary[]>;
+  /** The text of the notes you have opened. */
+  notebook: Notebook;
 }
 
 const everything = combineReducers({
@@ -23,6 +27,8 @@ const everything = combineReducers({
   books: books.reducer,
   jobs: jobs.reducer,
   stories: stories.reducer,
+  notes: notes.reducer,
+  notebook,
 });
 
 /** What Hisaab knows while it is open. Nothing is kept on the device, and signing out empties it. */
@@ -36,6 +42,8 @@ export const store = configureStore({
 export type AppStore = typeof store;
 export type AppDispatch = AppStore["dispatch"];
 export type AppThunk<R> = ThunkAction<R, RootState, unknown, UnknownAction>;
+/** What a thunk gets to dispatch with. */
+export type AnyDispatch = ThunkDispatch<RootState, unknown, UnknownAction>;
 export const useAppDispatch = useDispatch.withTypes<AppDispatch>();
 export const useAppSelector = useSelector.withTypes<RootState>();
 export const useAppStore = useStore.withTypes<AppStore>();

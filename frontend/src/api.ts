@@ -1,9 +1,11 @@
 import type {
-  Book, Bot, BotInfo, Category, CategoryDetails, Entry, EntryFields, EntryRepeat, EventResult, History, Job, JobFields, Message, PendingMessage, Rule, SectionDetails, SendMode, Story, Task, TaskChange, TaskList, TaskSection, TelegramStatus, Updates, User,
+  Book, Bot, BotInfo, Category, CategoryDetails, Entry, EntryFields, EntryRepeat, EventResult, History, Job, JobFields, Message, Note, NoteFields, NoteSummary, PendingMessage, Rule, SectionDetails, SendMode, Story, Task, TaskChange, TaskList, TaskSection, TelegramStatus, Updates, User,
 } from "./types";
 
 export const MAX_FILE_MB = 50;
 export const MAX_CAPTION = 1024;
+/** Browsers allow 64 kB in all, and one letter can take 3 bytes. */
+const MAX_KEEPALIVE = 20_000;
 
 export class ApiError extends Error {
   constructor(
@@ -132,6 +134,18 @@ export const api = {
     see: (ids: string[]) => send<void>("POST", "/news/seen", { ids }),
     change: (id: string, change: { seen?: boolean; saved?: boolean }) => send<Story>("PATCH", `/news/${id}`, change),
     remove: (id: string) => send<void>("DELETE", `/news/${id}`),
+  },
+  notes: {
+    all: () => request<NoteSummary[]>("/notes"),
+    one: (id: string) => request<Note>(`/notes/${id}`),
+    search: (query: string) => send<string[]>("POST", "/notes/search", { query }),
+    /** `save` is the same when it is sent again. Goes on when the page is closed, if it is short enough for that. */
+    save: (id: string, details: { version: number; save: string; change: NoteFields }) => {
+      const body = JSON.stringify(details);
+      return request<NoteSummary>(`/notes/${id}`, { method: "PUT", body, keepalive: body.length < MAX_KEEPALIVE });
+    },
+    remove: (id: string) => send<void>("DELETE", `/notes/${id}`),
+    emptyTrash: () => send<void>("DELETE", "/notes/trash"),
   },
   info: () => request<BotInfo>("/chat/info"),
   updates: (since: number | null, signal: AbortSignal) =>
