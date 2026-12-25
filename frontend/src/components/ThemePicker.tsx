@@ -22,8 +22,8 @@ function iconHint(daily: boolean) {
   const installed = matchMedia("(display-mode: standalone)").matches;
   if (daily) return "The icon on your home screen stays the same with a new theme every day.";
   if (!installed) return "Add Hisaab to your home screen, and its icon gets the colours of the theme you chose.";
-  return apple ? "To give the icon on your home screen these colours too, remove Hisaab from there and add it again."
-    : "The icon on your home screen can follow too. When Chrome has it ready, choose “Review app update” in its ⋮ menu. It can take a day or two.";
+  const again = "To give the icon on your home screen these colours too, remove Hisaab from there and add it again.";
+  return apple ? again : `${again} Or wait: in a day or two, Chrome may ask you about the new icon by itself.`;
 }
 
 /** Each choice is drawn in its own colours. */

@@ -154,8 +154,8 @@ The editor is [Tiptap](https://tiptap.dev), loaded only on this page. Saving is 
 tab's icon follow the theme. Each device remembers its own choice.
 
 The icon on a phone's home screen gets the colours of the theme you had when you added it. If you choose another one later,
-Chrome on Android (144 or newer) offers the new icon as **Review app update** in its menu. On an iPhone, remove Hisaab and add it
-again. With a new theme every day, the icon stays the usual one, as each change has to be confirmed.
+remove Hisaab from the home screen and add it again. Chrome on Android may also ask about the new icon by itself after a day
+or two, once the app is closed and the phone is charging on Wi-Fi (`about://webapks` shows the state). With a new theme every day, the icon stays the usual one, as each change has to be confirmed.
 
 To add or change themes, edit `frontend/scripts/make-themes.mjs` and run `npm run themes`. It also
 adjusts colours that would be hard to read, and draws the icons in `frontend/public/icons`.
