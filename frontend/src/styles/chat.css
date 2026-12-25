@@ -61,7 +61,9 @@
 .failed-actions { display: flex; gap: 14px; padding: 0 4px; font-size: 13px; font-weight: 550; color: var(--danger); }
 
 /* The time shares the last line of text. An invisible copy keeps the space free for it. */
-.bubble time { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 3px; font-size: 11.5px; line-height: 1.3; white-space: nowrap; opacity: 0.68; }
+.bubble time { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 3px; font-size: 11.5px; line-height: 1.3; white-space: nowrap; opacity: 0.82; }
+/* The colour of your own messages is strong, and small text can't be faded on it. */
+.mine .bubble :is(time, .forwarded, .extra, .audio small, .file-text small, .topic-label p, .link-preview span) { opacity: 1; }
 .bubble time.inline { position: absolute; right: 12px; bottom: 7px; margin: 0; }
 .bubble time.overlay { position: absolute; right: 11px; bottom: 11px; margin: 0; padding: 3px 8px; border-radius: 99px; color: #fff; background: rgb(0 0 0 / 0.55); opacity: 1; }
 .reserve { display: inline-block; height: 1px; padding-left: 12px; font-size: 11.5px; line-height: 1; white-space: nowrap; visibility: hidden; }
