@@ -59,14 +59,26 @@ export function readTopic(message: { text: string; entities?: Entity[] }) {
   };
 }
 
-/** What Hisaab tells the bot by itself after your /start, see INSTRUCTIONS in backend/app/news.py. */
-const isSetup = (message: Message) => message.outgoing && message.text.startsWith("[Hisaab: Setup]");
+/** What Hisaab tells the bot by itself, see SETUP in backend/app/messages.py. */
+const SETUP = "[Hisaab: Setup]";
+/** How a message starts that adds stories or the note about a week, see news.py and reviews.py in backend/app. */
+const NEWS = /^\W{0,4}#news\b/im;
+const REVIEW = /^\W{0,4}#review\b/im;
 
-/** Leaves out what Hisaab told the bot by itself, also where the bot's answer quotes it. */
-export function withoutSetup(messages: Message[]) {
-  const hidden = new Set(messages.filter(isSetup).map((m) => m.id));
+/** Whether the bot writes this for another page, and not for the chat. */
+export const isForAPage = (text: string) => NEWS.test(text) || REVIEW.test(text);
+const isHidden = ({ outgoing, text }: Message) =>
+  outgoing ? text.startsWith(SETUP) || NEWS.test(text) : isForAPage(text);
+
+/** Leaves out what Hisaab and the bot tell each other, also where an answer quotes it. */
+export function shownInChat(messages: Message[]) {
+  const hidden = new Set(messages.filter(isHidden).map((m) => m.id));
   if (!hidden.size) return messages;
   return messages
     .filter((m) => !hidden.has(m.id))
     .map((m) => (m.reply_to && hidden.has(m.reply_to) ? { ...m, reply_to: null } : m));
 }
+
+/** Whether any of the bot's last `count` messages is one the chat shows. */
+export const anyShown = (messages: Message[], count: number) =>
+  count > 0 && messages.filter((m) => !m.outgoing).slice(-count).some((m) => !isHidden(m));

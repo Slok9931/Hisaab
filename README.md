@@ -72,7 +72,8 @@ earlier weeks can be opened too. The judgement comes from Instinct: **Ask Instin
 **Every Sunday at 7 am** does so by itself, on your own clock. It is off until you turn it on. At that time Sunday has only begun, so the
 note is about Monday to Saturday; ask again in the evening for the whole week. The bot answers with a message that starts with `#review`, which Hisaab
 shows on the dashboard and as a notification. Nothing is sent for a week in which nothing was recorded, or one that has its note already.
-The chat doesn't show the message with the figures; Telegram does.
+It is asked for a headline, what went well, what slipped, and up to three things to do next week, which the dashboard lays out.
+The chat shows neither the message with the figures nor the answer; Telegram shows both.
 
 ## Tasks
 

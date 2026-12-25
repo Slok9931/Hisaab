@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, isAccessLost, type ApiError } from "../api";
 import { useAppStore } from "../store";
 import { newestLoaded } from "../store/chat";
+import { anyShown } from "../topics";
 
 const RETRY_MS = 5000;
 /** Several changes in a row are looked at together. */
@@ -28,7 +29,6 @@ export function useUnread(active: boolean, onAccessLost: (cause: ApiError) => vo
           if (next.typing) continue; // The message itself follows.
           const { count } = await api.unread();
           if (signal.aborted) return;
-          setUnread(count > 0);
           if (next.version !== version) {
             // So that the chat opens with them, at once.
             const { connection } = getState().chat;
@@ -37,6 +37,7 @@ export function useUnread(active: boolean, onAccessLost: (cause: ApiError) => vo
             dispatch(newestLoaded({ page }));
             version = next.version;
           }
+          setUnread(anyShown(getState().chat.messages, count));
           await sleep(SETTLE_MS);
         } catch (cause) {
           if (signal.aborted) return;

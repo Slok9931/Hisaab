@@ -2,11 +2,11 @@ import { useState, type ReactNode } from "react";
 import { money } from "../../expenses";
 import { STAGES } from "../../jobs";
 import { useBot } from "../../hooks/useBot";
-import { isEmpty, isSunday, isWaiting, MOST_WEEKS, weekName } from "../../review";
+import { isEmpty, isSunday, isWaiting, latestWeek, MOST_WEEKS, weekName } from "../../review";
 import { timeName, weekdayName, weekdayOf } from "../../tasks";
 import type { Review } from "../../types";
 import { BotAvatar } from "../BotAvatar";
-import { BackIcon, BriefcaseIcon, ExpandIcon, ForwardIcon, HabitsIcon, NotebookIcon, RetryIcon, TasksIcon, UpcomingIcon, WalletIcon } from "../Icons";
+import { BackIcon, BriefcaseIcon, CheckIcon, ExpandIcon, ForwardIcon, HabitsIcon, NotebookIcon, OverdueIcon, RetryIcon, TargetIcon, TasksIcon, UpcomingIcon, WalletIcon } from "../Icons";
 import { StageIcon } from "../jobs/parts";
 
 const CATEGORIES = 4;
@@ -25,12 +25,22 @@ function Note({ review, connect, actions }: { review: Review; connect: boolean; 
   const { name } = useBot();
   const waiting = isWaiting(review);
   if (review.note) {
+    const { headline, text, well, slipped, next } = review.note;
+    const latest = review.week === latestWeek();
     return (
       <div className="review-note">
         <BotAvatar />
         <div>
-          <strong>{name}</strong>
-          <p>{review.note}</p>
+          <small>{name}</small>
+          {headline && <h3>{headline}</h3>}
+          {text && <p>{text}</p>}
+          {(well || slipped) && (
+            <dl>
+              {well && <div className="well"><dt><CheckIcon />Went well</dt><dd>{well}</dd></div>}
+              {slipped && <div className="slipped"><dt><OverdueIcon />Slipped</dt><dd>{slipped}</dd></div>}
+            </dl>
+          )}
+          {next.length > 0 && <><h4><TargetIcon />{isSunday() || !latest ? "Next week" : "This week"}</h4><ul>{next.map((step, i) => <li key={i}>{step}</li>)}</ul></>}
           {waiting ? <small role="status">Writing a new one…</small> : !connect && <button onClick={actions.ask}><RetryIcon />Ask again</button>}
         </div>
       </div>

@@ -64,7 +64,15 @@
 .review-note { display: flex; gap: 12px; margin: 6px 0 14px; padding: 14px; border-radius: 16px; background: var(--sunken); }
 .review-note .bot-avatar { width: 36px; height: 36px; font-size: 15px; }
 .review-note > div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.review-note strong { font-size: 14px; font-weight: 600; }
+.review-note h3 { display: block; margin: 0 0 4px; font: 650 19px/1.35 var(--display); letter-spacing: -0.01em; color: var(--text); overflow-wrap: anywhere; }
+.review-note dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px 18px; width: 100%; margin: 4px 0; }
+.review-note :is(dt, h4) { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.review-note :is(dt, h4) svg { width: 15px; height: 15px; color: var(--accent); }
+.review-note .slipped svg { color: var(--danger); }
+.review-note :is(dd, li) { margin: 2px 0 0; font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.review-note h4 { margin: 6px 0 0; }
+.review-note ul { margin: 0; padding-left: 20px; }
+.review-note li::marker { color: var(--accent); }
 .review-note p { line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
 .review-note small { font-size: 13px; color: var(--muted); }
 .review-note .pill { margin-top: 6px; color: var(--on-accent); background: var(--accent); text-decoration: none; }
@@ -119,11 +127,11 @@
   .review-top .review-note { margin-bottom: 0; }
   .review-top .review-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 6px; }
   .review-top .money-empty { grid-column: 1 / -1; }
-  .review-details { columns: 270px; column-gap: 36px; }
+  .review-details { columns: 300px; column-gap: 36px; }
   .review-details section { break-inside: avoid; padding-top: 16px; }
   .review-details h3 { margin-top: 0; }
 }
-@container (min-width: 1200px) { .review-top .review-figures { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@container (min-width: 1300px) { .review-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); } }
 .review-auto small { font-size: 13px; color: var(--muted); }
 
 /* Applications and news */

@@ -236,7 +236,8 @@ export interface Review {
     times: number;
     amount: number | null; income: boolean;
   }[];
-  note: string | null;
+  /** In the parts the bot was asked for. What else it wrote is in `text`. */
+  note: { headline: string; well: string; slipped: string; next: string[]; text: string } | null;
   noted_at: string | null;
   asked_at: string | null;
   /** Whether the bot is asked every Sunday. */

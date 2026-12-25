@@ -6,7 +6,7 @@ from fastapi import HTTPException
 import app.reviews as module
 from app.failures import TelegramDisconnected
 from app.messages import SETUP, Message
-from app.reviews import ask_due, latest_week, next_sunday, question, read_note
+from app.reviews import ask_due, latest_week, next_sunday, parts, question, read_note
 from tests.test_news import sent  # noqa: F401
 from tests.test_tasks import me, person  # noqa: F401
 
@@ -150,7 +150,7 @@ def test_the_bot_is_asked_and_answers(app, client, me, clock, sent):  # noqa: F8
     assert me.post(f"/api/reviews/{WEEK}/ask", json={"timezone": ZONE}).status_code == 429
 
     tell(app, client, f"#review {WEEK}\nStop applying through Naukri.")
-    assert review(me)["note"] == "Stop applying through Naukri."
+    assert review(me)["note"]["text"] == "Stop applying through Naukri."
     assert sent == [("Your week in review", "Stop applying through Naukri.", "/#dashboard")]
     other = person(app, "other@example.com")
     assert review(other)["note"] is None
@@ -159,9 +159,9 @@ def test_the_bot_is_asked_and_answers(app, client, me, clock, sent):  # noqa: F8
     clock.moment = SUNDAY + timedelta(minutes=5)
     post(me, "reviews/2026-12-14/ask")
     tell(app, client, "#review\nA quiet one.")
-    assert review(me, "2026-12-14")["note"] == "A quiet one."
+    assert review(me, "2026-12-14")["note"]["text"] == "A quiet one."
     tell(app, client, "#review 1999-01-04\nBetter.", "id-other@example.com")
-    assert review(other)["note"] == "Better."
+    assert review(other)["note"]["text"] == "Better."
 
 
 def test_not_asked_if_it_could_not_be_sent(app, me, clock, monkeypatch):  # noqa: F811
@@ -183,6 +183,7 @@ def test_not_asked_if_it_could_not_be_sent(app, me, clock, monkeypatch):  # noqa
         ("#review 2026-13-45\nGood", (None, "Good")),
         ("#review 2026-12-21\nGood\n#news\nTitle: x", (date(2026, 12, 21), "Good")),
         ("#review 2026-12-21\n<your note, as plain text>", None),
+        ("#review 2026-12-21\nHeadline: <the week in one sentence>\nWent well: <x>", None),
         ("#review 2026-12-21", None),
         ("#reviews are nice", None),
         ("My #review is this", None),
@@ -190,6 +191,33 @@ def test_not_asked_if_it_could_not_be_sent(app, me, clock, monkeypatch):  # noqa
 )
 def test_reading_a_note(text, expected):
     assert read_note(text) == expected
+
+
+FULL = """Headline: Good habits, wrong portal
+**Went well:** DSA on five days.
+Slipped: The gym,
+after Thursday.
+
+Next week:
+- Stop applying through Naukri
+2. Gym before class"""
+
+
+def test_the_parts_of_a_note():
+    assert parts(FULL).model_dump() == {
+        "headline": "Good habits, wrong portal",
+        "well": "DSA on five days.",
+        "slipped": "The gym, after Thursday.",
+        "next": ["Stop applying through Naukri", "Gym before class"],
+        "text": "",
+    }
+    short = parts("A quiet week.\n\nRest: it helps.\nNext week: Apply twice")
+    assert (short.text, short.next) == ("A quiet week.\n\nRest: it helps.", ["Apply twice"])
+
+
+def test_the_notification_has_the_headline(app, client, me, sent):  # noqa: F811
+    tell(app, client, f"#review {WEEK}\n{FULL}")
+    assert [body for _, body, _ in sent] == ["Good habits, wrong portal"]
 
 
 def test_a_note_is_read_from_the_chat(app, client, me, sent):  # noqa: F811

@@ -17,8 +17,7 @@ import { useAlerts } from "../hooks/useAlerts";
 import { useBot } from "../hooks/useBot";
 import { useChat } from "../hooks/useChat";
 import { useSounds } from "../hooks/useSounds";
-import { withoutNews } from "../news";
-import { withoutSetup } from "../topics";
+import { isForAPage, shownInChat } from "../topics";
 import type { Message, MessageActions, SendMode } from "../types";
 
 const MAX_FILES = 10;
@@ -33,9 +32,9 @@ export function ChatPage({ onAccessLost, onDisconnect, onLogout }: {
   const settings = usePopover();
   const chat = useChat(onAccessLost);
   const { send, edit, remove, react, press, loadUntil, setNotice, live } = chat;
-  const messages = useMemo(() => withoutNews(withoutSetup(chat.messages)), [chat.messages]);
+  const messages = useMemo(() => shownInChat(chat.messages), [chat.messages]);
   // What was kept from before isn't what is new now.
-  const fresh = chat.fresh ? chat.messages : NONE;
+  const fresh = chat.fresh ? messages : NONE;
   useAlerts(fresh, bot);
   useSounds(fresh);
   const [files, setFiles] = useState<File[]>([]);
@@ -146,7 +145,7 @@ export function ChatPage({ onAccessLost, onDisconnect, onLogout }: {
         loading={chat.loading}
         hasMore={chat.hasMore}
         typing={live.typing}
-        draft={live.draft}
+        draft={live.draft && isForAPage(live.draft) ? null : live.draft}
         readUpTo={live.read_up_to}
         reactions={chat.info.reactions}
         actions={actions}
