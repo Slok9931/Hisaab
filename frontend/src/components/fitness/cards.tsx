@@ -7,7 +7,7 @@ import { addDays, dayName, toDate, today } from "../../tasks";
 import type { Fitness, FitnessGoals, Food, Meal, Routine, Workout } from "../../types";
 import { Card } from "../expenses/Overview";
 import {
-  AwardIcon, BreakfastIcon, CloseIcon, DinnerIcon, EditIcon, FitnessIcon, MealIcon, PlayIcon, PlusIcon, ScaleIcon, SnackIcon, SunIcon, TargetIcon, TrendIcon,
+  AwardIcon, BreakfastIcon, CloseIcon, DinnerIcon, EditIcon, FitnessIcon, MealIcon, PlayIcon, PlusIcon, ScaleIcon, SnackIcon, SunIcon, TrendIcon,
 } from "../Icons";
 import { Bars, Trend, type Point } from "./charts";
 import { NumberField } from "./NumberField";
@@ -257,15 +257,17 @@ export function WeekStrip({ workouts }: { workouts: Workout[] }) {
   );
 }
 
-export function GoalsForm({ goals, onSave }: { goals: FitnessGoals; onSave: (goals: FitnessGoals) => void }) {
+export function GoalsForm({ goals, onSave, onClose }: { goals: FitnessGoals; onSave: (goals: FitnessGoals) => void; onClose: () => void }) {
   const [form, setForm] = useState(goals);
   const low = form.kcal !== null && form.kcal < 1000;
   return (
-    <form className="picker goals-form" onSubmit={(e) => { e.preventDefault(); if (!low) onSave({ kcal: form.kcal, protein: form.protein || null }); }}>
-      <h2><TargetIcon />Goals for a day</h2>
-      <label>Calories<span><NumberField whole max={10_000} value={form.kcal} label="Calories a day" placeholder="None" onChange={(kcal) => setForm({ ...form, kcal })} />kcal</span></label>
-      <label>Protein<span><NumberField whole max={500} value={form.protein} label="Protein a day, in grams" placeholder="None" onChange={(protein) => setForm({ ...form, protein })} />g</span></label>
-      <p className="picker-note">{low ? "Choose at least 1,000 kcal." : "Leave them empty to only keep track. A doctor or dietitian can tell you what suits you."}</p>
+    <form className="goals-form" onSubmit={(e) => { e.preventDefault(); if (!low) onSave({ kcal: form.kcal, protein: form.protein || null }); }}>
+      <header><h2>Goals for a day</h2><button type="button" className="icon-button" aria-label="Close" onClick={onClose}><CloseIcon /></button></header>
+      <div>
+        <label><span>Calories</span><span className="goal-field"><NumberField whole max={10_000} value={form.kcal} label="Calories a day" placeholder="None" onChange={(kcal) => setForm({ ...form, kcal })} />kcal</span></label>
+        <label><span>Protein</span><span className="goal-field"><NumberField whole max={500} value={form.protein} label="Protein a day, in grams" placeholder="None" onChange={(protein) => setForm({ ...form, protein })} />g</span></label>
+      </div>
+      <p className={low ? "low" : ""} role="status">{low ? "Choose at least 1,000 kcal." : "Leave a goal empty to only keep track. A doctor or dietitian can tell you what suits you."}</p>
       <button type="submit" className="primary-button" disabled={low}>Save goals</button>
     </form>
   );

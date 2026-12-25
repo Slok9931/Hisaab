@@ -307,7 +307,7 @@ export function FitnessPage({ part }: { part: string | null }) {
           </div>
         </Popover>
       )}
-      {goalsOpen && fitness && <Sheet label="Goals" onClose={() => setGoalsOpen(false)}><GoalsForm goals={fitness.goals} onSave={(goals) => { setGoalsOpen(false); void setGoals(goals); }} /></Sheet>}
+      {goalsOpen && fitness && <Sheet label="Goals" onClose={() => setGoalsOpen(false)}><GoalsForm goals={fitness.goals} onClose={() => setGoalsOpen(false)} onSave={(goals) => { setGoalsOpen(false); void setGoals(goals); }} /></Sheet>}
     </main>
   );
 }
