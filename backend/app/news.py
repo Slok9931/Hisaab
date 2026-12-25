@@ -8,7 +8,7 @@ import hashlib
 import logging
 import re
 from datetime import UTC, date, datetime, timedelta
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Protocol
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import AfterValidator, BaseModel, BeforeValidator, Field, ValidationError
@@ -78,7 +78,7 @@ class StoryRow(Base):
 
 
 class NewsLinkRow(Base):
-    """How far a person's chat has been read for news."""
+    """How far a person's chat has been read for news and other things that the bot adds."""
 
     __tablename__ = "news_links"
 
@@ -231,10 +231,28 @@ def _id(user_id: str, story: NewStory, now: datetime) -> str:
     return hashlib.sha256("\n".join(parts).encode()).hexdigest()[:32]
 
 
+class ChatReader(Protocol):
+    """Something else that the bot adds with chat messages of its own kind."""
+
+    def reads(self, text: str) -> bool: ...
+
+    async def add_from_chat(self, user_id: str, text: str, sent_at: datetime) -> None: ...
+
+
 class NewsStore:
-    def __init__(self, sessions: async_sessionmaker[AsyncSession], pusher: Pusher) -> None:
+    def __init__(
+        self,
+        sessions: async_sessionmaker[AsyncSession],
+        pusher: Pusher,
+        others: tuple[ChatReader, ...] = (),
+    ) -> None:
         self._session = sessions
         self._pusher = pusher
+        self._others = others
+
+    def reads(self, text: str) -> bool:
+        """Whether a chat message is meant for a page, and not only for the chat."""
+        return bool(read_stories(text)) or any(other.reads(text) for other in self._others)
 
     async def all(self, user_id: str) -> list[Story]:
         async with self._session() as session:
@@ -370,7 +388,8 @@ class NewsStore:
             if message.id <= link.read_up_to:
                 continue
             if not message.outgoing:
-                await self.add_from_chat(user_id, message.text, message.sent_at)
+                for reader in (self, *self._others):
+                    await reader.add_from_chat(user_id, message.text, message.sent_at)
             elif is_start(message.text):
                 await self._ask_bot(user_id, gateway)
         if newest > link.read_up_to:

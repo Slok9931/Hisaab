@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "../api";
 import { HabitsCard, JobsCard, MoneyCard, NewsCard } from "../components/dashboard/cards";
-import { Planner } from "../components/dashboard/Planner";
+import { Planner, tasksAfter } from "../components/dashboard/Planner";
+import { ReviewCard } from "../components/dashboard/ReviewCard";
 import { QuickAdd, type Adding } from "../components/dashboard/QuickAdd";
 import { ChatIcon, CloseIcon, DoneIcon, ForwardIcon, PlusIcon, RetryIcon, SettingsIcon, UndoIcon } from "../components/Icons";
 import { Sheet } from "../components/Popover";
@@ -15,13 +16,17 @@ import { useHabits } from "../hooks/useHabits";
 import { useJobs } from "../hooks/useJobs";
 import { useNews } from "../hooks/useNews";
 import { useRemoveTask } from "../hooks/useRemoveTask";
+import { useReview } from "../hooks/useReview";
 import { useRoomy } from "../hooks/useRoomy";
 import { useTasks } from "../hooks/useTasks";
 import { clearNotifications } from "../push";
-import { byUrgency, dayInSentence, today } from "../tasks";
+import { isFresh, latestWeek } from "../review";
+import { addDays, byUrgency, dayInSentence, today } from "../tasks";
 import type { User } from "../types";
 
 const TOAST_MS = 6000;
+/** With as many tasks coming up, they can fill the room that is left in their column. */
+const PLENTY = 5;
 /** From here on, three columns fit next to each other. */
 const WIDE_PX = 1380;
 
@@ -44,6 +49,8 @@ export function DashboardPage({ user, unread, connect }: {
   const applications = useJobs();
   const habits = useHabits();
   const news = useNews();
+  const [back, setBack] = useState(0);
+  const review = useReview(addDays(latestWeek(), -7 * back));
   const { name: bot } = useBot();
   const { change } = tasks;
   const { book } = expenses;
@@ -105,24 +112,28 @@ export function DashboardPage({ user, unread, connect }: {
   };
 
   // One line is enough, also when the server can't be reached and all of them say so.
-  const parts = [tasks, expenses, applications, news, habits];
+  const parts = [tasks, expenses, applications, news, habits, review];
   const error = parts.find((part) => part.error)?.error;
   const missing = !list || !book || !jobs || !news.stories;
   const retry = () => parts.forEach((part) => part.load());
   const dismiss = () => parts.forEach((part) => part.error && part.setError(null));
 
-  // In each column one card takes the room that is left, and fills it: news if there is plenty.
-  const newsGrows = wide || (roomy && (news.stories?.filter((s) => !s.seen_at).length ?? 0) > 4);
-  const plannerGrows = wide || (roomy && !newsGrows);
+  // In each column one card takes the room that is left, and fills it if it has enough to show.
+  const unseen = news.stories?.filter((s) => !s.seen_at).length ?? 0;
+  const newsGrows = roomy && unseen > (wide ? 0 : 4);
+  const plannerGrows = roomy && (wide || !newsGrows) && !!list && tasksAfter(list.tasks.filter((t) => !t.completed_at), chosen).length >= PLENTY;
+  const jobsGrow = roomy && !(wide && newsGrows);
   const wait = (name: string) => !error && <Waiting name={name} />;
   const planner = list ? <Planner key="planner" list={list} jobs={jobs ?? []} book={book} grows={plannerGrows} day={chosen} onDay={setDay} actions={actions} /> : wait("tasks");
   const moneyCard = book ? <MoneyCard key="money" book={book} grows={wide} /> : wait("expenses");
-  const jobsCard = jobs ? <JobsCard key="jobs" jobs={jobs} grows={roomy && !wide} /> : wait("applications");
+  const jobsCard = jobs ? <JobsCard key="jobs" jobs={jobs} grows={jobsGrow} /> : wait("applications");
   const newsCard = news.stories ? <NewsCard key="news" stories={news.stories} shown={roomy ? 4 : 3} grows={newsGrows} /> : wait("news");
   const habitsCard = !!habits.habits?.length && <HabitsCard key="habits" habits={habits.habits} onMark={(h, d, count) => habits.mark(h.id, { [d]: count })} />;
-  const columns: ReactNode[][] = wide ? [[planner], [habitsCard, moneyCard], [jobsCard, newsCard]]
-    : roomy ? [[planner, newsCard], [habitsCard, moneyCard, jobsCard]]
+  const reviewCard = <ReviewCard review={review.review} back={back} onBack={setBack} connect={connect} compact={!roomy || !isFresh()} actions={review} />;
+  const columns: ReactNode[][] = wide ? [[planner, habitsCard], [moneyCard], [jobsCard, newsCard]]
+    : roomy ? [[planner, habitsCard, newsCard], [moneyCard, jobsCard]]
     : [[planner, habitsCard, moneyCard, jobsCard, newsCard]];
+  const growing: ReactNode[] = [plannerGrows && planner, jobsGrow && jobsCard];
 
   return (
     <main className="tasks dashboard">
@@ -144,8 +155,9 @@ export function DashboardPage({ user, unread, connect }: {
             {!phone && <QuickAdd day={chosen} book={book} adding={add} />}
             {connect && <a className="unread-line" href="#chat"><ChatIcon /><span>Connect your Telegram to chat with your bot here</span><ForwardIcon /></a>}
             {unread && <a className="unread-line" href="#chat"><ChatIcon /><span>{bot} has written to you</span><ForwardIcon /></a>}
+            {reviewCard}
             <div className={`dash-grid of-${columns.length}`}>
-              {columns.map((cards, i) => <div key={i}>{cards.map((card, j) => card && <div key={j} className={card === planner && plannerGrows ? "dash-cell grows" : "dash-cell"}>{card}</div>)}</div>)}
+              {columns.map((cards, i) => <div key={i}>{cards.map((card, j) => card && <div key={j} className={growing.includes(card) ? "dash-cell grows" : "dash-cell"}>{card}</div>)}</div>)}
             </div>
           </div>
         </div>

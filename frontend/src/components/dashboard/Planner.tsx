@@ -16,6 +16,14 @@ const LATE_SHOWN = 3;
 const TASKS_SHOWN = 8;
 /** Of what comes after, as far as there is room. */
 const AFTER = 15;
+/** With fewer tasks than this for a day, some of what comes after is always shown. */
+const FEW = 4;
+
+/** What to do after a day: by date, then what has none. */
+export function tasksAfter(open: Task[], day: string) {
+  const ahead = withoutLaterTimes(open).filter((t) => t.due_date !== day);
+  return [...ahead.filter((t) => t.due_date && t.due_date > day), ...ahead.filter((t) => !t.due_date)].slice(0, AFTER);
+}
 const ICONS = { event: <CalendarIcon />, deadline: <EndIcon />, reminder: <BellIcon /> };
 
 type JobDate = Coming & { job: Job };
@@ -70,7 +78,8 @@ export function Planner({ list, jobs, book, grows, day, onDay, actions }: {
     <TaskRow key={t.id} task={t} day={chosen.day} active={false} actions={actions} section={list.sections.find((s) => s.id === t.section_id)} />
   );
   const rows = (tasks: Task[]) => tasks.length > 0 && <ul className="task-list">{tasks.map(row)}</ul>;
-  const after = grows ? withoutLaterTimes(open).filter((t) => t.due_date && t.due_date > chosen.day).slice(0, AFTER) : [];
+  const after = tasksAfter(open, chosen.day);
+  const least = Math.max(0, FEW - late.length - chosen.tasks.length - chosen.later.length);
 
   return (
     <Card className="planner" title={dayName(chosen.day)} icon={<SunIcon />} more={{ label: "All tasks", go: () => { location.hash = "tasks"; } }}>
@@ -123,7 +132,7 @@ export function Planner({ list, jobs, book, grows, day, onDay, actions }: {
             {next ? <button onClick={() => onDay(next.day)}>Next is {dayInSentence(next.day)}<ForwardIcon /></button> : "The rest of the week is free too"}</p>
         </div>
       )}
-      {after.length > 0 && <Fit className="task-list" min={0} grows heading><li key="heading" className="fit-heading"><h3>Coming up</h3></li>{after.map(row)}</Fit>}
+      {after.length > 0 && <Fit className="task-list" min={least && least + 1} grows={grows} heading><li key="heading" className="fit-heading"><h3>{after[0].due_date ? "Coming up" : "Whenever you have time"}</h3></li>{after.map(row)}</Fit>}
     </Card>
   );
 }

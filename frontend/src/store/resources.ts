@@ -1,5 +1,5 @@
 import { api } from "../api";
-import type { Book, Habit, Job, NoteSummary, Story, TaskList } from "../types";
+import type { Book, Habit, Job, NoteSummary, Review, Story, TaskList } from "../types";
 import { createResource } from "./resource";
 import { unsaved } from "./unsaved";
 
@@ -14,6 +14,12 @@ export const books = createResource<Record<string, Book>, Book, string>(
   "books",
   api.expenses.month,
   (now, book, changed) => ({ ...(changed ? {} : now), [book.month]: book }),
+);
+/** Weeks looked back on, by their Monday. */
+export const reviews = createResource<Record<string, Review>, Review, string>(
+  "reviews",
+  api.reviews.one,
+  (now, review) => ({ ...now, [review.week]: review }),
 );
 /** The server may have answered before it knew a new one. */
 const JUST_MADE_MS = 15_000;

@@ -15,7 +15,7 @@ from telethon import TelegramClient, errors, types
 
 from app.accounts import Account, AccountStore, Credentials
 from app.failures import TelegramDisconnected
-from app.news import NewsStore, read_stories
+from app.news import NewsStore
 from app.push import Pusher
 from app.telegram import News, TelegramGateway, make_client
 
@@ -234,7 +234,7 @@ class Connections:
         gateway = TelegramGateway(account.credentials, account.bot_username)
 
         def on_news(news: News) -> None:
-            if news.kind == "message" and read_stories(news.text):
+            if news.kind == "message" and self._stories.reads(news.text):
                 self._later(self._read_stories(user_id, gateway))
             else:
                 self._later(self._announce(user_id, account, news))
@@ -276,7 +276,10 @@ class Connections:
         task.add_done_callback(self._sending.discard)
 
     async def _read_stories(self, user_id: str, gateway: TelegramGateway) -> None:
-        """Puts the bot's #news messages on the News page, and asks for news after /start."""
+        """Puts the bot's #news and #review messages where they belong.
+
+        Also asks for news after /start.
+        """
         try:
             async with self._reading[user_id]:
                 await self._stories.read_chat(user_id, gateway)

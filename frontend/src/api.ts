@@ -1,5 +1,5 @@
 import type {
-  Book, Bot, BotInfo, Category, CategoryDetails, Entry, EntryFields, EntryRepeat, EventResult, Habit, HabitFields, History, Job, JobFields, Message, Note, NoteFields, NoteSummary, PendingMessage, Rule, SectionDetails, SendMode, Story, Task, TaskChange, TaskList, TaskSection, TelegramStatus, Updates, User,
+  Book, Bot, BotInfo, Category, CategoryDetails, Entry, EntryFields, EntryRepeat, EventResult, Habit, HabitFields, History, Job, JobFields, Message, Note, NoteFields, NoteSummary, PendingMessage, Review, Rule, SectionDetails, SendMode, Story, Task, TaskChange, TaskList, TaskSection, TelegramStatus, Updates, User,
 } from "./types";
 
 export const MAX_FILE_MB = 50;
@@ -134,6 +134,11 @@ export const api = {
     changeMoment: (id: string, moment: string, change: { text?: string; day?: string }) =>
       send<Job>("PATCH", `/jobs/${id}/timeline/${moment}`, change),
     removeMoment: (id: string, moment: string) => send<Job>("DELETE", `/jobs/${id}/timeline/${moment}`),
+  },
+  reviews: {
+    one: (week: string) => request<Review>(`/reviews/${week}?timezone=${encodeURIComponent(timezone())}`),
+    ask: (week: string) => send<void>("POST", `/reviews/${week}/ask`, { timezone: timezone() }),
+    setAutomatic: (on: boolean) => send<void>("PUT", "/reviews/automatic", { on, timezone: timezone() }),
   },
   news: {
     all: () => request<Story[]>("/news"),

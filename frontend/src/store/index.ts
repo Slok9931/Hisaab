@@ -1,10 +1,10 @@
 import { combineReducers, configureStore, type ThunkAction, type ThunkDispatch, type UnknownAction } from "@reduxjs/toolkit";
 import { useDispatch, useSelector, useStore } from "react-redux";
-import type { Book, Habit, Job, NoteSummary, Story, TaskList } from "../types";
+import type { Book, Habit, Job, NoteSummary, Review, Story, TaskList } from "../types";
 import { chat, type Chat } from "./chat";
 import { notebook, type Notebook } from "./notebook";
 import type { Loaded } from "./resource";
-import { books, habits, jobs, notes, stories, tasks } from "./resources";
+import { books, habits, jobs, notes, reviews, stories, tasks } from "./resources";
 import { session, signedOut, type Session } from "./session";
 
 export interface RootState {
@@ -16,6 +16,8 @@ export interface RootState {
   books: Loaded<Record<string, Book>>;
   jobs: Loaded<Job[]>;
   stories: Loaded<Story[]>;
+  /** Weeks looked back on, by their Monday. */
+  reviews: Loaded<Record<string, Review>>;
   notes: Loaded<NoteSummary[]>;
   /** The text of the notes you have opened. */
   notebook: Notebook;
@@ -29,6 +31,7 @@ const everything = combineReducers({
   books: books.reducer,
   jobs: jobs.reducer,
   stories: stories.reducer,
+  reviews: reviews.reducer,
   notes: notes.reducer,
   notebook,
 });

@@ -57,6 +57,8 @@ and news. The store lives only in memory: nothing of it is saved on the device, 
 Everything at a glance, and the page Hisaab opens with. On phones it is called **Home**; Jobs, Notes and Settings are behind
 **More** in the bar at the bottom.
 
+- **Your week in review,** on top: what you spent against the week before and on what, how many applications went out and
+  how many companies came back, how each portal has worked out, habits kept, tasks done, and what is due next (see below)
 - **The week:** press a day to see its tasks, dates of applications and repeating money. Tasks can be completed there
 - **Money:** what you spent this month against the last one, your budget and the latest entries
 - **Applications:** how many are open and in which stage, and which need you or come next
@@ -64,6 +66,13 @@ Everything at a glance, and the page Hisaab opens with. On phones it is called *
 - **Adding:** one line for a task (for the chosen day), an expense or a job. On phones, press the plus
 
 It shows what the pages have in the store. Cards that are taller than they need to be fill up with more rows (`Fit`).
+
+**The week in review** (`backend/app/reviews.py`) runs from Monday to Sunday. Hisaab works out the figures from what it has stored, so
+earlier weeks can be opened too. The judgement comes from Instinct: **Ask Instinct** sends it the figures in your chat, and
+**Every Sunday at 7 am** does so by itself, on your own clock. It is off until you turn it on. At that time Sunday has only begun, so the
+note is about Monday to Saturday; ask again in the evening for the whole week. The bot answers with a message that starts with `#review`, which Hisaab
+shows on the dashboard and as a notification. Nothing is sent for a week in which nothing was recorded, or one that has its note already.
+The chat doesn't show the message with the figures; Telegram does.
 
 ## Tasks
 

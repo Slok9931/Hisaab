@@ -4,8 +4,9 @@
 self.addEventListener("install", () => self.skipWaiting());
 
 self.addEventListener("push", (event) => {
-  const { title, body, tag, url, task, news } = event.data.json();
+  const { title, body, tag, url, task, news, review } = event.data.json();
   if (news) event.waitUntil(tellPages({ newsChanged: true }));
+  if (review) event.waitUntil(tellPages({ reviewChanged: true }));
   event.waitUntil(
     self.registration.showNotification(title, {
       body,

@@ -210,6 +210,39 @@ export interface Book {
   trend: MonthTotal[];
 }
 
+/** A week looked back on: the figures, and what the bot wrote about them. */
+export interface Review {
+  /** Its Monday. */
+  week: string;
+  currency: string;
+  spent: number;
+  spent_before: number;
+  categories: (Look & { id: string; name: string; amount: number; before: number })[];
+  applied: number;
+  applied_before: number;
+  /** Applications whose company came back in the week, with the stage they got to. */
+  answers: { id: string; company: string; stage: Stage }[];
+  /** How each way of applying has worked out so far. */
+  portals: { name: string; sent: number; answered: number; rejected: number }[];
+  /** `days` are whether it was done, from Monday. */
+  habits: (Look & { id: string; name: string; kept: number; of: number; days: boolean[] })[];
+  tasks_done: number;
+  tasks_done_before: number;
+  /** This and `ahead` are only there for the latest week. */
+  tasks_late: number;
+  ahead: {
+    kind: "task" | "job" | "payment"; id: string; day: string; time: string | null; title: string; detail: string;
+    /** On how many days of that week. */
+    times: number;
+    amount: number | null; income: boolean;
+  }[];
+  note: string | null;
+  noted_at: string | null;
+  asked_at: string | null;
+  /** Whether the bot is asked every Sunday. */
+  automatic: boolean;
+}
+
 export type SendMode = "auto" | "file" | "voice";
 
 export interface PendingMessage {

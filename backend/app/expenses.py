@@ -306,7 +306,7 @@ class ExpenseStore:
             raise HTTPException(404, f"That {what} no longer exists")
         return row
 
-    async def _categories(self, session: AsyncSession, user_id: str) -> list[Category]:
+    async def categories(self, session: AsyncSession, user_id: str) -> list[Category]:
         rows = await session.scalars(
             select(CategoryRow)
             .where(CategoryRow.user_id == user_id)
@@ -332,14 +332,14 @@ class ExpenseStore:
     # Reading
 
     async def book(self, user_id: str, month: date) -> Book:
-        await self._add_repeating(user_id)
+        await self.add_repeating(user_id)
         mine = EntryRow.user_id == user_id
         after, before = months_back(month, -1), months_back(month, 1)
         spent = EntryRow.kind == "expense"
         year, number = extract("year", EntryRow.day), extract("month", EntryRow.day)
         async with self._session() as session:
             preferences = await session.get(SettingsRow, user_id)
-            categories = await self._categories(session, user_id)
+            categories = await self.categories(session, user_id)
             budgets = await session.scalars(select(BudgetRow).where(BudgetRow.user_id == user_id))
             rules = await session.scalars(
                 select(RuleRow).where(RuleRow.user_id == user_id).order_by(RuleRow.next_day)
@@ -405,7 +405,7 @@ class ExpenseStore:
         """By note, category or exact amount. Newest first."""
         words = query.strip().lower()
         async with self._session() as session:
-            categories = await self._categories(session, user_id)
+            categories = await self.categories(session, user_id)
             wanted = [
                 func.lower(EntryRow.note).contains(words, autoescape=True),
                 EntryRow.category.in_([c.id for c in categories if words in c.name.lower()]),
@@ -433,7 +433,7 @@ class ExpenseStore:
         writer = csv.writer(output)
         writer.writerow(["Date", "Type", "Category", "Note", "Amount", "Paid with"])
         async with self._session() as session:
-            names = {c.id: c.name for c in await self._categories(session, user_id)}
+            names = {c.id: c.name for c in await self.categories(session, user_id)}
             rows = await session.scalars(
                 select(EntryRow)
                 .where(EntryRow.user_id == user_id)
@@ -508,7 +508,7 @@ class ExpenseStore:
 
     # What repeats
 
-    async def _add_repeating(self, user_id: str) -> None:
+    async def add_repeating(self, user_id: str) -> None:
         """Adds what has become due since you were last here, each on its own day."""
 
         def due(rule: RuleRow) -> bool:

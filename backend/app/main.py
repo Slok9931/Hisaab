@@ -7,7 +7,20 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import app_icon, auth, chat, connect, expenses, habits, jobs, news, notes, push, tasks
+from app import (
+    app_icon,
+    auth,
+    chat,
+    connect,
+    expenses,
+    habits,
+    jobs,
+    news,
+    notes,
+    push,
+    reviews,
+    tasks,
+)
 from app.accounts import AccountStore
 from app.config import Settings, get_settings
 from app.connections import Connections
@@ -20,7 +33,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     store = AccountStore(settings)
     pusher = push.Pusher(store, settings)
-    news_store = news.NewsStore(store.sessions, pusher)
+    expense_store = expenses.ExpenseStore(store.sessions)
+    review_store = reviews.ReviewStore(store.sessions, pusher, expense_store)
+    news_store = news.NewsStore(store.sessions, pusher, (review_store,))
     connections = Connections(store, pusher, news_store)
     task_store = tasks.TaskStore(store.sessions)
     job_store = jobs.JobStore(store.sessions)
@@ -36,6 +51,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             asyncio.create_task(tasks.remind_forever(task_store, pusher)),
             asyncio.create_task(jobs.remind_forever(job_store, pusher)),
             asyncio.create_task(habits.remind_forever(habit_store, pusher)),
+            asyncio.create_task(reviews.ask_forever(review_store, connections)),
         ]
         yield
         for loop in reminding:
@@ -53,7 +69,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.store = store
     app.state.pusher = pusher
     app.state.tasks = task_store
-    app.state.expenses = expenses.ExpenseStore(store.sessions)
+    app.state.expenses = expense_store
+    app.state.reviews = review_store
     app.state.jobs = job_store
     app.state.habits = habit_store
     app.state.news = news_store
@@ -77,6 +94,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(jobs.router)
     app.include_router(news.router)
     app.include_router(notes.router)
+    app.include_router(reviews.router)
 
     @app.get("/api/health")
     async def health() -> dict[str, str]:
