@@ -2,14 +2,10 @@ import type { ReactNode } from "react";
 import type { Route } from "../hooks/useRoute";
 import type { User } from "../types";
 import {
-  BriefcaseIcon, ChatIcon, DashboardIcon, HabitsIcon, LogoutIcon, MoreIcon, NewsIcon, NotebookIcon, SettingsIcon, TasksIcon, WalletIcon,
+  BriefcaseIcon, ChatIcon, DashboardIcon, LogoutIcon, MoreIcon, NewsIcon, NotebookIcon, SettingsIcon, TasksIcon, WalletIcon,
 } from "./Icons";
 import { Logo } from "./Logo";
 import { Popover, usePopover } from "./Popover";
-
-const UPCOMING = [
-  { label: "Habits", icon: <HabitsIcon /> },
-];
 
 /** On phones, only this many fit next to each other. The others are behind More. */
 const IN_BAR = 5;
@@ -83,10 +79,6 @@ export function Sidebar({ user, page, waiting, onLogout }: {
             className={item.page === page ? "nav-item active" : "nav-item"}>
             <PageIcon icon={item.icon} dot={waiting[item.page]} /> {item.label}
           </a>
-        ))}
-        <h2>Coming soon</h2>
-        {UPCOMING.map((item) => (
-          <span key={item.label} className="nav-item upcoming">{item.icon} {item.label}</span>
         ))}
       </nav>
       <div className="account">

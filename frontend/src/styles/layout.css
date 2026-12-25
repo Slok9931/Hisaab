@@ -35,7 +35,6 @@
 .dot { position: absolute; top: -2px; right: -2px; width: 11px; height: 11px; border: 2px solid var(--surface); border-radius: 50%; background: var(--danger); animation: dot 0.25s ease-out; }
 @keyframes dot { from { transform: scale(0); } 70% { transform: scale(1.3); } }
 .nav-item.active { background: var(--accent-soft); color: var(--accent); }
-.nav-item.upcoming { padding-block: 8px; font-weight: 450; color: var(--muted); }
 .account { display: flex; align-items: center; gap: 10px; padding: 12px 2px 0 8px; border-top: 1px solid var(--line); }
 .avatar { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 650; text-transform: uppercase; }
 .account-text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13.5px; line-height: 1.4; }

@@ -14,7 +14,7 @@ from typing import Annotated, Literal, Self
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
 from sqlalchemy import JSON, Boolean, Date, DateTime, String, Text, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import Mapped, mapped_column
@@ -123,6 +123,17 @@ class SectionDetails(BaseModel):
         return value.strip()
 
 
+def _known(value: str) -> str:
+    try:
+        ZoneInfo(value)
+    except (ValueError, OSError, KeyError):
+        raise ValueError("Unknown time zone") from None
+    return value
+
+
+TimeZone = Annotated[str, Field(max_length=64), AfterValidator(_known)]
+
+
 class TaskChange(BaseModel):
     """Only the fields that are sent are changed."""
 
@@ -133,7 +144,7 @@ class TaskChange(BaseModel):
     priority: int = Field(0, ge=0, le=3)
     due_date: date | None = None
     due_time: str | None = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
-    timezone: str = Field("UTC", max_length=64)
+    timezone: TimeZone = "UTC"
     repeat: Repeat = "none"
     repeat_days: list[Annotated[int, Field(ge=0, le=6)]] | None = Field(None, max_length=7)
     repeat_until: date | None = None
@@ -147,15 +158,6 @@ class TaskChange(BaseModel):
         if not value.strip():
             raise ValueError("Give the task a name")
         return value.strip()
-
-    @field_validator("timezone")
-    @classmethod
-    def known(cls, value: str) -> str:
-        try:
-            ZoneInfo(value)
-        except (ValueError, OSError, KeyError):
-            raise ValueError("Unknown time zone") from None
-        return value
 
     @field_validator("due_date", "repeat_until")
     @classmethod

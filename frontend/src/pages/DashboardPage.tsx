@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "../api";
-import { JobsCard, MoneyCard, NewsCard } from "../components/dashboard/cards";
+import { HabitsCard, JobsCard, MoneyCard, NewsCard } from "../components/dashboard/cards";
 import { Planner } from "../components/dashboard/Planner";
 import { QuickAdd, type Adding } from "../components/dashboard/QuickAdd";
 import { ChatIcon, CloseIcon, DoneIcon, ForwardIcon, PlusIcon, RetryIcon, SettingsIcon, UndoIcon } from "../components/Icons";
@@ -11,6 +11,7 @@ import { isPhone } from "../device";
 import { budgetWarning, money, monthName, thisMonth } from "../expenses";
 import { useBot } from "../hooks/useBot";
 import { useExpenses } from "../hooks/useExpenses";
+import { useHabits } from "../hooks/useHabits";
 import { useJobs } from "../hooks/useJobs";
 import { useNews } from "../hooks/useNews";
 import { useRemoveTask } from "../hooks/useRemoveTask";
@@ -41,6 +42,7 @@ export function DashboardPage({ user, unread, connect }: {
   const tasks = useTasks();
   const expenses = useExpenses(thisMonth());
   const applications = useJobs();
+  const habits = useHabits();
   const news = useNews();
   const { name: bot } = useBot();
   const { change } = tasks;
@@ -103,7 +105,7 @@ export function DashboardPage({ user, unread, connect }: {
   };
 
   // One line is enough, also when the server can't be reached and all of them say so.
-  const parts = [tasks, expenses, applications, news];
+  const parts = [tasks, expenses, applications, news, habits];
   const error = parts.find((part) => part.error)?.error;
   const missing = !list || !book || !jobs || !news.stories;
   const retry = () => parts.forEach((part) => part.load());
@@ -117,9 +119,10 @@ export function DashboardPage({ user, unread, connect }: {
   const moneyCard = book ? <MoneyCard key="money" book={book} grows={wide} /> : wait("expenses");
   const jobsCard = jobs ? <JobsCard key="jobs" jobs={jobs} grows={roomy && !wide} /> : wait("applications");
   const newsCard = news.stories ? <NewsCard key="news" stories={news.stories} shown={roomy ? 4 : 3} grows={newsGrows} /> : wait("news");
-  const columns: ReactNode[][] = wide ? [[planner], [moneyCard], [jobsCard, newsCard]]
-    : roomy ? [[planner, newsCard], [moneyCard, jobsCard]]
-    : [[planner, moneyCard, jobsCard, newsCard]];
+  const habitsCard = !!habits.habits?.length && <HabitsCard key="habits" habits={habits.habits} onMark={(h, d, count) => habits.mark(h.id, d, count)} />;
+  const columns: ReactNode[][] = wide ? [[planner], [habitsCard, moneyCard], [jobsCard, newsCard]]
+    : roomy ? [[planner, newsCard], [habitsCard, moneyCard, jobsCard]]
+    : [[planner, habitsCard, moneyCard, jobsCard, newsCard]];
 
   return (
     <main className="tasks dashboard">
@@ -142,7 +145,7 @@ export function DashboardPage({ user, unread, connect }: {
             {connect && <a className="unread-line" href="#chat"><ChatIcon /><span>Connect your Telegram to chat with your bot here</span><ForwardIcon /></a>}
             {unread && <a className="unread-line" href="#chat"><ChatIcon /><span>{bot} has written to you</span><ForwardIcon /></a>}
             <div className={`dash-grid of-${columns.length}`}>
-              {columns.map((cards, i) => <div key={i}>{cards.map((card, j) => <div key={j} className={card === planner && plannerGrows ? "dash-cell grows" : "dash-cell"}>{card}</div>)}</div>)}
+              {columns.map((cards, i) => <div key={i}>{cards.map((card, j) => card && <div key={j} className={card === planner && plannerGrows ? "dash-cell grows" : "dash-cell"}>{card}</div>)}</div>)}
             </div>
           </div>
         </div>

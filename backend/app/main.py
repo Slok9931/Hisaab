@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import app_icon, auth, chat, connect, expenses, jobs, news, notes, push, tasks
+from app import app_icon, auth, chat, connect, expenses, habits, jobs, news, notes, push, tasks
 from app.accounts import AccountStore
 from app.config import Settings, get_settings
 from app.connections import Connections
@@ -24,6 +24,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     connections = Connections(store, pusher, news_store)
     task_store = tasks.TaskStore(store.sessions)
     job_store = jobs.JobStore(store.sessions)
+    habit_store = habits.HabitStore(store.sessions)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -34,6 +35,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         reminding = [
             asyncio.create_task(tasks.remind_forever(task_store, pusher)),
             asyncio.create_task(jobs.remind_forever(job_store, pusher)),
+            asyncio.create_task(habits.remind_forever(habit_store, pusher)),
         ]
         yield
         for loop in reminding:
@@ -53,6 +55,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.tasks = task_store
     app.state.expenses = expenses.ExpenseStore(store.sessions)
     app.state.jobs = job_store
+    app.state.habits = habit_store
     app.state.news = news_store
     app.state.notes = notes.NoteStore(store.sessions)
     app.add_middleware(
@@ -69,6 +72,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(chat.router)
     app.include_router(push.router)
     app.include_router(tasks.router)
+    app.include_router(habits.router)
     app.include_router(expenses.router)
     app.include_router(jobs.router)
     app.include_router(news.router)

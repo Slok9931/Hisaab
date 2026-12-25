@@ -241,4 +241,4 @@
   .delete { width: 52px; height: 52px; }
 }
 /* Six pages fit on small phones too */
-@media (max-width: 380px) { .tab-bar { padding-inline: 3px; } .tab-bar > :is(a, button) { font-size: 11px; } .tab-bar > * > .page-icon svg { padding-inline: 10px; } .tab-bar > * > .page-icon .dot { right: 7px; } }
+@media (max-width: 380px) { .views { gap: 4px; padding-inline: 12px; } .views button { padding: 0 4px; } .views [aria-selected="true"] { gap: 6px; padding: 0 10px 0 8px; } .tab-bar { padding-inline: 3px; } .tab-bar > :is(a, button) { font-size: 11px; } .tab-bar > * > .page-icon svg { padding-inline: 10px; } .tab-bar > * > .page-icon .dot { right: 7px; } }

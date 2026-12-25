@@ -14,4 +14,6 @@ Icon = Literal[
     "folder", "work", "idea", "code", "people", "goal", "nature", "laptop", "call", "mail",
     "calendar", "clock", "write", "list", "exam", "research", "project", "talk", "sleep", "camera",
     "game", "art", "award", "flag",
+    # For habits
+    "water", "walk", "calm",
 ]  # fmt: skip

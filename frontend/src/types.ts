@@ -124,6 +124,26 @@ export interface TaskSection extends SectionDetails {
   id: string;
 }
 
+export interface HabitFields extends Look {
+  name: string;
+  /** How many times a day. */
+  goal: number;
+  /** Such as "problems". */
+  unit: string;
+  /** 0 is Monday. Null for every day, or if it is `per_week`. */
+  weekdays: number[] | null;
+  /** On any days, but this many a week. */
+  per_week: number | null;
+  remind_time: string | null;
+}
+export interface Habit extends HabitFields {
+  id: string;
+  /** The day it was added. */
+  started: string;
+  /** How often it was done, by day. */
+  marks: Record<string, number>;
+}
+
 export interface TaskList {
   sections: TaskSection[];
   tasks: Task[];

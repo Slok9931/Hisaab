@@ -3,12 +3,14 @@ import { ALL, daysIn, money, monthName, spentIn, sum } from "../../expenses";
 import { byMoment, coming, eventIsOver, eventName, isClosed, OPEN_STAGES, quietDays, STAGES, weekOf } from "../../jobs";
 import { byImportance, sourceOf, whenAdded } from "../../news";
 import { addDays, dayInSentence, timeName, today } from "../../tasks";
-import type { Book, Job, Story } from "../../types";
+import type { Book, Habit, Job, Story } from "../../types";
 import { Card, Comparison, MonthLine } from "../expenses/Overview";
 import { EntryRow } from "../expenses/EntryRow";
 import { Meter } from "../expenses/Meter";
-import { BriefcaseIcon, ClockIcon, ForwardIcon, NewsIcon, WalletIcon } from "../Icons";
+import { BriefcaseIcon, ClockIcon, ForwardIcon, HabitsIcon, NewsIcon, WalletIcon } from "../Icons";
 import { Fit } from "./Fit";
+import { HabitRow } from "../habits/HabitCard";
+import { forToday, isDone } from "../../habits";
 import { CompanyTile, StageIcon } from "../jobs/parts";
 import { ImportanceBadge } from "../news/StoryCard";
 
@@ -37,6 +39,19 @@ export function MoneyCard({ book, grows }: { book: Book; grows: boolean }) {
           <Fit min={RECENT} grows={grows}>{entries.slice(0, MOST).map((e) => <EntryRow key={e.id} entry={e} book={book} showDay onOpen={go("expenses")} />)}</Fit>
         </>
       )}
+    </Card>
+  );
+}
+
+/** Today's habits, to mark them right here. */
+export function HabitsCard({ habits, onMark }: { habits: Habit[]; onMark: (habit: Habit, day: string, count: number) => void }) {
+  const todays = forToday(habits);
+  const open = () => { location.hash = "tasks/habits"; };
+  const done = todays.filter((h) => isDone(h, today())).length;
+  return (
+    <Card title="Habits" icon={<HabitsIcon />} more={{ label: todays.length ? `${done} of ${todays.length} today` : "All", go: open }}>
+      {todays.length ? <ul className="habit-rows">{todays.map((h) => <HabitRow key={h.id} habit={h} onMark={(day, count) => onMark(h, day, count)} onOpen={open} />)}</ul>
+        : <p className="money-empty">Nothing left for today.</p>}
     </Card>
   );
 }

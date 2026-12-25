@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "../api";
 import {
-  AllIcon, CalendarIcon, CloseIcon, DoneIcon, EditIcon, FolderPlusIcon, ForwardIcon, LogoutIcon, MoreIcon,
+  AllIcon, CalendarIcon, CloseIcon, DoneIcon, EditIcon, FolderPlusIcon, ForwardIcon, HabitsIcon, LogoutIcon, MoreIcon,
   OptionsIcon, OverdueIcon, PlusIcon, RetryIcon, SearchIcon, SunIcon, TrashIcon, UndoIcon, UpcomingIcon,
 } from "../components/Icons";
+import { HabitCard, HabitRow } from "../components/habits/HabitCard";
+import { HabitEditor } from "../components/habits/HabitEditor";
 import { NotificationsItem } from "../components/NotificationsItem";
 import { Popover, Sheet, usePopover } from "../components/Popover";
 import { Calendar } from "../components/tasks/Calendar";
@@ -18,17 +20,20 @@ import { useConfirm } from "../components/ui/Confirm";
 import { Ring } from "../components/ui/Ring";
 import { SidePanel } from "../components/ui/SidePanel";
 import { isPhone } from "../device";
+import { blankHabit, forToday, IDEAS, isDone } from "../habits";
+import { useHabits } from "../hooks/useHabits";
 import { useRemoveTask } from "../hooks/useRemoveTask";
 import { useRoomy } from "../hooks/useRoomy";
 import { useTasks } from "../hooks/useTasks";
 import { clearNotifications } from "../push";
 import { addDays, blankTask, byUrgency, dayName, groupByDay, isOverdue, today, toDay, withoutLaterTimes } from "../tasks";
-import type { SectionDetails, Task, TaskFields, TaskSection } from "../types";
+import type { Habit, HabitFields, SectionDetails, Task, TaskFields, TaskSection } from "../types";
 
 const VIEWS = {
   today: { name: "Today", icon: <SunIcon /> },
   upcoming: { name: "Upcoming", icon: <UpcomingIcon /> },
   all: { name: "All", icon: <AllIcon /> },
+  habits: { name: "Habits", icon: <HabitsIcon /> },
   calendar: { name: "Calendar", icon: <CalendarIcon /> },
   completed: { name: "Completed", icon: <DoneIcon /> },
 };
@@ -84,12 +89,15 @@ export function TasksPage({ openId, onLogout }: {
   openId: string | null;
   onLogout: () => void;
 }) {
-  const { list, error, setError, load, save, add, change, remove } = useTasks();
+  const { list, error: tasksError, setError, load, save, add, change, remove } = useTasks();
+  const habits = useHabits();
   const [view, setView] = useState<View>(savedView);
   const [day, setDay] = useState(today);
   const [query, setQuery] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState<Partial<TaskFields> | null>(null);
+  const [habitId, setHabitId] = useState<string | null>(null);
+  const [newHabit, setNewHabit] = useState<HabitFields | null>(null);
   const [quick, setQuick] = useState("");
   const [undo, setUndo] = useState<Task | null>(null);
   const settings = usePopover();
@@ -106,12 +114,22 @@ export function TasksPage({ openId, onLogout }: {
   const laterOn = (d: string) => open.filter((t) => t.later.includes(d));
   const edited = tasks.find((t) => t.id === editing);
   const now = today();
+  const all = habits.habits ?? [];
+  const todays = forToday(all);
+  const habit = all.find((h) => h.id === habitId);
+  const error = tasksError ?? habits.error;
 
   useEffect(() => sessionStorage.setItem(VIEW_KEY, view), [view]);
 
   // Opened from a reminder.
   const loaded = !!list;
   useEffect(() => {
+    if (openId === "habits") {
+      setQuery(null);
+      setView("habits");
+      location.replace("#tasks");
+      return;
+    }
     if (!openId || !loaded) return;
     setAdding(null);
     setEditing(openId);
@@ -126,7 +144,7 @@ export function TasksPage({ openId, onLogout }: {
   }, [undo]);
 
   const actions = useMemo<TaskActions>(() => ({
-    open: (task) => { setAdding(null); setEditing(task.id); },
+    open: (task) => { setAdding(null); setHabitId(null); setNewHabit(null); setEditing(task.id); },
     change: (task, fields) => {
       if (fields.done !== undefined) setUndo(fields.done ? task : null);
       if (fields.done) void clearNotifications(`task-${task.id}`);
@@ -139,13 +157,27 @@ export function TasksPage({ openId, onLogout }: {
     },
   }), [change, removeTask]);
 
+  const close = () => { setEditing(null); setAdding(null); setHabitId(null); setNewHabit(null); };
   /** What a new task starts with, so that it appears where you are looking. */
   const preset: Partial<TaskFields> =
     view === "today" ? { due_date: now }
     : view === "upcoming" ? { due_date: addDays(now, 1) }
     : view === "calendar" ? { due_date: day }
     : {};
-  const startAdding = (fields = preset) => { setEditing(null); setAdding(fields); };
+  const startAdding = (fields = preset) => { close(); setAdding(fields); };
+  const openHabit = (id: string) => { close(); setHabitId(id); };
+  const startHabit = (fields = blankHabit()) => { close(); setNewHabit(fields); };
+  const mark = (h: Habit) => (d: string, count: number) => {
+    if (d === now && count >= h.goal) void clearNotifications(`habit-${h.id}`);
+    habits.mark(h.id, d, count);
+  };
+  const removeHabit = async (h: Habit) => {
+    const text = `“${h.name}” and all its days will be gone for good.`;
+    if (!(await confirm({ title: "Delete this habit?", text, action: "Delete" }))) return false;
+    setHabitId(null);
+    habits.remove(h.id);
+    return true;
+  };
 
   const addQuickly = async () => {
     const title = quick.trim();
@@ -191,6 +223,14 @@ export function TasksPage({ openId, onLogout }: {
     <div className="empty-tasks"><span>{icon}</span><h2>{title}</h2><p>{text}</p></div>
   );
 
+  const habitGroup = todays.length > 0 && (
+    <section className="group">
+      <div className="group-heading"><h2><HabitsIcon />Habits <small>{todays.filter((h) => isDone(h, now)).length} of {todays.length}</small></h2>
+        <button className="heading-link" onClick={() => setView("habits")}>All<ForwardIcon /></button></div>
+      <ul className="habit-rows">{todays.map((h) => <HabitRow key={h.id} habit={h} onMark={mark(h)} onOpen={() => openHabit(h.id)} />)}</ul>
+    </section>
+  );
+
   const content = (): ReactNode => {
     if (query !== null) {
       const words = query.trim().toLowerCase();
@@ -200,12 +240,26 @@ export function TasksPage({ openId, onLogout }: {
       if (!found.length) return empty("Nothing found", "Try another word.", <SearchIcon />);
       return <Columns roomy={roomy}>{group("Open", found.filter((t) => !t.completed_at))}{group("Completed", found.filter((t) => t.completed_at))}</Columns>;
     }
+    if (view === "habits") {
+      if (!habits.habits) return !error && <div className="skeleton" role="status" aria-label="Loading your habits"><i /><i /><i /></div>;
+      if (!all.length) {
+        return (
+          <>
+            {empty("What do you want to do regularly?", "Mark it each day, and see how long you keep it up. A missed day is only a gap.")}
+            <div className="habit-ideas">
+              {IDEAS.map((idea) => <button key={idea.name} className={`choice c-${idea.colour}`} onClick={() => startHabit(idea)}><CategoryIcon category={idea} />{idea.name}</button>)}
+            </div>
+          </>
+        );
+      }
+      return <ul className="habit-grid">{all.map((h) => <HabitCard key={h.id} habit={h} active={h.id === habitId} onMark={mark(h)} onOpen={() => openHabit(h.id)} />)}</ul>;
+    }
     if (view === "today") {
       const late = open.filter((t) => t.due_date && t.due_date < now);
       const due = open.filter((t) => t.due_date === now);
       const main = late.length || due.length
-        ? <>{group("Overdue", late, <OverdueIcon />, "late")}{group("Today", due, <SunIcon />)}</>
-        : empty("Nothing due today", "Add something, or look at what's coming up.");
+        ? <>{group("Overdue", late, <OverdueIcon />, "late")}{group("Today", due, <SunIcon />)}{habitGroup}</>
+        : habitGroup || empty("Nothing due today", "Add something, or look at what's coming up.");
       if (!roomy) return main;
       const next = withoutLaterTimes(open).filter((t) => t.due_date && t.due_date > now).sort((a, b) => a.due_date!.localeCompare(b.due_date!));
       const finished = tasks.filter((t) => t.completed_at && toDay(new Date(t.completed_at)) === now);
@@ -276,7 +330,6 @@ export function TasksPage({ openId, onLogout }: {
     );
   };
 
-  const close = () => { setEditing(null); setAdding(null); };
   const dueToday = open.filter((t) => t.due_date && t.due_date <= now).length;
   const doneToday = tasks.filter((t) => t.completed_at && toDay(new Date(t.completed_at)) === now).length;
   const editor = edited ? (
@@ -287,7 +340,13 @@ export function TasksPage({ openId, onLogout }: {
   ) : adding ? (
     <TaskEditor key="new" task={null} start={blankTask(adding)} sections={sections} onClose={close} onProblem={setError}
       onSave={(fields) => void add(fields)} />
+  ) : habit ? (
+    <HabitEditor key={habit.id} habit={habit} start={habitFieldsOf(habit)} onClose={close} onProblem={setError}
+      onSave={(fields) => habits.change(habit.id, fields)} onRemove={() => removeHabit(habit)} />
+  ) : newHabit ? (
+    <HabitEditor key="new-habit" habit={null} start={newHabit} onClose={close} onProblem={setError} onSave={(fields) => habits.add({ ...newHabit, ...fields })} />
   ) : null;
+  const editorName = edited ? "Edit task" : adding ? "New task" : habit ? "Edit habit" : "New habit";
 
   return (
     <main className={editor && !phone ? "tasks with-editor" : "tasks"}>
@@ -302,7 +361,11 @@ export function TasksPage({ openId, onLogout }: {
           {query === null && view === "today" && doneToday > 0 && (
             <span className="progress"><Ring done={doneToday} total={doneToday + dueToday} size={22} /><span>{doneToday} of {doneToday + dueToday}<i> done</i></span></span>
           )}
+          {query === null && view === "habits" && todays.length > 0 && (
+            <span className="progress"><Ring done={todays.filter((h) => isDone(h, now)).length} total={todays.length} size={22} /><span>{todays.filter((h) => isDone(h, now)).length} of {todays.length}<i> today</i></span></span>
+          )}
           <div className="header-tools">
+            {!phone && query === null && view === "habits" && all.length > 0 && <button className="pill new-note" onClick={() => startHabit()}><PlusIcon /><span>New habit</span></button>}
             <button className="icon-button" aria-label={query === null ? "Search tasks" : "Close search"} onClick={() => setQuery(query === null ? "" : null)}>
               {query === null ? <SearchIcon /> : <CloseIcon />}
             </button>
@@ -327,12 +390,12 @@ export function TasksPage({ openId, onLogout }: {
         )}
         {error && (
           <Banner error action={list
-            ? { label: "Dismiss", icon: <CloseIcon />, run: () => setError(null) }
-            : { label: "Try again", icon: <RetryIcon />, run: () => void load() }}>{error}</Banner>
+            ? { label: "Dismiss", icon: <CloseIcon />, run: () => { setError(null); habits.setError(null); } }
+            : { label: "Try again", icon: <RetryIcon />, run: () => { load(); habits.load(); } }}>{error}</Banner>
         )}
         <div className="tasks-scroll" ref={scroll}>
           <div className="tasks-inner">
-            {!phone && query === null && view !== "completed" && (
+            {!phone && query === null && view !== "completed" && view !== "habits" && (
               <form className="quick-add" onSubmit={(e) => { e.preventDefault(); void addQuickly(); }}>
                 <PlusIcon />
                 <input value={quick} maxLength={500} placeholder={`Add a task${preset.due_date ? ` for ${dayName(preset.due_date).replace(/^T/, "t")}` : ""}`}
@@ -342,11 +405,11 @@ export function TasksPage({ openId, onLogout }: {
                 {quick.trim() && <button type="submit" className="pill">Add</button>}
               </form>
             )}
-            {list ? content() : !error && <div className="skeleton" role="status" aria-label="Loading your tasks"><i /><i /><i /></div>}
+            {list || view === "habits" ? content() : !error && <div className="skeleton" role="status" aria-label="Loading your tasks"><i /><i /><i /></div>}
           </div>
         </div>
         {phone && query === null && view !== "completed" && (
-          <button className="add-button" onClick={() => startAdding()} aria-label="Add a task"><PlusIcon /></button>
+          <button className="add-button" onClick={() => (view === "habits" ? startHabit() : startAdding())} aria-label={view === "habits" ? "New habit" : "Add a task"}><PlusIcon /></button>
         )}
         {undo && (
           <div className="toast" role="status">
@@ -356,8 +419,8 @@ export function TasksPage({ openId, onLogout }: {
         )}
       </div>
       {editor && (phone
-        ? <Sheet label={edited ? "Edit task" : "New task"} onClose={close}>{editor}</Sheet>
-        : <SidePanel label={edited ? "Edit task" : "New task"} onClose={close}>{editor}</SidePanel>)}
+        ? <Sheet label={editorName} onClose={close}>{editor}</Sheet>
+        : <SidePanel label={editorName} onClose={close}>{editor}</SidePanel>)}
       {settings.anchor && (
         <Popover anchor={settings.anchor} label="Task settings" onClose={settings.close}>
           <div className="menu-items plain-menu">
@@ -372,3 +435,4 @@ export function TasksPage({ openId, onLogout }: {
 }
 
 const fieldsOf = ({ id: _id, series: _series, later: _later, created_at: _created, completed_at: _completed, ...fields }: Task): TaskFields => fields;
+const habitFieldsOf = ({ id: _id, started: _started, marks: _marks, ...fields }: Habit): HabitFields => fields;

@@ -1,6 +1,6 @@
 import {
   AlarmClock, Baby, Banknote, BookOpen, Briefcase, CalendarDays, Camera, Car, Clapperboard, ClipboardCheck, Code, Coffee,
-  Dumbbell, Flag, FlaskConical, Folder, Fuel, Gamepad2, Gift, GraduationCap, Heart, HeartPulse, House, Laptop, Leaf,
+  Brain, Droplet, Dumbbell, Flag, Footprints, FlaskConical, Folder, Fuel, Gamepad2, Gift, GraduationCap, Heart, HeartPulse, House, Laptop, Leaf,
   Lightbulb, ListChecks, Mail, Moon, Music, Palette, PawPrint, PenLine, Phone, Plane, Presentation, ReceiptText, Rocket,
   Shapes, ShoppingBag, ShoppingBasket, Smartphone, Sparkles, Star, Store, Target, TrendingUp, Trophy, Undo2, Users,
   Utensils, Wrench,
@@ -18,6 +18,7 @@ export const ICONS: Record<string, LucideIcon> = {
   nature: Leaf, laptop: Laptop, call: Phone, mail: Mail, calendar: CalendarDays, clock: AlarmClock, write: PenLine,
   list: ListChecks, exam: ClipboardCheck, research: FlaskConical, project: Rocket, talk: Presentation, sleep: Moon,
   camera: Camera, game: Gamepad2, art: Palette, award: Trophy, flag: Flag,
+  water: Droplet, walk: Footprints, calm: Brain,
 };
 /** What you can choose for a category of expenses, seven in a row. */
 export const EXPENSE_ICONS = [
@@ -33,6 +34,13 @@ export const SECTION_ICONS = [
   "people", "call", "mail", "calendar", "clock", "flag", "award",
   "home", "shopping", "tools", "health", "sport", "sleep", "travel",
   "music", "camera", "game", "art", "nature", "heart", "star",
+];
+/** And for a habit. */
+export const HABIT_ICONS = [
+  "goal", "code", "book", "exam", "write", "work", "project",
+  "sport", "walk", "health", "water", "food", "sleep", "calm",
+  "heart", "nature", "coffee", "phone", "people", "music", "art",
+  "game", "home", "invest", "clock", "award", "star", "personal",
 ];
 export const COLOURS = [
   "blue", "orange", "aqua", "yellow", "magenta", "green", "violet", "red", "brown", "slate", "olive", "plum", "grey",

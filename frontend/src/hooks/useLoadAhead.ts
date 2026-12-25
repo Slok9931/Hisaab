@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { thisMonth } from "../expenses";
 import { useAppStore } from "../store";
-import { books, jobs, notes, stories, tasks } from "../store/resources";
+import { books, habits, jobs, notes, stories, tasks } from "../store/resources";
 
 /** Loads the other pages while you look at the first one, so that they open at once. */
 export function useLoadAhead() {
@@ -12,6 +12,7 @@ export function useLoadAhead() {
       const month = thisMonth();
       // One after another, so that they don't hold up what you are looking at.
       if (!getState().tasks.data) await dispatch(tasks.load(undefined, { quiet: true }));
+      if (!left && !getState().habits.data) await dispatch(habits.load(undefined, { quiet: true }));
       if (!left && !getState().books.data?.[month]) await dispatch(books.load(month, { quiet: true }));
       if (!left && !getState().jobs.data) await dispatch(jobs.load(undefined, { quiet: true }));
       if (!left && !getState().notes.data) await dispatch(notes.load(undefined, { quiet: true }));

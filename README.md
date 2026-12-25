@@ -3,8 +3,8 @@
 *Not in Qitaab*
 
 One place for tracking everything: a dashboard, a web chat with the **Instinct** Telegram bot,
-tasks with reminders, expenses with budgets, job applications, news from the bot, and notes. Anyone can sign
-in with Google and connect their own Telegram account. Habits come next.
+tasks with reminders, habits, expenses with budgets, job applications, news from the bot, and notes. Anyone can sign
+in with Google and connect their own Telegram account.
 
 ## How it works
 
@@ -12,7 +12,7 @@ in with Google and connect their own Telegram account. Habits come next.
 
 The bot has no API, so the server signs in as your own Telegram account and only reads and
 writes the chat with `@instinct_telegram_bot`. Telegram stores the messages. The database holds each
-person's encrypted Telegram credentials, their bot's name, their tasks, expenses, job applications, news and notes.
+person's encrypted Telegram credentials, their bot's name, their tasks, habits, expenses, job applications, news and notes.
 
 Each person has their own Telegram connection, closed after 10 idle minutes. Connections and
 half-finished logins live in memory, so run a single server process.
@@ -49,7 +49,7 @@ and your own words, and pressing the label shows the instructions. They are in `
 
 What pages show is kept in a Redux store (`frontend/src/store`), so a page opens at once with what is known and
 is refreshed in the background. After you sign in, the other pages are loaded ahead. Changes show at once and are
-taken back if the server refuses them; `createResource` in `store/resource.ts` does this for tasks, expenses, jobs
+taken back if the server refuses them; `createResource` in `store/resource.ts` does this for tasks, habits, expenses, jobs
 and news. The store lives only in memory: nothing of it is saved on the device, and signing out empties it.
 
 ## Dashboard
@@ -76,11 +76,21 @@ Tasks work without connecting Telegram.
 - Reminders as notifications, also while Hisaab is closed. On Android and computers they have
   **Done** and **In 1 hour** buttons
 - Search, and undo after completing
+- Habits, in a view of their own and among today's tasks (see below)
 - On phones: swipe a task right to complete it, or hold it for quick changes
 
 Reminders go to every device where you have turned on notifications. The server checks for them
 every 20 seconds and sends each one once. If it was down, they arrive when it is back, unless they
 are more than a day old.
+
+**Habits** are for what you want to do regularly. A repeating task that you miss waits for you; a missed habit is only a gap.
+
+- Every day, on certain days, or a number of times a week
+- Done with one press, or with a number: 3 problems, 8 glasses, 10,000 steps
+- How long you have kept it up, the longest time, the last 30 days in percent, your best and hardest weekday, and a square
+  for every day of the year. Press one of the last seven days to fill it in later
+- A reminder at a time you choose, which doesn't come once you are done
+- Today's habits are on the dashboard too
 
 ## Expenses
 
@@ -225,7 +235,7 @@ instance, which doesn't sleep.
   database and `ENCRYPTION_KEY`, could use every connected account. Protect both, and keep them
   apart.
 - Credentials are encrypted with a key specific to each person. Two-step passwords are never stored.
-- Tasks, expenses, job applications and notes are not encrypted by Hisaab, so whoever can open the database can read them.
+- Tasks, habits, expenses, job applications and notes are not encrypted by Hisaab, so whoever can open the database can read them.
 - **Disconnect Telegram** ends the session and deletes the stored details. Everything else is kept. People can also
   end it themselves in Telegram > Settings > Devices.
 - Each person can ask for 5 login codes an hour.

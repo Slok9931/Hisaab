@@ -1,5 +1,5 @@
 import type {
-  Book, Bot, BotInfo, Category, CategoryDetails, Entry, EntryFields, EntryRepeat, EventResult, History, Job, JobFields, Message, Note, NoteFields, NoteSummary, PendingMessage, Rule, SectionDetails, SendMode, Story, Task, TaskChange, TaskList, TaskSection, TelegramStatus, Updates, User,
+  Book, Bot, BotInfo, Category, CategoryDetails, Entry, EntryFields, EntryRepeat, EventResult, Habit, HabitFields, History, Job, JobFields, Message, Note, NoteFields, NoteSummary, PendingMessage, Rule, SectionDetails, SendMode, Story, Task, TaskChange, TaskList, TaskSection, TelegramStatus, Updates, User,
 } from "./types";
 
 export const MAX_FILE_MB = 50;
@@ -101,6 +101,13 @@ export const api = {
     changeSection: (id: string, details: SectionDetails) =>
       send<TaskSection>("PATCH", `/tasks/sections/${id}`, details),
     removeSection: (id: string) => send<void>("DELETE", `/tasks/sections/${id}`),
+  },
+  habits: {
+    all: () => request<Habit[]>("/habits"),
+    add: (habit: HabitFields) => send<{ id: string }>("POST", "/habits", { ...habit, timezone: timezone() }),
+    change: (id: string, fields: Partial<HabitFields>) => send<void>("PATCH", `/habits/${id}`, { ...fields, timezone: timezone() }),
+    mark: (id: string, day: string, count: number) => send<void>("PUT", `/habits/${id}/marks/${day}`, { count }),
+    remove: (id: string) => send<void>("DELETE", `/habits/${id}`),
   },
   expenses: {
     month: (month: string) => request<Book>(`/expenses/months/${month}`),
