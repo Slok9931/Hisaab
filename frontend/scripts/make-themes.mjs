@@ -1,9 +1,10 @@
 // Turns daisyUI's palettes (MIT, https://daisyui.com) into Hisaab's colours. Run: npm run themes
 // Colours that would be hard to read are made lighter or darker until they aren't.
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { Resvg } from "@resvg/resvg-js";
 
 const LIGHT = [
   "cupcake", "bumblebee", "emerald", "garden", "valentine", "caramellatte", "autumn", "retro", "nord", "winter",
@@ -144,6 +145,30 @@ ${block(':root:not([data-theme]), [data-theme="hisaab"]', true, HISAAB_DARK, "  
 
 ${[{ id: "hisaab-dark", dark: true, tokens: HISAAB_DARK }, ...themes]
     .map(({ id, dark, tokens }) => block(`[data-theme="${id}"]`, dark, tokens)).join("\n")}`);
+
+// The icons of the installed app. Phones round the corners themselves, and may cut off the edges of a "maskable" one.
+const files = join(here, "../public");
+const logo = readFileSync(join(files, "logo.svg"), "utf8");
+const manifest = JSON.parse(readFileSync(join(files, "manifest.webmanifest"), "utf8"));
+const icons = join(files, "icons");
+rmSync(icons, { recursive: true, force: true });
+mkdirSync(icons);
+for (const { id, tokens } of themes) {
+  const own = ["back", "bars", "tick"].reduce((svg, part) =>
+    svg.replaceAll(HISAAB_LIGHT[`logo-${part}`].toUpperCase(), `{${part}}`), logo)
+    .replace(/\{(\w+)\}/g, (_, part) => tokens[`logo-${part}`]);
+  const square = own.replace(/ rx="224"/, "");
+  const draw = (name, svg, size) => writeFileSync(join(icons, `${id}-${name}.png`),
+    new Resvg(svg, { fitTo: { mode: "width", value: size }, background: svg === own ? undefined : tokens["logo-back"] }).render().asPng());
+  draw("192", own, 192);
+  draw("512", own, 512);
+  draw("180", square, 180);
+  draw("maskable-512", square.replace(/viewBox="[^"]+"/, 'viewBox="-128 -128 1280 1280"'), 512);
+  writeFileSync(join(icons, `${id}.webmanifest`), `${JSON.stringify({
+    ...manifest, background_color: tokens["logo-back"], theme_color: tokens["logo-back"],
+    icons: manifest.icons.map((icon) => ({ ...icon, src: icon.src.replace("/icon-", `/icons/${id}-`) })),
+  }, null, 2)}\n`);
+}
 
 const entry = (id) => `  { id: "${id}", name: "${NAMES[id] ?? id[0].toUpperCase() + id.slice(1)}" },`;
 writeFileSync(join(here, "../src/themeList.ts"), `// ${note}

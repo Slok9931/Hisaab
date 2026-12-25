@@ -1,0 +1,28 @@
+{
+  "name": "Hisaab",
+  "short_name": "Hisaab",
+  "description": "Money, jobs and days, in one chat",
+  "id": "/",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ff79c6",
+  "theme_color": "#ff79c6",
+  "icons": [
+    {
+      "src": "/icons/dracula-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/dracula-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/dracula-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

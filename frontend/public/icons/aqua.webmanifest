@@ -1,0 +1,28 @@
+{
+  "name": "Hisaab",
+  "short_name": "Hisaab",
+  "description": "Money, jobs and days, in one chat",
+  "id": "/",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#13ecf3",
+  "theme_color": "#13ecf3",
+  "icons": [
+    {
+      "src": "/icons/aqua-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/aqua-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/aqua-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -22,6 +22,7 @@
 .daily strong { font-weight: 550; }
 .daily small { font-size: 13px; color: var(--muted); }
 .daily[aria-checked="true"] .property-icon { --tint: var(--accent); }
+.icon-hint { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
 .settings h3 { display: flex; align-items: center; gap: 7px; margin: 20px 0 9px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .settings h3 svg { width: 16px; height: 16px; }
 .themes { display: grid; align-items: start; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 10px; }

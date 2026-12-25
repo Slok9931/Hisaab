@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import auth, chat, connect, expenses, jobs, news, notes, push, tasks
+from app import app_icon, auth, chat, connect, expenses, jobs, news, notes, push, tasks
 from app.accounts import AccountStore
 from app.config import Settings, get_settings
 from app.connections import Connections
@@ -81,6 +81,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # In production the built React app is served from the same origin.
     dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
     if dist.is_dir():
+        app.include_router(app_icon.router(dist))
         app.mount("/", StaticFiles(directory=dist, html=True), name="web")
 
     return app

@@ -5,6 +5,8 @@ import { DARK_THEMES, LIGHT_THEMES } from "./themeList";
 const CHOICE_KEY = "hisaab:theme";
 /** The theme on screen. public/theme.js reads it before the page is drawn. */
 const SHOWN_KEY = "hisaab:theme-shown";
+/** Tells the server which icon the installed app gets. See backend/app/app_icon.py. */
+const ICON_COOKIE = "hisaab_icon";
 const DEFAULT = "hisaab";
 export const DAILY = "daily";
 
@@ -23,11 +25,23 @@ export function themeOfToday() {
   return all[(day * 7) % all.length]; // Steps of 7 mix light and dark ones, and still reach each.
 }
 
+/** Which theme's icon the installed app gets. One that changes every day would have to be confirmed every day. */
+function setAppIcon(choice: string) {
+  const id = all.some((t) => t.id === choice) ? choice : "";
+  document.querySelector<HTMLLinkElement>("link[rel=apple-touch-icon]")!.href = id ? `/icons/${id}-180.png` : "/icon-180.png";
+  const before = document.cookie;
+  document.cookie = `${ICON_COOKIE}=${id}; path=/; max-age=${id ? 31_536_000 : 0}; samesite=lax`;
+  if (document.cookie === before) return;
+  const manifest = document.querySelector("link[rel=manifest]")!;
+  manifest.replaceWith(manifest.cloneNode()); // So that the browser reads it again.
+}
+
 function apply() {
   const choice = themeChoice();
   const theme = choice === DAILY ? themeOfToday().id : choice;
   document.documentElement.dataset.theme = theme;
   localStorage.setItem(SHOWN_KEY, theme);
+  setAppIcon(choice);
 
   const colours = getComputedStyle(document.documentElement);
   const colour = (name: string) => colours.getPropertyValue(`--${name}`).trim();

@@ -151,11 +151,14 @@ The editor is [Tiptap](https://tiptap.dev), loaded only on this page. Saving is 
 
 **Settings > Theme** has 23 looks: Hisaab's own (automatic, light and dark), and 20 with palettes from
 [daisyUI](https://daisyui.com) (MIT). It can also pick a new one every day. The logo and the browser
-tab's icon follow the theme. The icon on a phone's home screen can't, because phones keep the one from
-when you added it. Each device remembers its own choice.
+tab's icon follow the theme. Each device remembers its own choice.
+
+The icon on a phone's home screen gets the colours of the theme you had when you added it. If you choose another one later,
+Chrome on Android (144 or newer) offers the new icon as **Review app update** in its menu. On an iPhone, remove Hisaab and add it
+again. With a new theme every day, the icon stays the usual one, as each change has to be confirmed.
 
 To add or change themes, edit `frontend/scripts/make-themes.mjs` and run `npm run themes`. It also
-adjusts colours that would be hard to read.
+adjusts colours that would be hard to read, and draws the icons in `frontend/public/icons`.
 
 ## Setup
 
