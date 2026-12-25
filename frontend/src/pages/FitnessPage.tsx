@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Eaten, ExerciseProgress, FoodDays, GoalsForm, MealCard, MealTiles, RoutineTiles, WeekNumbers, WeekStrip, WeightCard, WorkoutRow, WorkoutWeeks } from "../components/fitness/cards";
+import { Eaten, FoodDays, GoalsForm, MealCard, MealTiles, RoutineTiles, WeekNumbers, WeekStrip, WeightCard, WorkoutRow, WorkoutWeeks } from "../components/fitness/cards";
 import { FoodEditor, FoodLine } from "../components/fitness/FoodEditor";
+import { Exercises, FoodProgress, Muscles, NewBests, Numbers, PERIODS, TrainingDays, type Period } from "../components/fitness/progress";
 import { RoutineEditor } from "../components/fitness/RoutineEditor";
 import { WorkoutEditor } from "../components/fitness/WorkoutEditor";
 import { Card } from "../components/expenses/Overview";
@@ -10,12 +11,12 @@ import {
 } from "../components/Icons";
 import { Popover, Sheet, usePopover } from "../components/Popover";
 import { Banner } from "../components/ui/Banner";
-import { Columns, Split } from "../components/ui/Columns";
+import { Split } from "../components/ui/Columns";
 import { useConfirm } from "../components/ui/Confirm";
 import { SidePanel } from "../components/ui/SidePanel";
 import { isPhone } from "../device";
 import {
-  byTurn, FIRST_FOOD_DAY, MEALS, mealNow, newId, number, on, ownFoods, planOf, real, routineOf, startFrom, totalOf,
+  byTurn, FIRST_FOOD_DAY, isUsed, MEALS, mealNow, newId, number, on, ownFoods, planOf, real, recordsOf, routineOf, startFrom, totalOf,
 } from "../fitness";
 import { useFitness } from "../hooks/useFitness";
 import { useHabits } from "../hooks/useHabits";
@@ -88,6 +89,10 @@ export function FitnessPage({ part }: { part: string | null }) {
   }, [toast]);
 
   const workouts = useMemo(() => fitness?.workouts ?? [], [fitness]);
+  const records = useMemo(() => recordsOf(workouts), [workouts]);
+  const [chosenPeriod, setPeriod] = useState<Period | null>(null);
+  // Three months would be mostly empty for someone who has just begun.
+  const period = chosenPeriod ?? ([workouts, fitness?.food ?? []].some((l) => l.length && l.at(-1)!.day <= addDays(now, -28)) ? "quarter" : "month");
   const own = useMemo(() => ownFoods(fitness?.food ?? []), [fitness]);
   const doing = editing?.type === "workout" && editing.isNew ? editing.item : null;
   // The open workout doesn't count yet, so that the routines stay in place while you do it.
@@ -216,18 +221,29 @@ export function FitnessPage({ part }: { part: string | null }) {
       );
     }
 
+    if (!isUsed(fitness)) return empty("Nothing to compare yet", "Log a workout, a meal or your weight. After a few days you see here what gets better.", <TrendIcon />);
+    const { days } = PERIODS[period];
+    const from = addDays(now, 1 - days);
     const trained = real(workouts).length > 0;
     return (
-      <Columns roomy={roomy}>
-        <div className="fitness-stack">
-          {trained ? <ExerciseProgress workouts={workouts} /> : <Card title="Your exercises" icon={<FitnessIcon />}><p className="money-empty">After your first workouts, you see here how each exercise gets better.</p></Card>}
-          {trained && <WorkoutWeeks workouts={workouts} />}
+      <>
+        <div className="segments periods" role="radiogroup" aria-label="Period">
+          {(Object.keys(PERIODS) as Period[]).map((p) => <button key={p} role="radio" aria-checked={p === period} onClick={() => setPeriod(p)}>{PERIODS[p].name}</button>)}
         </div>
-        <div className="fitness-stack">
-          <WeightCard chart weights={weights} onWeigh={(d, kg) => void weigh(d, kg)} />
-          <FoodDays fitness={fitness} onDay={showDay} />
+        {trained && <Numbers workouts={workouts} records={records} from={from} days={days} />}
+        <div className={roomy ? "fitness-today roomy" : "fitness-today"}>
+          <div className="fitness-stack">
+            {trained ? <Exercises workouts={workouts} from={from} /> : <Card title="Your exercises" icon={<FitnessIcon />}><p className="money-empty">After your first workouts, you see here how each exercise gets better.</p></Card>}
+            {trained && <TrainingDays workouts={workouts} />}
+            {roomy && <FoodProgress fitness={fitness} from={from} days={days} onDay={showDay} />}
+          </div>
+          <div className="fitness-stack">
+            {trained && <><NewBests records={records} from={from} /><Muscles workouts={workouts} from={from} /></>}
+            <WeightCard chart weights={weights} since={from} onWeigh={(d, kg) => void weigh(d, kg)} />
+            {!roomy && <FoodProgress fitness={fitness} from={from} days={days} onDay={showDay} />}
+          </div>
         </div>
-      </Columns>
+      </>
     );
   };
 

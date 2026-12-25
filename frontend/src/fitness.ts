@@ -107,6 +107,36 @@ export function usedExercises(workouts: Workout[]) {
   return [...counts.values()].sort((a, b) => b.times - a.times);
 }
 
+export interface Best { day: string; name: string; set: WorkoutSet; before: WorkoutSet }
+/** Each time you did better than ever before in an exercise, oldest first. The first time isn't one. */
+export function recordsOf(workouts: Workout[]) {
+  const best = new Map<string, WorkoutSet>();
+  const records: Best[] = [];
+  for (const { day, exercises } of [...workouts].reverse()) {
+    for (const { name, sets } of exercises) {
+      const [key, set] = [name.toLowerCase(), bestOf(sets)];
+      if (!set) continue;
+      const before = best.get(key);
+      if (before && beats(set, before)) records.push({ day, name, set, before });
+      if (!before || beats(set, before)) best.set(key, set);
+    }
+  }
+  return records;
+}
+
+/** How many sets each part of the body got, and how long you did cardio, in seconds. */
+export function muscleSets(workouts: Workout[]) {
+  const sets = new Map(Object.keys(GROUPS).filter((g) => g !== "Cardio").map((g) => [g, 0]));
+  let cardio = 0;
+  for (const exercise of workouts.flatMap((w) => w.exercises)) {
+    const done = doneSets(exercise);
+    const group = EXERCISES.find((k) => same(k.name, exercise.name))?.group ?? (exercise.kind === "time" ? "Cardio" : "Other");
+    if (group === "Cardio") cardio += done.reduce((n, s) => n + (s.seconds ?? 0), 0);
+    else if (done.length) sets.set(group, (sets.get(group) ?? 0) + done.length);
+  }
+  return { groups: [...sets].map(([name, count]) => ({ name, sets: count })), cardio };
+}
+
 /** Only those in which something was done. */
 export const real = (workouts: Workout[]) => workouts.filter(countSets);
 export const inWeek = (workouts: Workout[], monday: string) => real(workouts).filter((w) => weekOf(w.day) === monday);

@@ -131,7 +131,8 @@ Fitness works without connecting Telegram.
 - **Food:** type a line such as "2 roti, 1 katori dal, 200g paneer". Calories, protein, carbs and fat come from a list of
   about 130 mostly Indian foods (`frontend/src/foods.ts`). They are estimates, and can be changed. What you note yourself is remembered
 - **Goals** for calories and protein a day, if you want any
-- **Progress:** each exercise, body weight, workouts a week, and calories by day
+- **Progress** over 4 weeks, 3 months or a year, next to the time before: workouts, weight lifted, new bests and weeks in a row,
+  how each exercise changed, which muscles were left out, your training days, body weight, and food against your goals
 
 Food is shown for the last 120 days, workouts and body weight for the last two years.
 

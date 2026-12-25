@@ -1,16 +1,14 @@
 import { useMemo, useState, type ReactNode } from "react";
 import {
-  beats, bestBefore, bestOf, countSets, history, inWeek, lastDays, latestWeight, MEALS, number, on, quantityName, real, same, setName, STARTERS, totalOf, usedExercises, volume,
+  beats, bestBefore, bestOf, countSets, inWeek, lastDays, latestWeight, MEALS, number, on, quantityName, real, same, setName, STARTERS, totalOf, volume,
 } from "../../fitness";
 import { weekOf } from "../../jobs";
 import { addDays, dayName, toDate, today } from "../../tasks";
 import type { Fitness, FitnessGoals, Food, Meal, Routine, Workout } from "../../types";
 import { Card } from "../expenses/Overview";
 import {
-  AwardIcon, BreakfastIcon, CloseIcon, DinnerIcon, EditIcon, ExpandIcon, FitnessIcon, MealIcon, PlayIcon, PlusIcon, ScaleIcon, SnackIcon, SunIcon, TargetIcon, TrendIcon,
+  AwardIcon, BreakfastIcon, CloseIcon, DinnerIcon, EditIcon, FitnessIcon, MealIcon, PlayIcon, PlusIcon, ScaleIcon, SnackIcon, SunIcon, TargetIcon, TrendIcon,
 } from "../Icons";
-import { Popover, usePopover } from "../Popover";
-import { Options } from "../ui/Options";
 import { Bars, Trend, type Point } from "./charts";
 import { NumberField } from "./NumberField";
 
@@ -120,12 +118,13 @@ export function FoodDays({ fitness, onDay }: { fitness: Fitness; onDay: (day: st
 }
 
 /** Your body weight: today's, and how it has changed. */
-export function WeightCard({ weights, onWeigh, chart }: { weights: Fitness["weights"]; onWeigh: (day: string, kg: number | null) => void; chart?: boolean }) {
+export function WeightCard({ weights, onWeigh, chart, since }: { weights: Fitness["weights"]; onWeigh: (day: string, kg: number | null) => void; chart?: boolean; /** Only from this day on. */ since?: string }) {
   const now = today();
   const latest = latestWeight(weights);
   const [typed, setTyped] = useState<number | null>(null);
   const points = useMemo<Point[]>(() => Object.entries(weights).sort().map(([day, value]) => ({ day, value })), [weights]);
-  const before = points.filter((p) => p.day <= addDays(now, -28)).at(-1) ?? points[0];
+  const shown = useMemo(() => (since ? points.filter((p) => p.day >= since) : points), [points, since]);
+  const before = since ? shown[0] : points.filter((p) => p.day <= addDays(now, -28)).at(-1) ?? points[0];
   const change = latest && before && before.day !== latest.day ? latest.kg - before.value! : null;
   return (
     <Card title="Body weight" icon={<ScaleIcon />}>
@@ -135,7 +134,7 @@ export function WeightCard({ weights, onWeigh, chart }: { weights: Fitness["weig
           {change !== null && <p className="compare">{Math.abs(change) < 0.05 ? "The same as" : <><b>{change > 0 ? "↑" : "↓"} {number(Math.abs(change))} kg</b> since</>} {toDate(before.day).toLocaleDateString([], { day: "numeric", month: "short" })}</p>}
         </>
       )}
-      {chart && points.length > 1 && <Trend points={points} unit="kg" label="Body weight" />}
+      {chart && shown.length > 1 && <Trend points={shown} unit="kg" label="Body weight" />}
       <form className="weigh" onSubmit={(e) => { e.preventDefault(); if (typed && typed >= 20) { onWeigh(now, typed); setTyped(null); } }}>
         <label><NumberField value={typed} max={500} label="Your weight today" placeholder={weights[now] ? "Correct today’s" : "Today’s weight"} onChange={setTyped} />kg</label>
         <button type="submit" className="pill" disabled={!typed || typed < 20}>Save</button>
@@ -155,38 +154,6 @@ export function WorkoutWeeks({ workouts }: { workouts: Workout[] }) {
     return { day: monday, value: done.length, text: `${plural(done.length, "workout")}${lifted ? `, ${number(lifted, 0)} kg lifted` : ""}` };
   }), [workouts]);
   return <Card title="Workouts a week" icon={<TrendIcon />}><Bars points={points} unit="workouts" title={weekTitle} label="Workouts by week" /></Card>;
-}
-
-/** How one exercise has gone. */
-export function ExerciseProgress({ workouts }: { workouts: Workout[] }) {
-  const used = useMemo(() => usedExercises(workouts), [workouts]);
-  const [name, setName_] = useState<string | null>(null);
-  const picker = usePopover();
-  const chosen = used.find((e) => e.name === name) ?? used[0];
-  const past = useMemo(() => (chosen ? history(workouts, chosen.name) : []), [workouts, chosen]);
-  // What tells the most: the weight if there is any, and the distance for a run.
-  const by = past.some((p) => p.best.weight) ? "weight" : past.some((p) => p.best.km) ? "km" : chosen?.kind === "time" ? "seconds" : "reps";
-  const points = useMemo<Point[]>(() => past.map(({ day, best }) => ({ day, value: by === "seconds" ? (best.seconds ?? 0) / 60 : best[by] ?? 0, text: setName(best) + (best.weight ? " (kg)" : "") })), [past, by]);
-  if (!chosen) return null;
-  const best = bestOf(past.map((p) => p.best))!;
-  return (
-    <Card title="Your exercises" icon={<AwardIcon />}>
-      <button className="choice set" {...picker.trigger} aria-label={`Exercise: ${chosen.name}`}><FitnessIcon /><span>{chosen.name}</span><ExpandIcon /></button>
-      {picker.anchor && (
-        <Popover anchor={picker.anchor} label="Exercise" onClose={picker.close}>
-          <div className="picker category-options"><Options label="Exercise" value={chosen.name} options={used.map((e) => ({ value: e.name, label: e.name, hint: `${e.times}×` }))} onPick={(n) => { setName_(n); picker.close(); }} /></div>
-        </Popover>
-      )}
-      <div className="summary"><dl>
-        <div><dt>Best</dt><dd>{setName(best)}</dd></div>
-        <div><dt>Last time</dt><dd>{setName(past.at(-1)!.best)}</dd></div>
-        <div><dt>Done</dt><dd>{plural(past.length, "time")}</dd></div>
-      </dl></div>
-      {points.length > 1 ? <Trend points={points} unit={{ weight: "kg", km: "km", seconds: "min", reps: "reps" }[by]} label={`Best set of ${chosen.name}`} colour="c-violet" />
-        : <p className="money-empty">Do it once more, and see here how it changes.</p>}
-      <p className="card-note">{{ weight: "The heaviest set of each workout, in kilograms", km: "The longest distance of each workout, in kilometres", seconds: "The longest set of each workout, in minutes", reps: "The most reps in one set of each workout" }[by]}</p>
-    </Card>
-  );
 }
 
 /** How many exercises of a workout to show in a list. */
