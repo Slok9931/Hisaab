@@ -1,62 +1,49 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorMessage, isAccessLost, MAX_CAPTION } from "../api";
 import { playSent } from "../sounds";
+import { useAppSelector, useAppStore } from "../store";
+import { chatChanged, chatLeft, newestLoaded } from "../store/chat";
 import type { ApiError } from "../api";
-import type { BotInfo, History, Message, PendingMessage, SendMode, Updates } from "../types";
+import type { Message, PendingMessage, SendMode, Updates } from "../types";
 
 const RETRY_MS = 3000;
 const SETTLE_MS = 300;
-const JUST_SENT_MS = 10_000;
 const MAX_JUMP_PAGES = 30;
 const NOTICE_MS = 8000;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const isAbort = (cause: unknown) => cause instanceof DOMException && cause.name === "AbortError";
 
-/** Too much arrived while away: start again rather than leave a silent gap. */
-const hasGap = (current: Message[], page: History) =>
-  page.has_more && !!page.messages.length && (current.at(-1)?.id ?? 0) < page.messages[0].id;
-
-/** Folds the newest page into what is on screen, keeping older pages already loaded. */
-function mergeLatest(current: Message[], page: History): Message[] {
-  const { messages } = page;
-  if (hasGap(current, page)) return messages;
-  const first = messages[0]?.id ?? 0;
-  const last = messages.at(-1)?.id ?? 0;
-  // A message sent a moment ago may be missing from this page. Anything else newer was deleted.
-  const justSent = (m: Message) =>
-    m.id > last && m.outgoing && Date.now() - Date.parse(m.sent_at) < JUST_SENT_MS;
-  return [...current.filter((m) => m.id < first), ...messages, ...current.filter(justSent)];
-}
-
+/** The chat. Messages stay in the store when you leave, so coming back shows them at once. */
 export function useChat(onAccessLost: (cause: ApiError) => void) {
-  const [messages, setMessages] = useState<Message[]>([]);
+  const { dispatch, getState } = useAppStore();
+  const { messages, hasMore, loaded, info, live } = useAppSelector((state) => state.chat);
   const [pending, setPending] = useState<PendingMessage[]>([]);
-  const [hasMore, setHasMore] = useState(false);
-  const [loading, setLoading] = useState(true);
+  /** Whether what is shown has been looked at again since you came here. */
+  const [fresh, setFresh] = useState(false);
+  const [waiting, setWaiting] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [info, setInfo] = useState<BotInfo>({ commands: [], reactions: [] });
-  const [live, setLive] = useState<Pick<Updates, "typing" | "draft" | "read_up_to">>({
-    typing: false, draft: null, read_up_to: 0,
-  });
 
-  const current = useRef<Message[]>([]);
-  const more = useRef(false);
+  const connection = useRef(getState().chat.connection);
   const deleted = useRef(new Set<number>());
-  const loaded = useRef(false);
   const lastRead = useRef("");
   const uploads = useRef(new Map<string, AbortController>());
   const uploadQueue = useRef(Promise.resolve());
 
+  /** False when this belongs to a chat that has been disconnected, or to someone who signed out. */
+  const isCurrent = useCallback(
+    () => getState().session.status === "signedIn" && getState().chat.connection === connection.current,
+    [getState],
+  );
   const update = useCallback((change: (messages: Message[]) => Message[]) => {
-    current.current = change(current.current).filter((m) => !deleted.current.has(m.id));
-    setMessages(current.current);
-  }, []);
-  const updateMore = useCallback((value: boolean) => {
-    more.current = value;
-    setHasMore(value);
-  }, []);
+    if (!isCurrent()) return;
+    const messages = change(getState().chat.messages).filter((m) => !deleted.current.has(m.id));
+    dispatch(chatChanged({ messages }));
+  }, [dispatch, getState, isCurrent]);
+  const updateMore = useCallback((hasMore: boolean) => {
+    if (isCurrent()) dispatch(chatChanged({ hasMore }));
+  }, [dispatch, isCurrent]);
   const replace = useCallback(
     (message: Message) => update((all) => all.map((m) => (m.id === message.id ? message : m))),
     [update],
@@ -73,21 +60,22 @@ export function useChat(onAccessLost: (cause: ApiError) => void) {
 
   const refresh = useCallback(async () => {
     const page = await api.history();
-    if (!loaded.current || hasGap(current.current, page)) updateMore(page.has_more);
-    loaded.current = true;
-    update((all) => mergeLatest(all, page));
-  }, [update, updateMore]);
+    if (!isCurrent()) return;
+    dispatch(newestLoaded({ page, deleted: deleted.current }));
+    setFresh(true);
+  }, [dispatch, isCurrent]);
 
   const markRead = useCallback(() => {
-    const newest = current.current.findLast((m) => !m.outgoing)?.id ?? 0;
+    const { messages } = getState().chat;
+    const newest = messages.findLast((m) => !m.outgoing)?.id ?? 0;
     // Reactions count too, so that you aren't notified about one you are looking at.
-    const reactions = current.current.flatMap((m) =>
+    const reactions = messages.flatMap((m) =>
       m.reactions.filter((r) => r.count > (r.mine ? 1 : 0)).map((r) => m.id + r.emoji));
     const seen = `${newest} ${reactions.join()}`;
     if (document.hidden || !newest || seen === lastRead.current) return;
     lastRead.current = seen;
     api.read(newest).catch(() => (lastRead.current = ""));
-  }, []);
+  }, [getState]);
 
   useEffect(() => {
     const stop = new AbortController();
@@ -98,7 +86,9 @@ export function useChat(onAccessLost: (cause: ApiError) => void) {
       while (!stop.signal.aborted) {
         try {
           const next: Updates = await api.updates(cursor, stop.signal);
-          setLive(next);
+          const { typing, draft, read_up_to } = next;
+          if (stop.signal.aborted || !isCurrent()) return;
+          dispatch(chatChanged({ live: { typing, draft, read_up_to } }));
           // An unchanged cursor means the wait ran out: refresh anyway, in case one was missed.
           const quiet = next.cursor === cursor && !document.hidden;
           if (next.version !== version || quiet || failed) {
@@ -116,21 +106,22 @@ export function useChat(onAccessLost: (cause: ApiError) => void) {
           setError(errorMessage(cause));
           await sleep(RETRY_MS);
         } finally {
-          setLoading(false);
+          setWaiting(false);
         }
       }
     };
     void run();
-    api.info().then(setInfo, () => undefined);
+    api.info().then((info) => { if (isCurrent()) dispatch(chatChanged({ info })); }, () => undefined);
     document.addEventListener("visibilitychange", markRead);
     return () => {
       stop.abort();
       document.removeEventListener("visibilitychange", markRead);
+      dispatch(chatLeft());
     };
-  }, [refresh, markRead, onAccessLost]);
+  }, [refresh, markRead, onAccessLost, dispatch, isCurrent]);
 
   const loadOlder = useCallback(async () => {
-    const oldest = current.current[0]?.id;
+    const oldest = getState().chat.messages[0]?.id;
     if (!oldest) return;
     try {
       const page = await api.history(oldest);
@@ -139,15 +130,15 @@ export function useChat(onAccessLost: (cause: ApiError) => void) {
     } catch (cause) {
       reportAction(cause);
     }
-  }, [update, updateMore, reportAction]);
+  }, [getState, update, updateMore, reportAction]);
 
   /** Loads history back to a message. Resolves to false if it can't be found. */
   const loadUntil = useCallback(
     async (id: number) => {
-      const found = () => current.current.some((m) => m.id === id);
+      const found = () => getState().chat.messages.some((m) => m.id === id);
       try {
-        for (let i = 0; i < MAX_JUMP_PAGES && !found() && more.current; i++) {
-          const oldest = current.current[0]?.id;
+        for (let i = 0; i < MAX_JUMP_PAGES && !found() && getState().chat.hasMore; i++) {
+          const oldest = getState().chat.messages[0]?.id;
           if (!oldest || oldest < id) break;
           const page = await api.history(oldest, 100);
           update((all) => [...page.messages, ...all]);
@@ -160,7 +151,7 @@ export function useChat(onAccessLost: (cause: ApiError) => void) {
       if (!found()) setNotice("That message isn't available any more");
       return found();
     },
-    [update, updateMore, reportAction],
+    [getState, update, updateMore, reportAction],
   );
 
   // Notices go away by themselves. Trouble with the connection stays until it is over.
@@ -297,7 +288,7 @@ export function useChat(onAccessLost: (cause: ApiError) => void) {
   );
 
   return {
-    messages, pending, hasMore, loading, error, notice, info, live,
+    messages, pending, hasMore, loading: waiting && !loaded, fresh, error, notice, info, live,
     send, retry, discard, edit, remove, react, press, loadOlder, loadUntil, setNotice,
   };
 }

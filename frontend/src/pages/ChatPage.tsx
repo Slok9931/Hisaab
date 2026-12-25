@@ -22,6 +22,7 @@ import { withoutSetup } from "../topics";
 import type { Message, MessageActions, SendMode } from "../types";
 
 const MAX_FILES = 10;
+const NONE: Message[] = [];
 
 export function ChatPage({ onAccessLost, onDisconnect, onLogout }: {
   onAccessLost: (cause: ApiError) => void;
@@ -33,8 +34,10 @@ export function ChatPage({ onAccessLost, onDisconnect, onLogout }: {
   const chat = useChat(onAccessLost);
   const { send, edit, remove, react, press, loadUntil, setNotice, live } = chat;
   const messages = useMemo(() => withoutNews(withoutSetup(chat.messages)), [chat.messages]);
-  useAlerts(chat.messages, bot);
-  useSounds(chat.messages);
+  // What was kept from before isn't what is new now.
+  const fresh = chat.fresh ? chat.messages : NONE;
+  useAlerts(fresh, bot);
+  useSounds(fresh);
   const [files, setFiles] = useState<File[]>([]);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [editing, setEditing] = useState<Message | null>(null);

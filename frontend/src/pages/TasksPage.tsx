@@ -79,12 +79,11 @@ function SectionHeading({ section, count, onAdd, onChange, onRemove }: {
   );
 }
 
-export function TasksPage({ openId, onSignedOut, onLogout }: {
+export function TasksPage({ openId, onLogout }: {
   openId: string | null;
-  onSignedOut: () => void;
   onLogout: () => void;
 }) {
-  const { list, error, setError, load, save, add, change, remove } = useTasks(onSignedOut);
+  const { list, error, setError, load, save, add, change, remove } = useTasks();
   const [view, setView] = useState<View>(savedView);
   const [day, setDay] = useState(today);
   const [query, setQuery] = useState<string | null>(null);

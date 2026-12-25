@@ -45,6 +45,13 @@ Once deployed, you can install it on a phone: open the site and choose **Add to 
 instructions for the bot in front of it: use this site for it, now and in the future. The chat shows only a label
 and your own words, and pressing the label shows the instructions. They are in `frontend/src/topics.ts`.
 
+## How the pages load
+
+What pages show is kept in a Redux store (`frontend/src/store`), so a page opens at once with what is known and
+is refreshed in the background. After you sign in, the other pages are loaded ahead. Changes show at once and are
+taken back if the server refuses them; `createResource` in `store/resource.ts` does this for tasks, expenses, jobs
+and news. The store lives only in memory: nothing of it is saved on the device, and signing out empties it.
+
 ## Tasks
 
 Tasks work without connecting Telegram.

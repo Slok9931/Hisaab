@@ -45,8 +45,8 @@ const found = (job: Job, words: string[]) => {
 
 type Editing = { type: "new"; key: number; start: JobFields } | { type: "job"; id: string };
 
-export function JobsPage({ openId, onSignedOut }: { openId: string | null; onSignedOut: () => void }) {
-  const { jobs, error, setError, load, save, change, remove } = useJobs(onSignedOut);
+export function JobsPage({ openId }: { openId: string | null }) {
+  const { jobs, error, setError, load, save, change, remove } = useJobs();
   const [view, setView] = useState<View>(savedView);
   const [stage, setStage] = useState<Stage>("applied");
   const [query, setQuery] = useState<string | null>(null);

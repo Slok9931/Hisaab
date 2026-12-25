@@ -25,8 +25,8 @@ const VIEWS = {
 type View = keyof typeof VIEWS;
 const LEVELS = Object.keys(IMPORTANCE) as Importance[];
 
-export function NewsPage({ openId, onSignedOut }: { openId: string | null; onSignedOut: () => void }) {
-  const { stories, error, setError, load, save } = useNews(onSignedOut);
+export function NewsPage({ openId }: { openId: string | null }) {
+  const { stories, error, setError, load, save } = useNews();
   const [view, setView] = useState<View>("new");
   const [level, setLevel] = useState<Importance | null>(null);
   const [topic, setTopic] = useState<string | null>(null);

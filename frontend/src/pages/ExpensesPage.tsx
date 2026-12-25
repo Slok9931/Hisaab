@@ -66,9 +66,9 @@ function CategoryManager({ categories, onSave, onRemove }: {
   );
 }
 
-export function ExpensesPage({ onSignedOut }: { onSignedOut: () => void }) {
+export function ExpensesPage() {
   const [month, setMonth] = useState(thisMonth);
-  const { book, loading, error, setError, load, save, add, change, remove } = useExpenses(month, onSignedOut);
+  const { book, loading, error, setError, load, save, add, change, remove } = useExpenses(month);
   const [view, setView] = useState<View>(savedView);
   const [kind, setKind] = useState<Kind | null>(null);
   const [category, setCategory] = useState<string | null>(null);

@@ -1,18 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorMessage, isAccessLost, type ApiError } from "../api";
+import { useAppDispatch } from "../store";
+import { chatForgotten } from "../store/chat";
+import { signedOut } from "../store/session";
 import type { TelegramStatus } from "../types";
 
 /** Whether this person has connected Telegram, and the step they are on if not. */
-export function useTelegram(onSignedOut: () => void) {
+export function useTelegram() {
+  const dispatch = useAppDispatch();
+  const onSignedOut = useCallback((): void => { dispatch(signedOut()); }, [dispatch]);
   const [status, setStatus] = useState<TelegramStatus | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const leaving = useRef(false);
 
   /** Shows the first step again, for example when Telegram has ended the session. */
   const reconnect = useCallback((reason: string | null) => {
+    dispatch(chatForgotten());
     setMessage(reason);
     setStatus({ step: "credentials", code_in_app: false, bot_username: null, bot_name: null });
-  }, []);
+  }, [dispatch]);
 
   /** The open chat found that it can't continue. Expected while disconnecting on purpose. */
   const accessLost = useCallback(

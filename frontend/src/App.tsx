@@ -3,6 +3,7 @@ import { Logo } from "./components/Logo";
 import { Sidebar, TabBar } from "./components/Sidebar";
 import { BotContext } from "./hooks/useBot";
 import { NotificationsContext, useNotificationSwitch } from "./hooks/useNotifications";
+import { useLoadAhead } from "./hooks/useLoadAhead";
 import { useUnseenNews } from "./hooks/useNews";
 import { useRoute } from "./hooks/useRoute";
 import { useSession } from "./hooks/useSession";
@@ -28,12 +29,12 @@ function Splash({ problem, onRetry }: { problem?: string | null; onRetry: () => 
   );
 }
 
-function Home({ user, onSignedOut, onLogout }: {
+function Home({ user, onLogout }: {
   user: User;
-  onSignedOut: () => void;
   onLogout: () => void;
 }) {
-  const telegram = useTelegram(onSignedOut);
+  const telegram = useTelegram();
+  useLoadAhead();
   const { status, message } = telegram;
 
   const username = status?.bot_username ?? "";
@@ -71,13 +72,13 @@ function Home({ user, onSignedOut, onLogout }: {
           {page === "settings" ? (
             <SettingsPage user={user} onLogout={onLogout} />
           ) : page === "expenses" ? (
-            <ExpensesPage onSignedOut={onSignedOut} />
+            <ExpensesPage />
           ) : page === "jobs" ? (
-            <JobsPage openId={id} onSignedOut={onSignedOut} />
+            <JobsPage openId={id} />
           ) : page === "news" ? (
-            <NewsPage openId={id} onSignedOut={onSignedOut} />
+            <NewsPage openId={id} />
           ) : page === "tasks" ? (
-            <TasksPage openId={id} onSignedOut={onSignedOut} onLogout={onLogout} />
+            <TasksPage openId={id} onLogout={onLogout} />
           ) : (
             <ChatPage
               key={bot.username}
@@ -94,7 +95,7 @@ function Home({ user, onSignedOut, onLogout }: {
 }
 
 export function App() {
-  const { session, retry, expire, logout } = useSession();
+  const { session, retry, logout } = useSession();
 
   switch (session.status) {
     case "loading":
@@ -104,6 +105,6 @@ export function App() {
     case "signedOut":
       return <LoginPage />;
     case "signedIn":
-      return <Home key={session.user.id} user={session.user} onSignedOut={expire} onLogout={logout} />;
+      return <Home key={session.user.id} user={session.user} onLogout={logout} />;
   }
 }

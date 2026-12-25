@@ -2,10 +2,12 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/sora";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { Provider } from "react-redux";
 import { App } from "./App";
 import { ConfirmProvider } from "./components/ui/Confirm";
 import { followKeyboard } from "./device";
 import { prepareSounds } from "./sounds";
+import { store } from "./store";
 import { followTheme } from "./theme";
 import "./styles/themes.css";
 import "./styles/base.css";
@@ -24,6 +26,8 @@ prepareSounds();
 followTheme();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <ConfirmProvider><App /></ConfirmProvider>
+    <Provider store={store}>
+      <ConfirmProvider><App /></ConfirmProvider>
+    </Provider>
   </StrictMode>,
 );
