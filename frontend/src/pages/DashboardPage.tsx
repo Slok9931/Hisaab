@@ -129,7 +129,7 @@ export function DashboardPage({ user, unread, connect }: {
   const jobsCard = jobs ? <JobsCard key="jobs" jobs={jobs} grows={jobsGrow} /> : wait("applications");
   const newsCard = news.stories ? <NewsCard key="news" stories={news.stories} shown={roomy ? 4 : 3} grows={newsGrows} /> : wait("news");
   const habitsCard = !!habits.habits?.length && <HabitsCard key="habits" habits={habits.habits} onMark={(h, d, count) => habits.mark(h.id, { [d]: count })} />;
-  const reviewCard = <ReviewCard review={review.review} back={back} onBack={setBack} connect={connect} compact={!roomy || !isFresh()} actions={review} />;
+  const reviewCard = <ReviewCard review={review.review} back={back} onBack={setBack} compact={!roomy || !isFresh()} />;
   const columns: ReactNode[][] = wide ? [[planner, habitsCard], [moneyCard], [jobsCard, newsCard]]
     : roomy ? [[planner, habitsCard, newsCard], [moneyCard, jobsCard]]
     : [[planner, habitsCard, moneyCard, jobsCard, newsCard]];

@@ -3,7 +3,7 @@ import { useDispatch, useSelector, useStore } from "react-redux";
 import type { Book, Habit, Job, NoteSummary, Review, Story, TaskList } from "../types";
 import { chat, type Chat } from "./chat";
 import { notebook, type Notebook } from "./notebook";
-import type { Loaded } from "./resource";
+import { saves, type Loaded } from "./resource";
 import { books, habits, jobs, notes, reviews, stories, tasks } from "./resources";
 import { session, signedOut, type Session } from "./session";
 
@@ -18,6 +18,8 @@ export interface RootState {
   stories: Loaded<Story[]>;
   /** Weeks looked back on, by their Monday. */
   reviews: Loaded<Record<string, Review>>;
+  /** Counts what was saved, as the weeks are worked out from all of it. */
+  saves: number;
   notes: Loaded<NoteSummary[]>;
   /** The text of the notes you have opened. */
   notebook: Notebook;
@@ -32,6 +34,7 @@ const everything = combineReducers({
   jobs: jobs.reducer,
   stories: stories.reducer,
   reviews: reviews.reducer,
+  saves,
   notes: notes.reducer,
   notebook,
 });

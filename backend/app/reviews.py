@@ -1,7 +1,7 @@
 """The week in review: what the figures say, and a note about them from the person's bot.
 
-Hisaab does the arithmetic from what it has stored. The bot gets the figures as a chat message, when
-the person asks for it, and answers with a message that starts with #review.
+Hisaab does the arithmetic from what it has stored. The bot gets the figures as a chat message
+every Sunday, if the person turned that on, and answers with a message that starts with #review.
 """
 
 import asyncio
@@ -20,7 +20,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.accounts import Base
 from app.auth import User, current_user, require_app_request
-from app.chat import get_gateway
 from app.expenses import EntryRow, ExpenseStore, RuleRow, SettingsRow
 from app.failures import TelegramDisconnected, telegram
 from app.habits import HabitRow, MarkRow
@@ -34,7 +33,6 @@ logger = logging.getLogger(__name__)
 MAX_NOTE = 3000
 MAX_MESSAGE = 4000  # Telegram allows 4096.
 SHOWN_WEEKS = 26
-ASK_AGAIN = timedelta(minutes=1)
 SEND_AT = time(7)  # on Sunday, on the person's own clock
 LOOK_EVERY_SECONDS = 60
 RETRY_AFTER = timedelta(minutes=10)
@@ -434,8 +432,6 @@ class ReviewStore:
         async with self._session.begin() as session:
             row = await session.get(ReviewRow, (user_id, week), with_for_update=True)
             before = row.asked_at if row else None
-            if before and now - _utc(before) < ASK_AGAIN:
-                raise HTTPException(429, "Your bot was asked just now. Give it a minute")
             if row is None:
                 session.add(row := ReviewRow(user_id=user_id, week=week))
             row.asked_at = now
@@ -708,11 +704,8 @@ Me = Annotated[User, Depends(current_user)]
 Store = Annotated[ReviewStore, Depends(get_reviews)]
 
 
-class Place(BaseModel):
+class Automatic(BaseModel):
     timezone: TimeZone
-
-
-class Automatic(Place):
     on: bool
 
 
@@ -731,10 +724,3 @@ async def automatic(body: Automatic, user: Me, store: Store) -> None:
 @router.get("/{week}")
 async def one(week: date, timezone: TimeZone, user: Me, store: Store) -> Review:
     return await store.review(user.id, _checked(week, timezone), timezone)
-
-
-@router.post("/{week}/ask", status_code=204, dependencies=changes)
-async def ask(
-    week: date, body: Place, user: Me, store: Store, gateway=Depends(get_gateway)
-) -> None:
-    await store.ask(user.id, _checked(week, body.timezone), body.timezone, gateway)

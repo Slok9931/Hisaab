@@ -16,6 +16,10 @@ interface LoadOptions {
   quiet?: boolean;
 }
 
+const saved = createAction("saved");
+/** How often something was saved, for what is worked out from several resources. */
+export const saves = (state = 0, action: UnknownAction) => (saved.match(action) ? state + 1 : state);
+
 /**
  * Something from the server that pages share. It stays when you leave a page, so coming back shows
  * it at once while it is loaded again. Changes show at once, and are taken back if the server
@@ -79,22 +83,23 @@ export function createResource<T, Fresh = T, Key = void>(
       if (expected && data) dispatch(shown(expected(data)));
       saving++;
       let problem: string | null = null;
-      let saved: { result: R } | null = null;
+      let answer: { result: R } | null = null;
       // One at a time, so that they reach the server in the order you made them.
       const mine = queue.then(request);
       queue = mine.catch(() => undefined);
       try {
-        saved = { result: await mine };
+        answer = { result: await mine };
+        dispatch(saved());
       } catch (cause) {
         if (cause instanceof ApiError && cause.status === 401) dispatch(signedOut());
         problem = errorMessage(cause);
       }
       saving--;
       changed = true;
-      if (getState().session.status !== "signedIn") return saved;
+      if (getState().session.status !== "signedIn") return answer;
       await dispatch(load(key(), { fresh: true }));
       if (problem) dispatch(failed(problem));
-      return saved;
+      return answer;
     };
 
   /** Shows a change that is saved in some other way. */

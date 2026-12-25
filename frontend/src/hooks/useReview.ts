@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { api } from "../api";
 import { useAppDispatch, useAppSelector } from "../store";
 import { reviews } from "../store/resources";
@@ -16,6 +16,13 @@ export function useReview(week: string) {
   const review = data?.[week] ?? null;
   const refresh = useCallback((fresh: boolean) => void dispatch(reviews.load(week, { fresh })), [dispatch, week]);
   useRefresh(refresh, review && isWaiting(review) ? WAITING_MS : REFRESH_MS, "reviewChanged");
+  const saves = useAppSelector((state) => state.saves);
+  const seen = useRef(saves);
+  useEffect(() => {
+    if (seen.current === saves) return;
+    seen.current = saves;
+    refresh(true); // A finished task, say, changes the figures.
+  }, [refresh, saves]);
 
   const actions = useMemo(() => {
     const save = (request: () => Promise<unknown>, change: (review: Review) => Review) =>
@@ -23,7 +30,6 @@ export function useReview(week: string) {
     return {
       load: () => void dispatch(reviews.load(week, { fresh: true })),
       setError: (problem: string | null) => void dispatch(reviews.failed(problem)),
-      ask: () => save(() => api.reviews.ask(week), (r) => (r.week === week ? { ...r, asked_at: new Date().toISOString() } : r)),
       setAutomatic: (on: boolean) => save(() => api.reviews.setAutomatic(on), (r) => ({ ...r, automatic: on })),
     };
   }, [dispatch, week]);

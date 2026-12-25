@@ -75,9 +75,6 @@
 .review-note li::marker { color: var(--accent); }
 .review-note p { line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
 .review-note small { font-size: 13px; color: var(--muted); }
-.review-note .pill { margin-top: 6px; color: var(--on-accent); background: var(--accent); text-decoration: none; }
-.review-note button:not(.pill) { display: flex; align-items: center; gap: 6px; margin-top: 2px; padding: 4px 0; font-size: 13.5px; font-weight: 600; color: var(--accent); }
-.review-note button svg { width: 14px; height: 14px; }
 .review-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .review-figures li { display: flex; flex-direction: column; min-width: 0; padding: 12px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); }
 .review-figures svg { width: 17px; height: 17px; margin-bottom: 6px; color: var(--accent); }
@@ -119,20 +116,17 @@
 .review-more { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; margin-top: 10px; padding: 9px; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--accent); background: var(--accent-soft); }
 .review-more svg { width: 16px; height: 16px; transition: rotate 0.2s; }
 .review-more[aria-expanded="true"] svg { rotate: 180deg; }
-.review-auto { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 16px; padding-top: 13px; border-top: 1px solid var(--line); text-align: left; }
-.review-auto > span { flex: 1; min-width: 0; line-height: 1.4; }
-.review-auto strong { display: block; font-size: 14.5px; font-weight: 550; }
 @container (min-width: 700px) {
   .review-top { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
   .review-top .review-note { margin-bottom: 0; }
   .review-top .review-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 6px; }
+  .review-top .review-figures:only-child { grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .review-top .money-empty { grid-column: 1 / -1; }
   .review-details { columns: 300px; column-gap: 36px; }
   .review-details section { break-inside: avoid; padding-top: 16px; }
   .review-details h3 { margin-top: 0; }
 }
 @container (min-width: 1300px) { .review-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); } }
-.review-auto small { font-size: 13px; color: var(--muted); }
 
 /* Applications and news */
 .dash-figure { color: var(--muted); }

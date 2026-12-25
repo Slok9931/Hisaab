@@ -129,9 +129,13 @@ def test_weeks_that_can_be_asked_for(app, client, me, clock):  # noqa: F811
         answer = me.get(f"/api/reviews/{week}", params={"timezone": ZONE})
         assert answer.status_code == 422, week
     assert me.get(f"/api/reviews/{WEEK}", params={"timezone": "Mars"}).status_code == 422
-    path = f"/api/reviews/{WEEK}/ask"
-    refused = me.post(path, json={"timezone": ZONE}, headers={"X-Requested-With": ""})
+    body = {"timezone": ZONE, "on": True}
+    refused = me.put("/api/reviews/automatic", json=body, headers={"X-Requested-With": ""})
     assert refused.status_code == 403
+
+
+def ask(app, client, week=WEEK):
+    client.portal.call(app.state.reviews.ask, ID, date.fromisoformat(week), ZONE, app.state.fake)
 
 
 def tell(app, client, text, user=ID):
@@ -141,13 +145,12 @@ def tell(app, client, text, user=ID):
 def test_the_bot_is_asked_and_answers(app, client, me, clock, sent):  # noqa: F811
     post(me, "expenses/entries", kind="expense", amount=30000, category="food", day=WEEK)
     assert review(me)["note"] is None
-    post(me, f"reviews/{WEEK}/ask")
+    ask(app, client)
     (text,) = app.state.fake.sent
     assert text.startswith(SETUP) and f"#review {WEEK}\n" in text
     assert "Sunday has only begun" in text
     assert "Spent: INR 300, the week before INR 0" in text
     assert review(me)["asked_at"]
-    assert me.post(f"/api/reviews/{WEEK}/ask", json={"timezone": ZONE}).status_code == 429
 
     tell(app, client, f"#review {WEEK}\nStop applying through Naukri.")
     assert review(me)["note"]["text"] == "Stop applying through Naukri."
@@ -157,20 +160,21 @@ def test_the_bot_is_asked_and_answers(app, client, me, clock, sent):  # noqa: F8
 
     # Without the week, it is about the one that was asked for last.
     clock.moment = SUNDAY + timedelta(minutes=5)
-    post(me, "reviews/2026-12-14/ask")
+    ask(app, client, "2026-12-14")
     tell(app, client, "#review\nA quiet one.")
     assert review(me, "2026-12-14")["note"]["text"] == "A quiet one."
     tell(app, client, "#review 1999-01-04\nBetter.", "id-other@example.com")
     assert review(other)["note"]["text"] == "Better."
 
 
-def test_not_asked_if_it_could_not_be_sent(app, me, clock, monkeypatch):  # noqa: F811
+def test_not_asked_if_it_could_not_be_sent(app, client, me, clock, monkeypatch):  # noqa: F811
     async def broken(text):
         raise OSError
 
     monkeypatch.setattr(app.state.fake, "send", broken)
-    answer = me.post(f"/api/reviews/{WEEK}/ask", json={"timezone": ZONE})
-    assert answer.status_code == 502
+    with pytest.raises(HTTPException) as failure:
+        ask(app, client)
+    assert failure.value.status_code == 502
     assert review(me)["asked_at"] is None
 
 

@@ -74,7 +74,7 @@ function Home({ user, onLogout }: {
           {page === "dashboard" ? (
             <DashboardPage user={user} unread={unread} connect={!!status && !connected} />
           ) : page === "settings" ? (
-            <SettingsPage user={user} onLogout={onLogout} />
+            <SettingsPage user={user} connect={!!status && !connected} onLogout={onLogout} />
           ) : page === "expenses" ? (
             <ExpensesPage />
           ) : page === "jobs" ? (

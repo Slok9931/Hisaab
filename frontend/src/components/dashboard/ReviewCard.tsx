@@ -6,7 +6,7 @@ import { isEmpty, isSunday, isWaiting, latestWeek, MOST_WEEKS, weekName } from "
 import { timeName, weekdayName, weekdayOf } from "../../tasks";
 import type { Review } from "../../types";
 import { BotAvatar } from "../BotAvatar";
-import { BackIcon, BriefcaseIcon, CheckIcon, ExpandIcon, ForwardIcon, HabitsIcon, NotebookIcon, OverdueIcon, RetryIcon, TargetIcon, TasksIcon, UpcomingIcon, WalletIcon } from "../Icons";
+import { BackIcon, BriefcaseIcon, CheckIcon, ExpandIcon, ForwardIcon, HabitsIcon, NotebookIcon, OverdueIcon, TargetIcon, TasksIcon, UpcomingIcon, WalletIcon } from "../Icons";
 import { StageIcon } from "../jobs/parts";
 
 const CATEGORIES = 4;
@@ -15,13 +15,8 @@ const PORTALS = 4;
 const AHEAD = 6;
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 
-interface Actions {
-  ask: () => void;
-  setAutomatic: (on: boolean) => void;
-}
-
-/** What the bot wrote about the week, or how to get it to. */
-function Note({ review, connect, actions }: { review: Review; connect: boolean; actions: Actions }) {
+/** What the bot wrote about the week. It is asked to on Sundays, see the settings. */
+function Note({ review }: { review: Review }) {
   const { name } = useBot();
   const waiting = isWaiting(review);
   if (review.note) {
@@ -41,25 +36,13 @@ function Note({ review, connect, actions }: { review: Review; connect: boolean; 
             </dl>
           )}
           {next.length > 0 && <><h4><TargetIcon />{isSunday() || !latest ? "Next week" : "This week"}</h4><ul>{next.map((step, i) => <li key={i}>{step}</li>)}</ul></>}
-          {waiting ? <small role="status">Writing a new one…</small> : !connect && <button onClick={actions.ask}><RetryIcon />Ask again</button>}
+          {waiting && <small role="status">Writing a new one…</small>}
         </div>
       </div>
     );
   }
-  return (
-    <div className="review-note">
-      <BotAvatar />
-      <div>
-        {waiting ? <p role="status">{name} is reading your week. The note appears here.</p>
-          : connect ? <><p>Connect your Telegram, and {name} can tell you what to make of this week.</p><a className="pill" href="#chat">Connect</a></>
-          : <>
-            <p>What does {name} make of this week?</p>
-            <small>Sends these figures to your chat: spending by category, companies and portals, habits, and what is due.</small>
-            <button className="pill" onClick={actions.ask}>Ask {name}</button>
-          </>}
-      </div>
-    </div>
-  );
+  if (!waiting) return null;
+  return <div className="review-note"><BotAvatar /><div><p role="status">{name} is reading your week. The note appears here.</p></div></div>;
 }
 
 const Figure = ({ icon, value, name, children }: { icon: ReactNode; value: ReactNode; name: string; children?: ReactNode }) => (
@@ -148,21 +131,17 @@ function Details({ review }: { review: Review }) {
 }
 
 /** A week in figures, with the bot's note about it. */
-export function ReviewCard({ review, back, onBack, connect, compact, actions }: {
+export function ReviewCard({ review, back, onBack, compact }: {
   /** Null while it is loading. */
   review: Review | null;
   /** How many weeks before the latest one. */
   back: number;
   onBack: (back: number) => void;
-  /** Whether Telegram isn't connected yet. */
-  connect: boolean;
   /** Whether the details wait behind a button. */
   compact: boolean;
-  actions: Actions;
 }) {
   const [open, setOpen] = useState(false);
   const whole = !compact || open;
-  const { name } = useBot();
   const kept = review?.habits.reduce((n, h) => n + h.kept, 0) ?? 0;
   const of = review?.habits.reduce((n, h) => n + h.of, 0) ?? 0;
   const difference = review ? review.spent - review.spent_before : 0;
@@ -182,7 +161,7 @@ export function ReviewCard({ review, back, onBack, connect, compact, actions }: 
         <>
           <div className="review-top">
             {empty && !review.note ? <p className="money-empty">Nothing was recorded this week. What you spend, apply for and finish is added up here.</p>
-              : <Note review={review} connect={connect} actions={actions} />}
+              : <Note review={review} />}
             {!empty && (
               <ul className="review-figures">
                 <Figure icon={<WalletIcon />} value={money(review.spent, review.currency)} name="spent">
@@ -199,12 +178,6 @@ export function ReviewCard({ review, back, onBack, connect, compact, actions }: 
           </div>
           {compact && <button className="review-more" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Less" : "Details"}<ExpandIcon /></button>}
           {whole && <Details review={review} />}
-          {!connect && (whole || !review.automatic) && (
-            <button className="review-auto" role="switch" aria-checked={review.automatic} onClick={() => actions.setAutomatic(!review.automatic)}>
-              <span><strong>Every Sunday at 7 am</strong><small>{review.automatic ? `${name} gets your figures and writes the note` : `Send ${name} your figures by itself`}</small></span>
-              <i className="toggle" aria-hidden="true" />
-            </button>
-          )}
         </>
       )}
     </section>

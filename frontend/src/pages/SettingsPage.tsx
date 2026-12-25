@@ -1,14 +1,20 @@
 import { useState } from "react";
 import {
-  BellIcon, CloseIcon, CodeIcon, ForwardIcon, InfoIcon, LogoutIcon, PaletteIcon, PersonIcon, ShieldIcon,
+  BellIcon, CloseIcon, CodeIcon, ForwardIcon, InfoIcon, LogoutIcon, NotebookIcon, PaletteIcon, PersonIcon, ShieldIcon,
 } from "../components/Icons";
 import { NotificationsItem } from "../components/NotificationsItem";
+import { ReviewSettings } from "../components/ReviewSettings";
 import { SoundsItem } from "../components/SoundsItem";
 import { ThemePicker } from "../components/ThemePicker";
 import { Banner } from "../components/ui/Banner";
 import type { User } from "../types";
 
-export function SettingsPage({ user, onLogout }: { user: User; onLogout: () => void }) {
+export function SettingsPage({ user, connect, onLogout }: {
+  user: User;
+  /** Whether Telegram isn't connected yet. */
+  connect: boolean;
+  onLogout: () => void;
+}) {
   const [problem, setProblem] = useState<string | null>(null);
   return (
     <main className="settings">
@@ -40,6 +46,9 @@ export function SettingsPage({ user, onLogout }: { user: User; onLogout: () => v
               <NotificationsItem onProblem={setProblem} />
               <SoundsItem />
             </section>
+
+            <h2><NotebookIcon /> Week in review</h2>
+            <section className="settings-card menu-items plain-menu"><ReviewSettings connect={connect} /></section>
 
             <h2><InfoIcon /> About</h2>
             <section className="settings-card menu-items plain-menu">

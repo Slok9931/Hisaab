@@ -137,7 +137,6 @@ export const api = {
   },
   reviews: {
     one: (week: string) => request<Review>(`/reviews/${week}?timezone=${encodeURIComponent(timezone())}`),
-    ask: (week: string) => send<void>("POST", `/reviews/${week}/ask`, { timezone: timezone() }),
     setAutomatic: (on: boolean) => send<void>("PUT", "/reviews/automatic", { on, timezone: timezone() }),
   },
   news: {

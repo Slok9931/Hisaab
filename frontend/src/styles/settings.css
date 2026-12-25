@@ -11,6 +11,10 @@
 .settings-card { padding: 14px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-bubble); }
 .settings-card.menu-items { padding: 6px; }
 .menu-items a > svg:last-child:not(:first-child) { width: 17px; margin-left: auto; }
+.menu-items .item-text { flex: 1; min-width: 0; line-height: 1.4; text-align: left; }
+.item-text small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+.menu-items > button:disabled { opacity: 0.6; }
+.settings .menu-items .item-hint { display: block; margin: 0; padding: 4px 12px 10px; font-size: 13px; font-weight: 400; line-height: 1.45; color: var(--muted); }
 .profile { display: flex; align-items: center; gap: 12px; }
 .profile .avatar { width: 46px; height: 46px; font-size: 19px; }
 .profile .account-text { font-size: 15px; }
