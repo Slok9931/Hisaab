@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 MAX_HABITS = 50
 MAX_COUNT = 100_000
-SHOWN_DAYS = 400
+SHOWN_DAYS = 3 * 366
 
 
 class HabitRow(Base):
@@ -104,8 +104,17 @@ class Habit(BaseModel):
     marks: dict[date, int] = {}
 
 
+Count = Annotated[int, Field(ge=0, le=MAX_COUNT)]
+
+
 class Mark(BaseModel):
-    count: int = Field(ge=0, le=MAX_COUNT)
+    count: Count
+
+
+class Marks(BaseModel):
+    """Many days at once. 0 takes one back."""
+
+    marks: dict[date, Count] = Field(max_length=SHOWN_DAYS + 2)
 
 
 def to_habit(row: HabitRow, marks: dict[date, int]) -> Habit:
@@ -193,21 +202,27 @@ class HabitStore:
         if values.keys() & {"remind_time", "weekdays", "timezone"}:
             row.remind_at = next_reminder(row, datetime.now(UTC))
 
-    async def mark(self, user_id: str, habit_id: str, day: date, count: int) -> None:
+    async def mark(self, user_id: str, habit_id: str, marks: dict[date, int]) -> None:
         today = datetime.now(UTC).date()
+        first, last = today - timedelta(days=SHOWN_DAYS), today + timedelta(days=1)
         # Some time zones are a day ahead.
-        if not today - timedelta(days=SHOWN_DAYS) <= day <= today + timedelta(days=1):
+        if any(day > last for day in marks):
             raise HTTPException(422, "Choose a day that has come already")
+        if any(day < first for day in marks):
+            raise HTTPException(422, "Choose a day in the last three years")
         async with self._session.begin() as session:
             # Locked, so that two marks for the same day come one after the other.
             await self._habit(session, user_id, habit_id)
-            row = await session.get(MarkRow, (habit_id, day))
-            if row is None and count:
-                session.add(MarkRow(habit_id=habit_id, day=day, user_id=user_id, count=count))
-            elif row is not None and count:
-                row.count = count
-            elif row is not None:
-                await session.delete(row)
+            query = select(MarkRow).where(MarkRow.habit_id == habit_id, MarkRow.day.in_(marks))
+            known = {row.day: row for row in await session.scalars(query)}
+            for day, count in marks.items():
+                row = known.get(day)
+                if row is None and count:
+                    session.add(MarkRow(habit_id=habit_id, day=day, user_id=user_id, count=count))
+                elif row is not None and count:
+                    row.count = count
+                elif row is not None:
+                    await session.delete(row)
 
     async def remove(self, user_id: str, habit_id: str) -> None:
         async with self._session.begin() as session:
@@ -307,7 +322,12 @@ async def change(habit_id: str, body: HabitChange, user: Me, store: Store) -> No
 
 @router.put("/{habit_id}/marks/{day}", status_code=204, dependencies=changes)
 async def mark(habit_id: str, day: date, body: Mark, user: Me, store: Store) -> None:
-    await store.mark(user.id, habit_id, day, body.count)
+    await store.mark(user.id, habit_id, {day: body.count})
+
+
+@router.put("/{habit_id}/marks", status_code=204, dependencies=changes)
+async def mark_many(habit_id: str, body: Marks, user: Me, store: Store) -> None:
+    await store.mark(user.id, habit_id, body.marks)
 
 
 @router.delete("/{habit_id}", status_code=204, dependencies=changes)

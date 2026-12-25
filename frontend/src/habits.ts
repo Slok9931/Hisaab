@@ -3,7 +3,7 @@ import { addDays, repeatName, repeatOn, today, weekdayName, weekdayOf } from "./
 import type { Habit, HabitFields } from "./types";
 
 /** As far back as the server tells. */
-const DAYS_BACK = 399;
+const DAYS_BACK = 3 * 365;
 /** For the share of days that worked out. */
 const RECENT = 30;
 /** Before a weekday can be called good or bad, it has to have come this often. */
@@ -23,6 +23,8 @@ export const IDEAS: HabitFields[] = [
   { name: "Sleep before 12", icon: "sleep", colour: "slate", goal: 1 },
 ].map(blankHabit);
 
+export const earliestDay = () => addDays(today(), -DAYS_BACK);
+
 export const countOn = (habit: Habit, day: string) => habit.marks[day] ?? 0;
 export const isDone = (habit: Habit, day: string) => countOn(habit, day) >= habit.goal;
 /** Whether it is meant for this day. */
@@ -39,7 +41,7 @@ export const forToday = (habits: Habit[]) => habits.filter((h) =>
 /** The first day that counts. You may have filled in some from before you added it. */
 function firstDay(habit: Habit) {
   const first = Object.keys(habit.marks).reduce((a, b) => (a < b ? a : b), habit.started);
-  const limit = addDays(today(), -DAYS_BACK);
+  const limit = earliestDay();
   return first > limit ? first : limit;
 }
 
@@ -63,6 +65,27 @@ export function streakOf(habit: Habit): Streak {
 }
 
 export const streakName = (habit: Habit, count: number) => `${count} ${habit.per_week ? "week" : "day"}${count === 1 ? "" : "s"}`;
+
+/**
+ * The days to mark if it was kept up since this one, until yesterday. What is marked already stays.
+ * For a number of times a week, that many of each week before this one.
+ */
+export function daysSince(habit: Pick<Habit, "goal" | "weekdays" | "per_week" | "marks">, since: string) {
+  const marks: Record<string, number> = {};
+  const done = (day: string) => (habit.marks[day] ?? 0) >= habit.goal;
+  if (habit.per_week) {
+    for (let monday = weekOf(since); monday < weekOf(today()); monday = addDays(monday, 7)) {
+      const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+      const missing = habit.per_week - week.filter(done).length;
+      for (const day of week.filter((d) => d >= since && !done(d)).slice(0, Math.max(missing, 0))) marks[day] = habit.goal;
+    }
+  } else {
+    for (let day = since; day < today(); day = addDays(day, 1)) {
+      if ((!habit.weekdays || habit.weekdays.includes(weekdayOf(day))) && !done(day)) marks[day] = habit.goal;
+    }
+  }
+  return marks;
+}
 
 /** The share of the last days it was done, out of 100. Null if it is too new. */
 export function recentShare(habit: Habit) {

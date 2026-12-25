@@ -39,6 +39,18 @@
 .habit-year .full { background: var(--tint); }
 .habit-year .later { visibility: hidden; }
 
+/* A month of it */
+.habit-month header { display: flex; align-items: center; justify-content: space-between; margin: -4px -6px 2px; }
+.habit-month header button:disabled { opacity: 0.3; }
+.habit-month strong { font: 650 15px var(--display); }
+.habit-month > div { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; gap: 5px 0; }
+.habit-month small { font-size: 12px; font-weight: 600; color: var(--muted); }
+.habit-month .habit-day span { background: color-mix(in srgb, var(--muted) 12%, transparent); }
+.habit-month .habit-day.part span { background: color-mix(in srgb, var(--tint) 24%, transparent); }
+.habit-month .habit-day.done span { background: var(--tint); }
+.habit-month .habit-day:is(.ahead, .off) > span { background: none; opacity: 0.5; }
+.habit-month .habit-day.now span { box-shadow: 0 0 0 2px var(--sunken), 0 0 0 3.5px var(--tint); }
+
 /* Among the tasks of today */
 .habit-rows { margin: 0; padding: 4px 0; list-style: none; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-bubble); }
 .habit-row { display: flex; align-items: center; gap: 12px; padding: 7px 16px 7px 10px; }
@@ -71,6 +83,7 @@
   .habit-name strong { font-size: 16.5px; }
   .habit-check { width: 46px; height: 46px; }
   .habit-day { min-width: 0; }
+  .habit-month .habit-day { width: 100%; }
   .habit-day span { width: min(38px, 100% - 4px); height: auto; aspect-ratio: 1; font-size: 14px; }
   .habit-row { padding-block: 8px; }
   .habit-row .habit-check { width: 42px; height: 42px; }

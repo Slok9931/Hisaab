@@ -88,7 +88,9 @@ are more than a day old.
 - Every day, on certain days, or a number of times a week
 - Done with one press, or with a number: 3 problems, 8 glasses, 10,000 steps
 - How long you have kept it up, the longest time, the last 30 days in percent, your best and hardest weekday, and a square
-  for every day of the year. Press one of the last seven days to fill it in later
+  for every day of the year. Press one of the last seven days, or any day of the
+  last three years in the habit's calendar, to fill it in later
+- **Doing it since** marks every day from the one you choose, for a streak from before you used Hisaab
 - A reminder at a time you choose, which doesn't come once you are done
 - Today's habits are on the dashboard too
 

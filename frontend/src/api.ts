@@ -106,7 +106,7 @@ export const api = {
     all: () => request<Habit[]>("/habits"),
     add: (habit: HabitFields) => send<{ id: string }>("POST", "/habits", { ...habit, timezone: timezone() }),
     change: (id: string, fields: Partial<HabitFields>) => send<void>("PATCH", `/habits/${id}`, { ...fields, timezone: timezone() }),
-    mark: (id: string, day: string, count: number) => send<void>("PUT", `/habits/${id}/marks/${day}`, { count }),
+    mark: (id: string, marks: Record<string, number>) => send<void>("PUT", `/habits/${id}/marks`, { marks }),
     remove: (id: string) => send<void>("DELETE", `/habits/${id}`),
   },
   expenses: {

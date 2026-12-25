@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { bestAndWorst, goalName, recentShare, streakName, streakOf, whenName } from "../../habits";
+import { bestAndWorst, daysSince, earliestDay, goalName, recentShare, streakName, streakOf, whenName } from "../../habits";
 import { useNotifications } from "../../hooks/useNotifications";
-import { timeName, weekdayName } from "../../tasks";
+import { addDays, dayName, timeName, today, weekdayName } from "../../tasks";
 import type { Habit, HabitFields } from "../../types";
-import { BellIcon, CalendarIcon, CheckIcon, CloseIcon, MinusIcon, PlusIcon, RepeatIcon, SunIcon, TargetIcon, TrashIcon } from "../Icons";
+import { BellIcon, CalendarIcon, CheckIcon, CloseIcon, HabitsIcon, MinusIcon, PlusIcon, RepeatIcon, SunIcon, TargetIcon, TrashIcon } from "../Icons";
 import { Popover, usePopover } from "../Popover";
 import { Property, TimePicker } from "../tasks/pickers";
 import { LookPicker } from "../ui/CategoryForm";
 import { CategoryIcon, HABIT_ICONS } from "../ui/CategoryIcon";
+import { DayPicker } from "../ui/DayPicker";
 import { Growing } from "../ui/Growing";
 import { Options } from "../ui/Options";
+import type { OnMark } from "./HabitCheck";
+import { HabitMonth } from "./HabitMonth";
 import { HabitYear } from "./HabitYear";
 
 const MAX_GOAL = 100_000;
@@ -72,7 +75,23 @@ function WhenPicker({ form, onChange, onClose }: { form: HabitFields; onChange: 
   );
 }
 
-function Progress({ habit }: { habit: Habit }) {
+/** For a streak from before you used Hisaab. */
+function SincePicker({ habit, start, onPick }: { habit: Pick<Habit, "goal" | "weekdays" | "per_week" | "marks">; start: string | null; onPick: (since: string, marks: Record<string, number>) => void }) {
+  const [since, setSince] = useState(start);
+  const marks = since ? daysSince(habit, since) : {};
+  const count = Object.keys(marks).length;
+  return (
+    <>
+      <DayPicker value={since} min={earliestDay()} max={addDays(today(), -1)} opensAt={today()} onPick={setSince} />
+      <p className="picker-note">{!since ? "Choose the day you started." : !count ? "Nothing is missing since then."
+        : habit.per_week ? `Marks ${habit.per_week} of the days in each week before this one. You can correct them in the calendar.`
+        : "Marks every day it was meant for, up to yesterday. You can correct them in the calendar."}</p>
+      <button type="button" className="primary-button" disabled={!count} onClick={() => since && onPick(since, marks)}>{count ? `Mark ${count} ${count === 1 ? "day" : "days"} as done` : "Mark as done"}</button>
+    </>
+  );
+}
+
+function Progress({ habit, onMark }: { habit: Habit; onMark: OnMark }) {
   const streak = streakOf(habit);
   const share = recentShare(habit);
   const days = bestAndWorst(habit);
@@ -83,6 +102,7 @@ function Progress({ habit }: { habit: Habit }) {
         <div><dt>Longest</dt><dd>{streakName(habit, streak.best)}</dd></div>
         <div><dt>Last 30 days</dt><dd>{share === null ? "–" : `${share}%`}</dd></div>
       </dl>
+      <HabitMonth habit={habit} onMark={onMark} />
       <HabitYear habit={habit} weeks={53} />
       {days && <p>Best on {days.best}s, hardest on {days.worst}s</p>}
     </section>
@@ -90,17 +110,22 @@ function Progress({ habit }: { habit: Habit }) {
 }
 
 /** Sets everything about a habit, and shows how it is going. Changes to an existing one are saved when you leave it. */
-export function HabitEditor({ habit, start, onSave, onRemove, onClose, onProblem }: {
+export function HabitEditor({ habit, start, onSave, onMark, onFill, onRemove, onClose, onProblem }: {
   /** Null while adding a new one. */
   habit: Habit | null;
   start: HabitFields;
-  onSave: (fields: Partial<HabitFields>) => void;
+  /** A new one comes with the days it was done on before. */
+  onSave: (fields: Partial<HabitFields>, marks?: Record<string, number>) => void;
+  onMark?: OnMark;
+  /** Marks many days at once. */
+  onFill?: (marks: Record<string, number>) => void;
   /** Returns whether it was removed. */
   onRemove?: () => Promise<boolean>;
   onClose: () => void;
   onProblem: (message: string) => void;
 }) {
   const [form, setForm] = useState(start);
+  const [since, setSince] = useState<string | null>(null);
   const set = (fields: Partial<HabitFields>) => setForm((now) => ({ ...now, ...fields }));
   const look = usePopover();
   const notifications = useNotifications();
@@ -132,7 +157,7 @@ export function HabitEditor({ habit, start, onSave, onRemove, onClose, onProblem
   const submit = () => {
     if (!existing) {
       if (!form.name.trim()) return;
-      onSave({ ...form, name: form.name.trim() });
+      onSave({ ...form, name: form.name.trim() }, since ? daysSince({ ...form, marks: {} }, since) : {});
     }
     onClose();
   };
@@ -155,13 +180,22 @@ export function HabitEditor({ habit, start, onSave, onRemove, onClose, onProblem
           <div className="picker category-form"><LookPicker look={form} icons={HABIT_ICONS} onChange={set} /></div>
         </Popover>
       )}
-      {habit && <Progress habit={{ ...habit, ...form }} />}
+      {habit && onMark && <Progress habit={{ ...habit, ...form }} onMark={onMark} />}
       <div className="property-card">
         <Property icon={<RepeatIcon />} label="When" value={whenName(form)}>
           {(close) => <WhenPicker form={form} onChange={set} onClose={close} />}
         </Property>
         <Property icon={<TargetIcon />} label="Goal a day" value={goalName(form)}>
           {(close) => <GoalPicker form={form} onPick={(goal) => { set(goal); close(); }} />}
+        </Property>
+        <Property icon={<HabitsIcon />} label="Doing it since" empty={habit ? "Fill in" : "Today"} value={since && dayName(since)} onClear={habit ? undefined : () => setSince(null)}>
+          {(close) => (
+            <SincePicker habit={{ ...form, marks: habit?.marks ?? {} }} start={since} onPick={(day, marks) => {
+              if (habit) onFill?.(marks);
+              else setSince(day);
+              close();
+            }} />
+          )}
         </Property>
         <Property icon={<BellIcon />} label="Reminder" tone="amber" value={form.remind_time && timeName(form.remind_time)} onClear={() => set({ remind_time: null })}>
           {(close) => <TimePicker value={form.remind_time} onPick={(remind_time) => { set({ remind_time }); close(); }} />}

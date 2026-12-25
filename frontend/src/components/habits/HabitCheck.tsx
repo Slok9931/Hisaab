@@ -67,8 +67,8 @@ export function HabitCheck({ habit, onMark }: { habit: Habit; onMark: OnMark }) 
   );
 }
 
-/** One of the last days, to look at or to fill in later. */
-export function HabitDay({ habit, day, onMark }: { habit: Habit; day: string; onMark: OnMark }) {
+/** A day that has come, to look at or to fill in later. */
+export function HabitDay({ habit, day, named = true, onMark }: { habit: Habit; day: string; /** With its weekday. */ named?: boolean; onMark: OnMark }) {
   const now = day === today();
   const { count, press, picker } = useMarking(habit, day, onMark, true);
   const done = isDone(habit, day);
@@ -77,7 +77,7 @@ export function HabitDay({ habit, day, onMark }: { habit: Habit; day: string; on
   return (
     <>
       <button type="button" className={`habit-day${done ? " done" : count ? " part" : ""}${off ? " off" : ""}${now ? " now" : ""}`} aria-label={`${dayName(day)}: ${state}`} title={`${dayName(day)}: ${state}`} {...press}>
-        <small>{weekdayName(weekdayOf(day)).slice(0, 2)}</small>
+        {named && <small>{weekdayName(weekdayOf(day)).slice(0, 2)}</small>}
         <span>{done ? <CheckIcon /> : count ? count > 999 ? `${Math.floor(count / 1000)}k` : count : toDate(day).getDate()}</span>
       </button>
       {picker}

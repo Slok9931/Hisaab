@@ -22,12 +22,14 @@ export function useHabits() {
     return {
       load: () => void dispatch(saved.load(undefined, { fresh: true })),
       setError: (problem: string | null) => void dispatch(saved.failed(problem)),
-      add: (habit: HabitFields) => save(() => api.habits.add(habit)),
+      add: (habit: HabitFields, marks: Record<string, number> = {}) => save(async () => {
+        const { id } = await api.habits.add(habit);
+        if (Object.keys(marks).length) await api.habits.mark(id, marks);
+      }),
       change: (id: string, fields: Partial<HabitFields>) => save(() => api.habits.change(id, fields), changed(id, (h) => ({ ...h, ...fields }))),
-      mark: (id: string, day: string, count: number) => save(() => api.habits.mark(id, day, count), changed(id, (h) => {
-        const { [day]: _old, ...others } = h.marks;
-        return { ...h, marks: count ? { ...others, [day]: count } : others };
-      })),
+      /** Sets how often it was done, by day. 0 takes a day back. */
+      mark: (id: string, marks: Record<string, number>) => save(() => api.habits.mark(id, marks), changed(id, (h) =>
+        ({ ...h, marks: Object.fromEntries(Object.entries({ ...h.marks, ...marks }).filter(([, count]) => count > 0)) }))),
       remove: (id: string) => save(() => api.habits.remove(id), (now) => now.filter((h) => h.id !== id)),
     };
   }, [dispatch]);

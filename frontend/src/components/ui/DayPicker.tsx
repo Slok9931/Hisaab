@@ -6,15 +6,17 @@ import { BackIcon, ForwardIcon } from "../Icons";
 const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 
 /** A small month to choose a day from. */
-export function DayPicker({ value, min = "", max = "9999", onPick }: {
+export function DayPicker({ value, min = "", max = "9999", opensAt = min || today(), onPick }: {
   value: string | null;
   /** Earlier days can't be chosen. */
   min?: string;
   /** Nor later ones. */
   max?: string;
+  /** The month of this day is shown while none is chosen. */
+  opensAt?: string;
   onPick: (day: string) => void;
 }) {
-  const month = useMonth(value ?? (min || today()));
+  const month = useMonth(value ?? opensAt);
   const now = today();
 
   const move = (event: KeyboardEvent<HTMLElement>) => {

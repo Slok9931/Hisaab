@@ -48,6 +48,21 @@ def test_add_mark_change_remove(me):  # noqa: F811
     assert habits(me) == []
 
 
+def test_many_days_at_once(me):  # noqa: F811
+    habit = add(me)
+    days = [str(TODAY - timedelta(days=n)) for n in range(1, 401)]
+    mark(me, habit, 5, days[0])
+    url = f"/api/habits/{habit}/marks"
+    assert me.put(url, json={"marks": dict.fromkeys(days, 1)}).status_code == 204
+    assert habits(me)[0]["marks"] == dict.fromkeys(days, 1)
+    assert me.put(url, json={"marks": dict.fromkeys(days[1:], 0)}).status_code == 204
+    assert habits(me)[0]["marks"] == {days[0]: 1}
+    # One wrong day, and nothing is changed.
+    ahead = {days[1]: 1, str(TODAY + timedelta(days=9)): 1}
+    assert me.put(url, json={"marks": ahead}).status_code == 422
+    assert habits(me)[0]["marks"] == {days[0]: 1}
+
+
 def test_refuses_nonsense(me):  # noqa: F811
     add(me, " ", status=422)
     add(me, goal=0, status=422)
@@ -56,7 +71,7 @@ def test_refuses_nonsense(me):  # noqa: F811
     habit = add(me, weekdays=[0, 1, 2, 3, 4, 5, 6], per_week=3)  # Every day is no choice.
     assert me.patch(f"/api/habits/{habit}", json={"weekdays": [1]}).status_code == 422
     mark(me, habit, 1, TODAY + timedelta(days=2), status=422)
-    mark(me, habit, 1, TODAY - timedelta(days=500), status=422)
+    mark(me, habit, 1, TODAY - timedelta(days=1200), status=422)
     mark(me, habit, -1, status=422)
     mark(me, uuid4().hex, 1, status=404)
 
@@ -90,7 +105,7 @@ def test_reminders(run):  # noqa: F811
             habit = await store.add("me", HabitChange(name=name, remind_time="12:00", **fields))
             monday = TODAY - timedelta(days=TODAY.weekday())
             for n in range(days if count else 0):
-                await store.mark("me", habit, monday + timedelta(days=n), count)
+                await store.mark("me", habit, {monday + timedelta(days=n): count})
             async with store._session.begin() as session:
                 (await session.get(HabitRow, habit)).remind_at = datetime.now(UTC)
             return habit
@@ -99,7 +114,7 @@ def test_reminders(run):  # noqa: F811
         await due("Water", goal=8, unit="glasses")
         await due("Gym", count=1, days=TODAY.weekday() + 1, per_week=TODAY.weekday() + 1)
         done = await due("Done")
-        await store.mark("me", done, TODAY, 1)
+        await store.mark("me", done, {TODAY: 1})
         await asyncio.gather(*(send_reminders(store, pusher) for _ in range(3)))
         await send_reminders(store, pusher)
         assert sorted(pusher.sent) == [

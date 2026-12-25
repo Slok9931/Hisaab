@@ -100,6 +100,7 @@ export function TasksPage({ openId, onLogout }: {
   const [newHabit, setNewHabit] = useState<HabitFields | null>(null);
   const [quick, setQuick] = useState("");
   const [undo, setUndo] = useState<Task | null>(null);
+  const [filled, setFilled] = useState<{ text: string; undo: () => void } | null>(null);
   const settings = usePopover();
   const newSection = usePopover();
   const confirm = useConfirm();
@@ -142,6 +143,11 @@ export function TasksPage({ openId, onLogout }: {
     const timer = setTimeout(() => setUndo(null), UNDO_MS);
     return () => clearTimeout(timer);
   }, [undo]);
+  useEffect(() => {
+    if (!filled) return;
+    const timer = setTimeout(() => setFilled(null), 2 * UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [filled]);
 
   const actions = useMemo<TaskActions>(() => ({
     open: (task) => { setAdding(null); setHabitId(null); setNewHabit(null); setEditing(task.id); },
@@ -169,7 +175,14 @@ export function TasksPage({ openId, onLogout }: {
   const startHabit = (fields = blankHabit()) => { close(); setNewHabit(fields); };
   const mark = (h: Habit) => (d: string, count: number) => {
     if (d === now && count >= h.goal) void clearNotifications(`habit-${h.id}`);
-    habits.mark(h.id, d, count);
+    habits.mark(h.id, { [d]: count });
+  };
+  const fill = (h: Habit) => (marks: Record<string, number>) => {
+    const before = Object.fromEntries(Object.keys(marks).map((d) => [d, h.marks[d] ?? 0]));
+    const count = Object.keys(marks).length;
+    habits.mark(h.id, marks);
+    setUndo(null);
+    setFilled({ text: `${count} ${count === 1 ? "day" : "days"} marked`, undo: () => habits.mark(h.id, before) });
   };
   const removeHabit = async (h: Habit) => {
     const text = `“${h.name}” and all its days will be gone for good.`;
@@ -342,9 +355,9 @@ export function TasksPage({ openId, onLogout }: {
       onSave={(fields) => void add(fields)} />
   ) : habit ? (
     <HabitEditor key={habit.id} habit={habit} start={habitFieldsOf(habit)} onClose={close} onProblem={setError}
-      onSave={(fields) => habits.change(habit.id, fields)} onRemove={() => removeHabit(habit)} />
+      onSave={(fields) => habits.change(habit.id, fields)} onMark={mark(habit)} onFill={fill(habit)} onRemove={() => removeHabit(habit)} />
   ) : newHabit ? (
-    <HabitEditor key="new-habit" habit={null} start={newHabit} onClose={close} onProblem={setError} onSave={(fields) => habits.add({ ...newHabit, ...fields })} />
+    <HabitEditor key="new-habit" habit={null} start={newHabit} onClose={close} onProblem={setError} onSave={(fields, marks) => habits.add({ ...newHabit, ...fields }, marks)} />
   ) : null;
   const editorName = edited ? "Edit task" : adding ? "New task" : habit ? "Edit habit" : "New habit";
 
@@ -410,6 +423,12 @@ export function TasksPage({ openId, onLogout }: {
         </div>
         {phone && query === null && view !== "completed" && (
           <button className="add-button" onClick={() => (view === "habits" ? startHabit() : startAdding())} aria-label={view === "habits" ? "New habit" : "Add a task"}><PlusIcon /></button>
+        )}
+        {filled && !undo && (
+          <div className="toast" role="status">
+            <DoneIcon /> {filled.text}
+            <button onClick={() => { filled.undo(); setFilled(null); }}><UndoIcon /> Undo</button>
+          </div>
         )}
         {undo && (
           <div className="toast" role="status">
