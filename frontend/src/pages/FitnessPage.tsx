@@ -89,7 +89,10 @@ export function FitnessPage({ part }: { part: string | null }) {
 
   const workouts = useMemo(() => fitness?.workouts ?? [], [fitness]);
   const own = useMemo(() => ownFoods(fitness?.food ?? []), [fitness]);
-  const routines = useMemo(() => byTurn(fitness?.routines ?? [], workouts), [fitness, workouts]);
+  const doing = editing?.type === "workout" && editing.isNew ? editing.item : null;
+  // The open workout doesn't count yet, so that the routines stay in place while you do it.
+  const routines = useMemo(() => byTurn(fitness?.routines ?? [], workouts.filter((w) => w.id !== doing?.id)), [fitness, workouts, doing?.id]);
+  const openRoutine = editing?.type === "routine" ? editing.item.id : doing ? routineOf(doing, routines)?.routine.id : undefined;
   const close = () => setEditing(null);
 
   const start = (routine: Routine | null) => { setEditing({ type: "workout", item: startFrom(routine, now), isNew: true }); };
@@ -174,7 +177,7 @@ export function FitnessPage({ part }: { part: string | null }) {
         <>
           <section className="group">
             <div className="group-heading"><h2>{routines.length ? "Start a workout" : "Ready-made routines"}</h2><button className="heading-link" onClick={newRoutine}><PlusIcon />New routine</button></div>
-            <RoutineTiles routines={routines} workouts={workouts} onStart={start} onEdit={(item) => setEditing({ type: "routine", item, isNew: false })} onEmpty={() => start(null)}
+            <RoutineTiles routines={routines} workouts={workouts} open={openRoutine} onStart={start} onEdit={(item) => setEditing({ type: "routine", item, isNew: false })} onEmpty={() => start(null)}
               onStarter={(s) => setEditing({ type: "routine", item: { ...s, id: newId() }, isNew: true })} />
           </section>
           <Split side={roomy && trained && <><WeekNumbers workouts={workouts} /><WorkoutWeeks workouts={workouts} /></>}>

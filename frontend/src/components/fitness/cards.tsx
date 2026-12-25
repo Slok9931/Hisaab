@@ -219,10 +219,12 @@ export function WorkoutRow({ workout, workouts, active, onOpen }: { workout: Wor
 }
 
 /** Routines to start from, the next one in turn first. Without any, some to begin with. */
-export function RoutineTiles({ routines, workouts, onStart, onEdit, onEmpty, onStarter }: {
+export function RoutineTiles({ routines, workouts, open, onStart, onEdit, onEmpty, onStarter }: {
   /** In turn. */
   routines: Routine[];
   workouts: Workout[];
+  /** The one whose workout or details are open. */
+  open?: string;
   onStart: (routine: Routine) => void;
   onEdit: (routine: Routine) => void;
   onEmpty: () => void;
@@ -233,13 +235,14 @@ export function RoutineTiles({ routines, workouts, onStart, onEdit, onEmpty, onS
     <ul className="routine-tiles">
       {routines.map((r, i) => {
         const last = real(workouts).find((w) => same(w.name, r.name));
+        const next = i === 0 && routines.length > 1;
         return (
-          <li key={r.id} className={i === 0 && routines.length > 1 ? "next" : ""}>
-            <button className="tile" onClick={() => onStart(r)} aria-label={`Start ${r.name}`}>
+          <li key={r.id} className={r.id === open ? "open" : ""}>
+            <button className="tile" onClick={() => onStart(r)} aria-label={`Start ${r.name}`} aria-current={r.id === open || undefined}>
               <span className="play"><PlayIcon /></span>
               <strong>{r.name}</strong>
               <small>{names(r)}</small>
-              <em>{i === 0 && routines.length > 1 ? "Next up" : last ? `Last: ${dayName(last.day)}` : "Not done yet"}</em>
+              <em className={next ? "turn" : ""}>{next ? "Next up" : last ? `Last: ${dayName(last.day)}` : "Not done yet"}</em>
             </button>
             <button className="icon-button" aria-label={`Edit ${r.name}`} title="Edit" onClick={() => onEdit(r)}><EditIcon /></button>
           </li>

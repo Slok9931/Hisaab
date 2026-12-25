@@ -64,16 +64,17 @@
 .routine-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 2px 0 0; padding: 0; list-style: none; }
 .routine-tiles li { position: relative; display: flex; }
 .routine-tiles .tile { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; padding: 15px 16px 13px; border-radius: 20px; text-align: left; background: var(--surface); box-shadow: var(--shadow-bubble); }
-.routine-tiles .next .tile { color: var(--on-accent); background: var(--accent); }
+.routine-tiles .open .tile { color: var(--on-accent); background: var(--accent); }
 .routine-tiles .blank-tile .tile { background: none; box-shadow: inset 0 0 0 1.5px var(--line); }
 .routine-tiles .play { display: grid; place-items: center; width: 38px; height: 38px; margin-bottom: 11px; border-radius: 12px; color: var(--accent); background: var(--accent-soft); }
 .routine-tiles .play svg { width: 18px; }
-.routine-tiles .next .play { color: inherit; background: color-mix(in srgb, currentColor 18%, transparent); }
+.routine-tiles .open .play { color: inherit; background: color-mix(in srgb, currentColor 18%, transparent); }
 .routine-tiles strong { font-size: 16.5px; font-weight: 650; overflow-wrap: anywhere; }
 .routine-tiles small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 2px 0 9px; font-size: 13.5px; line-height: 1.4; color: var(--muted); }
 .routine-tiles em { margin-top: auto; font-style: normal; font-size: 13px; font-weight: 600; color: var(--muted); }
-.routine-tiles .next :is(small, em, .icon-button) { color: var(--on-accent); }
-.routine-tiles .next small { opacity: 0.85; }
+.routine-tiles .turn { color: var(--accent); }
+.routine-tiles .open :is(small, em, .icon-button) { color: var(--on-accent); }
+.routine-tiles .open small { opacity: 0.85; }
 .routine-tiles .icon-button { position: absolute; top: 12px; right: 8px; }
 .routine-tiles .icon-button svg { width: 17px; }
 .fitness .heading-link { display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 600; color: var(--accent); }
