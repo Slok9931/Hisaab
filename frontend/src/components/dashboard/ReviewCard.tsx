@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { money } from "../../expenses";
 import { STAGES } from "../../jobs";
 import { useBot } from "../../hooks/useBot";
-import { isEmpty, isSunday, isWaiting, latestWeek, MOST_WEEKS, weekName } from "../../review";
+import { isEmpty, isWaiting, latestWeek, MOST_WEEKS, weekName } from "../../review";
 import { timeName, weekdayName, weekdayOf } from "../../tasks";
 import type { Review } from "../../types";
 import { BotAvatar } from "../BotAvatar";
@@ -13,7 +13,7 @@ const CATEGORIES = 4;
 const ANSWERS = 5;
 const PORTALS = 4;
 const AHEAD = 6;
-const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
+const WEEKDAYS = [6, 0, 1, 2, 3, 4, 5]; // from Sunday
 
 /** What the bot wrote about the week. It is asked to on Sundays, see the settings. */
 function Note({ review }: { review: Review }) {
@@ -35,7 +35,7 @@ function Note({ review }: { review: Review }) {
               {slipped && <div className="slipped"><dt><OverdueIcon />Slipped</dt><dd>{slipped}</dd></div>}
             </dl>
           )}
-          {next.length > 0 && <><h4><TargetIcon />{isSunday() || !latest ? "Next week" : "This week"}</h4><ul>{next.map((step, i) => <li key={i}>{step}</li>)}</ul></>}
+          {next.length > 0 && <><h4><TargetIcon />{latest ? "This week" : "Next week"}</h4><ul>{next.map((step, i) => <li key={i}>{step}</li>)}</ul></>}
           {waiting && <small role="status">Writing a new one…</small>}
         </div>
       </div>
@@ -111,7 +111,7 @@ function Details({ review }: { review: Review }) {
       )}
       {ahead.length > 0 && (
         <section>
-          <h3><UpcomingIcon />Due {isSunday() ? "next" : "this"} week</h3>
+          <h3><UpcomingIcon />Due this week</h3>
           <ul className="review-ahead">
             {ahead.slice(0, AHEAD).map((a) => (
               <li key={a.kind + a.id + a.detail}>

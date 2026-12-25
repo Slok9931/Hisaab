@@ -15,7 +15,7 @@ export const books = createResource<Record<string, Book>, Book, string>(
   api.expenses.month,
   (now, book, changed) => ({ ...(changed ? {} : now), [book.month]: book }),
 );
-/** Weeks looked back on, by their Monday. */
+/** Weeks looked back on, by their Sunday. */
 export const reviews = createResource<Record<string, Review>, Review, string>(
   "reviews",
   api.reviews.one,

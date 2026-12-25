@@ -67,10 +67,10 @@ Everything at a glance, and the page Hisaab opens with. On phones it is called *
 
 It shows what the pages have in the store. Cards that are taller than they need to be fill up with more rows (`Fit`).
 
-**The week in review** (`backend/app/reviews.py`) runs from Monday to Sunday. Hisaab works out the figures from what it has stored, so
+**The week in review** (`backend/app/reviews.py`) runs from Sunday to Saturday. Hisaab works out the figures from what it has stored, so
 earlier weeks can be opened too. The judgement comes from Instinct: **Every Sunday at 7 am**, on your own clock,
-Hisaab sends it the figures in your chat. This is off until you turn it on in the settings. At that time Sunday has only begun, so the
-note is about Monday to Saturday. The bot answers with a message that starts with `#review`, which Hisaab
+Hisaab sends it the figures in your chat. This is off until you turn it on in the settings. The week that ended the
+night before is complete then. The bot answers with a message that starts with `#review`, which Hisaab
 shows on the dashboard and as a notification. Nothing is sent for a week in which nothing was recorded, or one that has its note already.
 It is asked for a headline, what went well, what slipped, and up to three things to do next week, which the dashboard lays out.
 The chat shows neither the message with the figures nor the answer; Telegram shows both.

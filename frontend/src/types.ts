@@ -212,7 +212,7 @@ export interface Book {
 
 /** A week looked back on: the figures, and what the bot wrote about them. */
 export interface Review {
-  /** Its Monday. */
+  /** Its Sunday. */
   week: string;
   currency: string;
   spent: number;
@@ -224,7 +224,7 @@ export interface Review {
   answers: { id: string; company: string; stage: Stage }[];
   /** How each way of applying has worked out so far. */
   portals: { name: string; sent: number; answered: number; rejected: number }[];
-  /** `days` are whether it was done, from Monday. */
+  /** `days` are whether it was done, from Sunday. */
   habits: (Look & { id: string; name: string; kept: number; of: number; days: boolean[] })[];
   tasks_done: number;
   tasks_done_before: number;

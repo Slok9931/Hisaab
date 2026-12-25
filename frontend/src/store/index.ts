@@ -16,7 +16,7 @@ export interface RootState {
   books: Loaded<Record<string, Book>>;
   jobs: Loaded<Job[]>;
   stories: Loaded<Story[]>;
-  /** Weeks looked back on, by their Monday. */
+  /** Weeks looked back on, by their Sunday. */
   reviews: Loaded<Record<string, Review>>;
   /** Counts what was saved, as the weeks are worked out from all of it. */
   saves: number;

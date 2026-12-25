@@ -13,7 +13,7 @@ from tests.test_tasks import me, person  # noqa: F401
 ZONE = "Asia/Kolkata"
 ID = "id-me@example.com"
 SUNDAY = datetime(2026, 12, 27, 2, tzinfo=UTC)  # 7:30 in India
-WEEK = "2026-12-21"
+WEEK = "2026-12-20"
 
 
 @pytest.fixture
@@ -45,21 +45,22 @@ def review(client, week=WEEK):
 
 
 def test_which_week():
-    assert latest_week(date(2026, 12, 27)) == date(2026, 12, 21)
-    assert latest_week(date(2026, 12, 28)) == date(2026, 12, 21)
-    assert latest_week(date(2026, 12, 26)) == date(2026, 12, 14)
+    assert latest_week(date(2026, 12, 27)) == date(2026, 12, 20)
+    assert latest_week(date(2027, 1, 2)) == date(2026, 12, 20)
+    assert latest_week(date(2026, 12, 26)) == date(2026, 12, 13)
     seven = datetime(2026, 12, 27, 1, 30, tzinfo=UTC)
     assert next_sunday(ZONE, seven - timedelta(seconds=1)) == seven
     assert next_sunday(ZONE, seven) == seven + timedelta(days=7)
 
 
 def test_the_figures(me, clock):  # noqa: F811
+    clock.moment = SUNDAY - timedelta(days=1)
     for amount, category, day in (
-        (300, "food", "2026-12-21"),
-        (200, "food", "2026-12-27"),
-        (900, "fun", "2026-12-20"),
-        (50, "fun", "2026-12-13"),
-        (70, "other", "2026-12-28"),
+        (300, "food", "2026-12-20"),
+        (200, "food", "2026-12-26"),
+        (900, "fun", "2026-12-19"),
+        (50, "fun", "2026-12-12"),
+        (70, "other", "2026-12-27"),
     ):
         entry = {"kind": "expense", "amount": amount, "category": category, "day": day}
         post(me, "expenses/entries", **entry)
@@ -83,16 +84,17 @@ def test_the_figures(me, clock):  # noqa: F811
     gym = post(me, "habits", name="Gym", per_week=2)["id"]
     marks = {"2026-12-21": 1, "2026-12-22": 1, "2026-12-23": 1}
     post(me, f"habits/{gym}/marks", "PUT", marks=marks)
-    post(me, "habits", name="Work", weekdays=[0, 6])  # begun today, which isn't over
+    post(me, "habits", name="Work", weekdays=[0, 6])  # begun on Saturday
     sunday = post(me, "habits", name="Call home", weekdays=[6])["id"]
-    post(me, f"habits/{sunday}/marks", "PUT", marks={"2026-12-27": 1})
+    post(me, f"habits/{sunday}/marks", "PUT", marks={WEEK: 1})
 
     done = post(me, "tasks", title="Done")
     post(me, f"tasks/{done['id']}", "PATCH", done=True)
     post(me, "tasks", title="Late", due_date="2026-12-24")
     post(me, "tasks", title="Read", due_date="2026-12-28", repeat="daily")
-    post(me, "tasks", title="Far", due_date="2027-01-04")
+    post(me, "tasks", title="Far", due_date="2027-01-03")
 
+    clock.moment = SUNDAY
     found = review(me)
     assert (found["spent"], found["spent_before"]) == (500, 900)
     assert [(c["id"], c["amount"], c["before"]) for c in found["categories"]] == [
@@ -109,23 +111,23 @@ def test_the_figures(me, clock):  # noqa: F811
         {"name": "On campus", "sent": 1, "answered": 0, "rejected": 1},
     ]
     assert [(h["name"], h["kept"], h["of"]) for h in found["habits"]] == [
-        ("DSA", 2, 6),
+        ("DSA", 2, 7),
         ("Gym", 2, 2),
         ("Call home", 1, 1),
     ]
     assert (found["tasks_done"], found["tasks_done_before"], found["tasks_late"]) == (1, 0, 1)
     assert [(a["title"], a["day"], a["times"]) for a in found["ahead"]] == [
-        ("Read", "2026-12-28", 7),
+        ("Read", "2026-12-28", 6),
         ("Acme", "2026-12-29", 1),
         ("Later", "2026-12-30", 1),
         ("Phone", "2026-12-30", 1),
     ]
-    earlier = review(me, "2026-12-14")
+    earlier = review(me, "2026-12-13")
     assert (earlier["spent"], earlier["ahead"], earlier["tasks_late"]) == (900, [], 0)
 
 
 def test_weeks_that_can_be_asked_for(app, client, me, clock):  # noqa: F811
-    for week in ("2026-12-28", "2026-12-22", "2025-01-06", "x"):
+    for week in ("2026-12-27", "2026-12-21", "2025-01-05", "x"):
         answer = me.get(f"/api/reviews/{week}", params={"timezone": ZONE})
         assert answer.status_code == 422, week
     assert me.get(f"/api/reviews/{WEEK}", params={"timezone": "Mars"}).status_code == 422
@@ -148,7 +150,7 @@ def test_the_bot_is_asked_and_answers(app, client, me, clock, sent):  # noqa: F8
     ask(app, client)
     (text,) = app.state.fake.sent
     assert text.startswith(SETUP) and f"#review {WEEK}\n" in text
-    assert "Sunday has only begun" in text
+    assert "from Sunday 20 December to Saturday 26 December 2026" in text
     assert "Spent: INR 300, the week before INR 0" in text
     assert review(me)["asked_at"]
 
@@ -160,9 +162,9 @@ def test_the_bot_is_asked_and_answers(app, client, me, clock, sent):  # noqa: F8
 
     # Without the week, it is about the one that was asked for last.
     clock.moment = SUNDAY + timedelta(minutes=5)
-    ask(app, client, "2026-12-14")
+    ask(app, client, "2026-12-13")
     tell(app, client, "#review\nA quiet one.")
-    assert review(me, "2026-12-14")["note"]["text"] == "A quiet one."
+    assert review(me, "2026-12-13")["note"]["text"] == "A quiet one."
     tell(app, client, "#review 1999-01-04\nBetter.", "id-other@example.com")
     assert review(other)["note"]["text"] == "Better."
 
@@ -181,11 +183,11 @@ def test_not_asked_if_it_could_not_be_sent(app, client, me, clock, monkeypatch):
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
-        ("#review 2026-12-21\nGood week.\nKeep on.", (date(2026, 12, 21), "Good week.\nKeep on.")),
-        ("Here you go!\n\n**#Review 2026-12-23**\nGood.", (date(2026, 12, 21), "Good.")),
+        ("#review 2026-12-21\nGood week.\nKeep on.", (date(2026, 12, 20), "Good week.\nKeep on.")),
+        ("Here you go!\n\n**#Review 2026-12-23**\nGood.", (date(2026, 12, 20), "Good.")),
         ("#review: Good week", (None, "Good week")),
         ("#review 2026-13-45\nGood", (None, "Good")),
-        ("#review 2026-12-21\nGood\n#news\nTitle: x", (date(2026, 12, 21), "Good")),
+        ("#review 2026-12-21\nGood\n#news\nTitle: x", (date(2026, 12, 20), "Good")),
         ("#review 2026-12-21\n<your note, as plain text>", None),
         ("#review 2026-12-21\nHeadline: <the week in one sentence>\nWent well: <x>", None),
         ("#review 2026-12-21", None),
@@ -224,6 +226,17 @@ def test_the_notification_has_the_headline(app, client, me, sent):  # noqa: F811
     assert [body for _, body, _ in sent] == ["Good habits, wrong portal"]
 
 
+def test_a_note_from_when_weeks_began_on_monday(app, client, me, clock):  # noqa: F811
+    async def add():
+        async with app.state.reviews._session.begin() as session:
+            session.add(module.ReviewRow(user_id=ID, week=date(2026, 12, 21), note="An old one."))
+
+    client.portal.call(add)
+    assert review(me)["note"]["text"] == "An old one."
+    tell(app, client, f"#review {WEEK}\nA new one.")
+    assert review(me)["note"]["text"] == "A new one."
+
+
 def test_a_note_is_read_from_the_chat(app, client, me, sent):  # noqa: F811
     class Chat:
         texts = ["Hello"]
@@ -248,8 +261,8 @@ def test_a_long_week_still_fits_in_a_message(me, client, app, clock):  # noqa: F
         name = f"{n} " + "😀" * 70
         post(me, "habits", name=name)
         post(me, "jobs", company=name, deadline="2026-12-30", portal=name, applied_on=WEEK)
-    found = client.portal.call(app.state.reviews.figures, ID, date(2026, 12, 21), ZONE)
-    text = question(date(2026, 12, 21), found, date(2026, 12, 27))
+    found = client.portal.call(app.state.reviews.figures, ID, date(2026, 12, 20), ZONE)
+    text = question(date(2026, 12, 20), found)
     assert 3500 < len(text.encode("utf-16-le")) // 2 <= module.MAX_MESSAGE
 
 
@@ -275,7 +288,7 @@ def test_every_sunday(app, client, me, clock):  # noqa: F811
     clock.moment = SUNDAY - timedelta(days=2)
     look(SUNDAY - timedelta(days=2))
     post(me, "reviews/automatic", "PUT", on=True)
-    assert review(me, "2026-12-14")["automatic"]
+    assert review(me, "2026-12-13")["automatic"]
     post(me, "expenses/entries", kind="expense", amount=30000, category="food", day=WEEK)
     assert look(SUNDAY - timedelta(hours=1)) == 0
     assert look(SUNDAY) == 1

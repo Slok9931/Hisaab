@@ -50,7 +50,7 @@ class ReviewRow(Base):
     __tablename__ = "week_reviews"
 
     user_id: Mapped[str] = mapped_column(String(255), primary_key=True)
-    week: Mapped[date] = mapped_column(Date, primary_key=True)  # its Monday
+    week: Mapped[date] = mapped_column(Date, primary_key=True)  # its Sunday
     note: Mapped[str | None] = mapped_column(Text)
     noted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     asked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -150,13 +150,14 @@ class Review(Figures):
     automatic: bool
 
 
-def monday_of(day: date) -> date:
-    return day - timedelta(days=day.weekday())
+def sunday_of(day: date) -> date:
+    """The start of its week. It ends on Saturday, so that it is over when the bot is asked."""
+    return day - timedelta(days=(day.weekday() + 1) % 7)
 
 
 def latest_week(today: date) -> date:
-    """The one to look back on: on Sunday the week that ends, and until then the one before."""
-    return monday_of(today) - (timedelta(0) if today.weekday() == 6 else WEEK)
+    """The one to look back on, which is the last that is over."""
+    return sunday_of(today) - WEEK
 
 
 def next_sunday(zone: str, after: datetime) -> datetime:
@@ -204,7 +205,7 @@ def _portals(jobs: list[JobRow]) -> list[Portal]:
     return sorted(found.values(), key=lambda p: -p.sent)
 
 
-def _habit(row: HabitRow, marks: dict[date, int], week: date, today: date) -> HabitWeek | None:
+def _habit(row: HabitRow, marks: dict[date, int], week: date) -> HabitWeek | None:
     begun = min([_utc(row.created_at).astimezone(ZoneInfo(row.timezone)).date(), *marks])
     if begun >= week + WEEK:
         return None
@@ -213,13 +214,12 @@ def _habit(row: HabitRow, marks: dict[date, int], week: date, today: date) -> Ha
     if row.per_week:
         kept, of = min(sum(done), row.per_week), row.per_week
     else:
-        # Today can still be done, so it only counts once it is.
         meant = [
-            (row.weekdays is None or d.weekday() in row.weekdays) and (d < today or ok)
-            for ok, d in zip(done, days, strict=True)
+            ok
+            for ok, day in zip(done, days, strict=True)
+            if day >= begun and (row.weekdays is None or day.weekday() in row.weekdays)
         ]
-        counts = [(ok, m and d >= begun) for ok, m, d in zip(done, meant, days, strict=True)]
-        kept, of = sum(ok for ok, m in counts if m), sum(m for _, m in counts)
+        kept, of = sum(meant), len(meant)
     if not of:
         return None
     return HabitWeek(
@@ -370,7 +370,7 @@ class ReviewStore:
                 )
             ):
                 marks[mark.habit_id][mark.day] = mark.count
-            kept = [_habit(row, marks[row.id], week, today) for row in habits]
+            kept = [_habit(row, marks[row.id], week) for row in habits]
             done = await self._tasks_done(session, user_id, week, place)
             done_before = await self._tasks_done(session, user_id, week - WEEK, place)
             late, ahead = 0, []
@@ -408,7 +408,10 @@ class ReviewStore:
     async def review(self, user_id: str, week: date, zone: str) -> Review:
         figures = await self.figures(user_id, week, zone)
         async with self._session() as session:
-            row = await session.get(ReviewRow, (user_id, week))
+            # Weeks began on Monday at first, and there are notes from then.
+            days = (week, week + timedelta(days=1))
+            query = select(ReviewRow).where(ReviewRow.user_id == user_id, ReviewRow.week.in_(days))
+            row = await session.scalar(query.order_by(ReviewRow.week).limit(1))
             choice = await session.get(ReviewChoiceRow, user_id)
         return Review(
             **dict(figures),
@@ -423,11 +426,7 @@ class ReviewStore:
 
     async def ask(self, user_id: str, week: date, zone: str, gateway) -> None:
         """Sends the bot the figures, and asks what it makes of them."""
-        text = question(
-            week,
-            await self.figures(user_id, week, zone),
-            datetime.now(ZoneInfo(zone)).date(),
-        )
+        text = question(week, await self.figures(user_id, week, zone))
         now = datetime.now(UTC)
         async with self._session.begin() as session:
             row = await session.get(ReviewRow, (user_id, week), with_for_update=True)
@@ -546,7 +545,7 @@ def read_note(text: str) -> tuple[date | None, str] | None:
         # It only repeats the instructions.
         return None
     try:
-        week = monday_of(date.fromisoformat(start[1])) if start[1] else None
+        week = sunday_of(date.fromisoformat(start[1])) if start[1] else None
     except ValueError:
         week = None
     return week, note
@@ -590,16 +589,15 @@ def _short(text: str) -> str:
     return text if len(text) <= 60 else f"{text[:59]}…"
 
 
-def question(week: date, found: Figures, today: date) -> str:
+def question(week: date, found: Figures) -> str:
     """What the bot is told. The most telling comes first, as the end is cut if it is too long."""
 
     def money(amount: int) -> str:
         return f"{found.currency} {amount / 100:,.0f}"
 
-    sunday = week + timedelta(days=6)
-    so_far = " Sunday has only begun, so its figures are still missing." if today == sunday else ""
+    saturday = week + timedelta(days=6)
     text = f"""{SETUP}
-This is my week in Hisaab, from {_day(week)} to {_day(sunday)} {sunday.year}.{so_far} Write me \
+This is my week in Hisaab, from {_day(week)} to {_day(saturday)} {saturday.year}. Write me \
 a note about it, as a friend who is honest with me. My dashboard shows it next to the figures, so \
 don't list them again. Be specific, such as which portal to stop applying through or which habit \
 slips on which days. If there is too little to judge something, leave it out rather than guess. \
@@ -617,7 +615,7 @@ Next week:
 - <another one, three at most>
 
 The figures:"""
-    names = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+    names = ("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
     lines = [
         f"Spent: {money(found.spent)}, the week before {money(found.spent_before)}",
         *(
@@ -711,7 +709,7 @@ class Automatic(BaseModel):
 
 def _checked(week: date, zone: str) -> date:
     latest = latest_week(datetime.now(ZoneInfo(zone)).date())
-    if week.weekday() or not latest - SHOWN_WEEKS * WEEK <= week <= latest:
+    if week != sunday_of(week) or not latest - SHOWN_WEEKS * WEEK <= week <= latest:
         raise HTTPException(422, "Choose another week")
     return week
 
