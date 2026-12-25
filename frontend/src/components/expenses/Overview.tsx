@@ -31,7 +31,7 @@ export function Card({ title, icon, more, className = "", children }: {
 }
 
 /** Spending as it adds up over the month, against the month before. */
-function MonthLine({ book }: { book: Book }) {
+export function MonthLine({ book }: { book: Book }) {
   const { month, currency, entries, previous, budgets } = book;
   const spent = useMemo(() => spentIn(entries), [entries]);
   const days = daysIn(month);
@@ -233,6 +233,22 @@ function Latest({ book, onEntry, onAll }: { book: Book; onEntry: (entry: Entry) 
 const brief = (amount: number, currency: string) =>
   amount >= 100_000_000 ? money(amount, currency, "short") : money(Math.round(amount / 100) * 100, currency);
 
+/** The month against the one before, at the same point. */
+export function Comparison({ book: { month, currency, entries, previous } }: { book: Book }) {
+  const current = month === thisMonth();
+  const passed = current ? Number(today().slice(8)) : daysIn(month);
+  const before = moveMonth(month, -1);
+  const samePoint = sum(previous.filter((p) => !current || Number(p.day.slice(8)) <= passed));
+  if (samePoint <= 0) return null;
+  const difference = sum(spentIn(entries)) - samePoint;
+  return (
+    <p className="compare">
+      {difference === 0 ? "The same as" : <><b className={difference > 0 ? "more" : "less"}>{difference > 0 ? "↑" : "↓"} {money(Math.abs(difference), currency)}</b> {difference > 0 ? "more" : "less"} than</>}
+      {current ? ` by ${toDate(`${before}-${String(Math.min(passed, daysIn(before))).padStart(2, "0")}`).toLocaleDateString([], { day: "numeric", month: "short" })}` : ` in ${monthName(before)}`}
+    </p>
+  );
+}
+
 /** The month at a glance. */
 export function Overview({ book, onEntry, onRule, onCategory, onMonth, onView }: {
   book: Book;
@@ -248,9 +264,6 @@ export function Overview({ book, onEntry, onRule, onCategory, onMonth, onView }:
   const current = month === thisMonth();
   const days = daysIn(month);
   const passed = current ? Number(today().slice(8)) : days;
-  const before = moveMonth(month, -1);
-  const samePoint = sum(book.previous.filter((p) => !current || Number(p.day.slice(8)) <= passed));
-  const difference = spent - samePoint;
   const budget = book.budgets[ALL];
   const trend = useMemo(() => freshTrend(book), [book]);
   const shownTrend = trend.some((t) => t.income || totalSpent(t));
@@ -271,12 +284,7 @@ export function Overview({ book, onEntry, onRule, onCategory, onMonth, onView }:
       <div>
         <Card className="summary" title={`Spent in ${monthName(month)}`} icon={<WalletIcon />}>
           <p className="hero">{money(spent, currency)}</p>
-          {samePoint > 0 && (
-            <p className="compare">
-              {difference === 0 ? "The same as" : <><b className={difference > 0 ? "more" : "less"}>{difference > 0 ? "↑" : "↓"} {money(Math.abs(difference), currency)}</b> {difference > 0 ? "more" : "less"} than</>}
-              {current ? ` by ${toDate(`${before}-${String(Math.min(passed, daysIn(before))).padStart(2, "0")}`).toLocaleDateString([], { day: "numeric", month: "short" })}` : ` in ${monthName(before)}`}
-            </p>
-          )}
+          <Comparison book={book} />
           <dl>
             <div><dt>Income</dt><dd>{brief(income, currency)}</dd></div>
             <div><dt>{!income || income >= spent ? "Left over" : "Overspent"}</dt><dd className={income > 0 && income < spent ? "over" : ""}>{income ? brief(Math.abs(income - spent), currency) : "–"}</dd></div>

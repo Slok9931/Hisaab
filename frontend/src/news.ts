@@ -11,6 +11,8 @@ export const IMPORTANCE: Record<Importance, { name: string; colour: string; mean
 export const dayOf = (story: Story) => story.day ?? toDay(new Date(story.added_at));
 
 const RANK: Record<Importance, number> = { high: 0, medium: 1, low: 2 };
+/** What matters most first, and of that the newest. */
+export const byImportance = (a: Story, b: Story) => RANK[a.importance] - RANK[b.importance] || b.added_at.localeCompare(a.added_at);
 /** The newest day first, and in a day what matters most. */
 export const byDayAndImportance = (a: Story, b: Story) =>
   dayOf(b).localeCompare(dayOf(a)) || RANK[a.importance] - RANK[b.importance] || b.added_at.localeCompare(a.added_at);

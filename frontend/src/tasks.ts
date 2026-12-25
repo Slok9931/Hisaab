@@ -32,6 +32,9 @@ export function dayName(day: string) {
   });
 }
 
+/** The same within a sentence: "today", but "Sat 26 Dec". */
+export const dayInSentence = (day: string) => dayName(day).replace(/^(Today|Tomorrow|Yesterday)/, (word) => word.toLowerCase());
+
 export function timeName(time: string) {
   const [hours, minutes] = time.split(":").map(Number);
   return new Date(2000, 0, 1, hours, minutes)

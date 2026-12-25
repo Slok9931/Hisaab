@@ -55,6 +55,7 @@ export function ConnectPage({ user, status, message, run, onDisconnect, onLogout
           <Logo size={44} />
           <span>{user.email}</span>
           <nav aria-label="Pages">
+            <a className="text-button" href="#dashboard">Dashboard</a>
             <a className="text-button" href="#tasks">Tasks</a>
             <a className="text-button" href="#expenses">Expenses</a>
             <a className="text-button" href="#jobs">Jobs</a>

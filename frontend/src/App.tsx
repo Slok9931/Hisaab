@@ -11,6 +11,7 @@ import { useTelegram } from "./hooks/useTelegram";
 import { useUnread } from "./hooks/useUnread";
 import { ChatPage } from "./pages/ChatPage";
 import { ConnectPage } from "./pages/ConnectPage";
+import { DashboardPage } from "./pages/DashboardPage";
 import { ExpensesPage } from "./pages/ExpensesPage";
 import { JobsPage } from "./pages/JobsPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -69,7 +70,9 @@ function Home({ user, onLogout }: {
       <BotContext value={bot}>
         <div className="shell">
           <Sidebar user={user} page={page} waiting={waiting} onLogout={onLogout} />
-          {page === "settings" ? (
+          {page === "dashboard" ? (
+            <DashboardPage user={user} unread={unread} />
+          ) : page === "settings" ? (
             <SettingsPage user={user} onLogout={onLogout} />
           ) : page === "expenses" ? (
             <ExpensesPage />

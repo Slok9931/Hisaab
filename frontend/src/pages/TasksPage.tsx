@@ -18,6 +18,7 @@ import { useConfirm } from "../components/ui/Confirm";
 import { Ring } from "../components/ui/Ring";
 import { SidePanel } from "../components/ui/SidePanel";
 import { isPhone } from "../device";
+import { useRemoveTask } from "../hooks/useRemoveTask";
 import { useRoomy } from "../hooks/useRoomy";
 import { useTasks } from "../hooks/useTasks";
 import { clearNotifications } from "../push";
@@ -94,6 +95,7 @@ export function TasksPage({ openId, onLogout }: {
   const settings = usePopover();
   const newSection = usePopover();
   const confirm = useConfirm();
+  const removeTask = useRemoveTask(remove);
   const phone = isPhone();
   const scroll = useRef<HTMLDivElement>(null);
   const roomy = useRoomy(scroll);
@@ -131,16 +133,11 @@ export function TasksPage({ openId, onLogout }: {
       void change(task.id, fields);
     },
     remove: async (task) => {
-      const goesOn = task.repeat !== "none" && !task.completed_at;
-      const answer = await confirm(goesOn
-        ? { title: "Delete this repeating task?", text: `“${task.title}” will be gone for good.`, action: "Only this one", more: "This and all later ones" }
-        : { title: "Delete this task?", text: `“${task.title}” will be gone for good.`, action: "Delete" });
-      if (!answer) return false;
+      if (!(await removeTask(task))) return false;
       setEditing((id) => (id === task.id ? null : id));
-      void remove(task.id, answer === "more");
       return true;
     },
-  }), [change, remove, confirm]);
+  }), [change, removeTask]);
 
   /** What a new task starts with, so that it appears where you are looking. */
   const preset: Partial<TaskFields> =

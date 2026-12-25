@@ -2,9 +2,9 @@
 
 *Not in Qitaab*
 
-A dashboard for tracking everything. So far it has a web chat with the **Instinct** Telegram bot,
+One place for tracking everything: a dashboard, a web chat with the **Instinct** Telegram bot,
 tasks with reminders, expenses with budgets, job applications, and news from the bot. Anyone can sign
-in with Google and connect their own Telegram account. A dashboard, habits and notes come next.
+in with Google and connect their own Telegram account. Habits and notes come next.
 
 ## How it works
 
@@ -52,6 +52,18 @@ is refreshed in the background. After you sign in, the other pages are loaded ah
 taken back if the server refuses them; `createResource` in `store/resource.ts` does this for tasks, expenses, jobs
 and news. The store lives only in memory: nothing of it is saved on the device, and signing out empties it.
 
+## Dashboard
+
+Everything at a glance, at `#dashboard`. On phones it is called **Home**, and Settings are behind the gear there.
+
+- **The week:** press a day to see its tasks, dates of applications and repeating money. Tasks can be completed there
+- **Money:** what you spent this month against the last one, your budget and the latest entries
+- **Applications:** how many are open and in which stage, and which need you or come next
+- **New stories,** the most important first, and a line when the bot has written
+- **Adding:** one line for a task (for the chosen day), an expense or a job. On phones, press the plus
+
+It shows what the pages have in the store. Cards that are taller than they need to be fill up with more rows (`Fit`).
+
 ## Tasks
 
 Tasks work without connecting Telegram.
@@ -82,7 +94,7 @@ Expenses work without connecting Telegram.
 - Your own categories, 13 expense and 6 income ones to start with, a currency (changing it doesn't
   convert amounts), search, and a spreadsheet download
 
-Charts are drawn with [Apache ECharts](https://echarts.apache.org), loaded only on this page.
+Charts are drawn with [Apache ECharts](https://echarts.apache.org), loaded only on this page and the dashboard.
 
 ## Jobs
 

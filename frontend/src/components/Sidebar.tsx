@@ -7,12 +7,12 @@ import {
 import { Logo } from "./Logo";
 
 const UPCOMING = [
-  { label: "Dashboard", icon: <DashboardIcon /> },
   { label: "Habits", icon: <HabitsIcon /> },
   { label: "Notes", icon: <NotebookIcon /> },
 ];
 
 const PAGES = [
+  { page: "dashboard", label: "Dashboard", icon: <DashboardIcon /> },
   { page: "chat", label: "Chat", icon: <ChatIcon /> },
   { page: "tasks", label: "Tasks", icon: <TasksIcon /> },
   { page: "expenses", label: "Expenses", icon: <WalletIcon /> },
@@ -34,13 +34,13 @@ function PageIcon({ icon, dot }: { icon: ReactNode; dot?: string }) {
 /** What is waiting, by page, in words for people who can't see the dot. */
 export type Waiting = Partial<Record<string, string>>;
 
-/** The bar at the bottom of the screen on phones. */
+/** The bar at the bottom of the screen on phones. Settings are behind a button on the dashboard, as only six fit. */
 export function TabBar({ page, waiting }: { page: Route["page"]; waiting: Waiting }) {
   return (
     <nav className="tab-bar" aria-label="Main">
-      {PAGES.map((item) => (
-        <a key={item.page} href={`#${item.page}`} aria-current={item.page === page ? "page" : undefined}>
-          <PageIcon icon={item.icon} dot={waiting[item.page]} /> {item.label}
+      {PAGES.filter((item) => item.page !== "settings").map((item) => (
+        <a key={item.page} href={`#${item.page}`} aria-current={item.page === (page === "settings" ? "dashboard" : page) ? "page" : undefined}>
+          <PageIcon icon={item.icon} dot={waiting[item.page]} /> {item.page === "dashboard" ? "Home" : item.label}
         </a>
       ))}
     </nav>

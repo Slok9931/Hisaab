@@ -33,8 +33,10 @@ export function LaterRow({ task, onOpen }: { task: Task; onOpen: (task: Task) =>
 }
 
 /** One task. On phones: swipe right to complete it, or hold for quick changes. */
-export function TaskRow({ task, section, active, actions }: {
+export function TaskRow({ task, section, active, actions, day }: {
   task: Task;
+  /** The day it is listed under, which it then doesn't repeat. */
+  day?: string;
   section?: TaskSection;
   active: boolean;
   actions: TaskActions;
@@ -44,6 +46,7 @@ export function TaskRow({ task, section, active, actions }: {
   const done = !!task.completed_at;
   const toggle = () => actions.change(task, { done: !done });
   const gestures = useMessageGestures(() => menu.openAt(row.current!), toggle);
+  const due = task.due_date && (task.due_date !== day ? dueName(task) : task.due_time && timeName(task.due_time));
   const stepsDone = task.steps.filter((s) => s.done).length;
   const now = today();
   const days = [
@@ -65,10 +68,10 @@ export function TaskRow({ task, section, active, actions }: {
           <button className="task-text" onClick={() => actions.open(task)}>
             <strong>{task.title}</strong>
             {task.notes && <span className="task-notes"><NotesIcon /><span>{task.notes}</span></span>}
-            {(task.due_date || task.remind_local || task.steps.length > 0 || section) && (
+            {(due || task.repeat !== "none" || task.remind_local || task.steps.length > 0 || section) && (
               <span className="task-meta">
-                {task.due_date && <span className={isOverdue(task) ? "late" : ""}><CalendarIcon />{dueName(task)}</span>}
-                {task.repeat !== "none" && <span title={`Repeats: ${repeatName(task)}`}><RepeatIcon /><span className="sr-only">Repeats</span></span>}
+                {due && <span className={isOverdue(task) ? "late" : ""}><CalendarIcon />{due}</span>}
+                {task.repeat !== "none" && <span title={`Repeats: ${repeatName(task)}`}><RepeatIcon />{due ? <span className="sr-only">Repeats</span> : repeatName(task)}</span>}
                 {task.remind_local && !done && (
                   <span title={`Reminder: ${reminderName(task.remind_local)}`}><BellIcon /><span className="sr-only">Has a reminder</span></span>
                 )}
