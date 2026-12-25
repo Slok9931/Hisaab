@@ -127,7 +127,15 @@ async def create_tables(engine: AsyncEngine) -> None:
         if engine.dialect.name == "postgresql":
             # Supabase can publish tables through its web API. With row level security and no
             # policies, that API sees nothing, while this server, as the owner, is unaffected.
-            for table in Base.metadata.tables:
+            # Only where it is missing: it needs the table to itself, so a connection that was cut
+            # off while reading would hold up every start, and with it every deploy.
+            unprotected = await connection.scalars(
+                text(
+                    "SELECT relname FROM pg_class WHERE relkind = 'r' AND NOT relrowsecurity"
+                    " AND relnamespace = current_schema()::regnamespace"
+                )
+            )
+            for table in set(unprotected) & set(Base.metadata.tables):
                 await connection.execute(text(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY"))
 
 
