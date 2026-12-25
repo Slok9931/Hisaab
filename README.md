@@ -127,6 +127,7 @@ Fitness works without connecting Telegram.
 - **Workouts:** note each set with weight and reps, reps alone, time or distance. Each set shows what you did last time, and
   one press logs the same again. It saves as you go, and marks your best sets
 - **Routines** such as Push, Pull and Legs, with the next one in turn on top. Any workout can be kept as one
+- **A habit called Gym or Workout** is ticked for the day of a workout, once a set is done. Deleting the workout takes that back
 - **Food:** type a line such as "2 roti, 1 katori dal, 200g paneer". Calories, protein, carbs and fat come from a list of
   about 130 mostly Indian foods (`frontend/src/foods.ts`). They are estimates, and can be changed. What you note yourself is remembered
 - **Goals** for calories and protein a day, if you want any

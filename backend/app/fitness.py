@@ -4,6 +4,7 @@ The web app chooses the ids. Saving the same thing twice is then harmless, which
 with a bad connection.
 """
 
+import re
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal
 
@@ -15,9 +16,12 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.accounts import Base
 from app.auth import User, current_user, require_app_request
+from app.habits import HabitRow, MarkRow
 
 SHOWN_WORKOUTS = timedelta(days=2 * 366)  # Also body weight
 SHOWN_FOOD = timedelta(days=120)
+# The habit that a workout ticks. The page has the same rule in `gymHabit`.
+GYM = re.compile(r"\b(gym|work ?-?outs?)\b", re.IGNORECASE)
 MAX_ROUTINES = 30
 MAX_A_DAY = {"workouts": 10, "food": 60}
 
@@ -32,6 +36,8 @@ class WorkoutRow(Base):
     note: Mapped[str] = mapped_column(Text)
     exercises: Mapped[list] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # The habit this ticked on its day. Empty if that was ticked already, None if there was none.
+    ticked: Mapped[str | None] = mapped_column(String(32))
 
 
 class RoutineRow(Base):
@@ -173,6 +179,10 @@ def _check_day(day: date, shown: timedelta) -> None:
         raise HTTPException(422, "Choose a later day")
 
 
+def _is_real(row: WorkoutRow) -> bool:
+    return any(s.get("reps") or s.get("seconds") for e in row.exercises for s in e["sets"])
+
+
 class FitnessStore:
     def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
         self._session = sessions
@@ -228,13 +238,60 @@ class FitnessStore:
                     raise HTTPException(400, f"You can have up to {most} {of}")
                 row = table(id=item_id, user_id=user_id, created_at=datetime.now(UTC))
                 session.add(row)
+            if kind == "workouts" and row.day not in (None, fields.day):
+                await self._untick(session, row)
             for name, value in fields.model_dump().items():
                 setattr(row, name, value)
+            if kind == "workouts":
+                await (self._tick if _is_real(row) else self._untick)(session, row)
+
+    async def _tick(self, session: AsyncSession, row: WorkoutRow) -> None:
+        """Marks the gym habit as done, once: you may have taken it back since."""
+        if row.ticked is not None:
+            return
+        habits = await session.scalars(
+            select(HabitRow)
+            .where(HabitRow.user_id == row.user_id)
+            .order_by(HabitRow.created_at)
+            .with_for_update()
+        )
+        habit = next((h for h in habits if GYM.search(h.name)), None)
+        if habit is None:
+            return
+        mark = await session.get(MarkRow, (habit.id, row.day))
+        if mark is not None and mark.count >= habit.goal:
+            row.ticked = ""
+            return
+        if mark is None:
+            mark = MarkRow(habit_id=habit.id, day=row.day, user_id=row.user_id)
+            session.add(mark)
+        mark.count = habit.goal
+        row.ticked = habit.id
+
+    async def _untick(self, session: AsyncSession, row: WorkoutRow) -> None:
+        """Takes back what this workout ticked, unless there was another one that day."""
+        habit_id, row.ticked = row.ticked, None
+        if not habit_id:
+            return
+        others = await session.scalars(
+            select(WorkoutRow).where(
+                WorkoutRow.user_id == row.user_id,
+                WorkoutRow.day == row.day,
+                WorkoutRow.id != row.id,
+            )
+        )
+        other = next((o for o in others if _is_real(o)), None)
+        if other is not None:
+            other.ticked = habit_id
+        elif mark := await session.get(MarkRow, (habit_id, row.day)):
+            await session.delete(mark)
 
     async def remove(self, kind: str, user_id: str, item_id: str) -> None:
         async with self._session.begin() as session:
             row = await self._find(session, kind, user_id, item_id)
             if row is not None:
+                if kind == "workouts":
+                    await self._untick(session, row)
                 await session.delete(row)
 
     async def weigh(self, user_id: str, day: date, kg: float | None) -> None:

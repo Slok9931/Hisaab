@@ -103,3 +103,52 @@ def test_private(app, client, me):  # noqa: F811
     assert refused.status_code == 403
     client.cookies.clear()
     assert client.get("/api/fitness").status_code == 401
+
+
+def test_ticks_the_gym_habit(app, me):  # noqa: F811
+    def add_habit(name, goal=1):
+        body = {"name": name, "icon": "sport", "colour": "orange", "goal": goal, "timezone": "UTC"}
+        response = me.post("/api/habits", json=body)
+        assert response.status_code == 201, response.text
+        return response.json()["id"]
+
+    def marks():
+        return {h["name"]: h["marks"] for h in me.get("/api/habits").json()}
+
+    def save(item, day=TODAY, exercises=(BENCH,)):
+        put(me, f"workouts/{item}", day=str(day), name="Push", exercises=list(exercises))
+
+    first, second, yesterday = uuid4().hex, uuid4().hex, TODAY - timedelta(days=1)
+    save(first)  # Without such a habit, it is only a workout.
+    add_habit("Gymkhana")
+    gym = add_habit("Morning gym", goal=2)
+    save(second, exercises=[{"name": "Squat", "sets": [{}]}])
+    assert marks()["Morning gym"] == {}  # Nothing was done yet.
+    save(second)
+    assert marks() == {"Gymkhana": {}, "Morning gym": {str(TODAY): 2}}
+
+    # Taken back by hand, it stays that way.
+    me.put(f"/api/habits/{gym}/marks", json={"marks": {str(TODAY): 0}})
+    save(second)
+    assert marks()["Morning gym"] == {}
+
+    save(second, day=yesterday)
+    assert marks()["Morning gym"] == {str(yesterday): 2}
+    save(first, day=yesterday)
+    me.delete(f"/api/fitness/workouts/{second}")
+    assert marks()["Morning gym"] == {str(yesterday): 2}  # The other one is still there.
+
+    # What was ticked by hand isn't the workout's to take back.
+    me.put(f"/api/habits/{gym}/marks", json={"marks": {str(TODAY): 2}})
+    save(second)
+    me.delete(f"/api/fitness/workouts/{second}")
+    me.delete(f"/api/fitness/workouts/{first}")
+    assert marks()["Morning gym"] == {str(TODAY): 2}
+
+
+def test_ticks_only_your_own_habit(app, me):  # noqa: F811
+    other = person(app, "other@example.com")
+    body = {"name": "Gym", "icon": "sport", "colour": "orange", "goal": 1, "timezone": "UTC"}
+    assert other.post("/api/habits", json=body).status_code == 201
+    put(me, f"workouts/{uuid4().hex}", day=str(TODAY), name="Push", exercises=[BENCH])
+    assert other.get("/api/habits").json()[0]["marks"] == {}

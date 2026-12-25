@@ -1,5 +1,5 @@
 import {
-  AlignLeft, Dumbbell, Scale, UtensilsCrossed, ArrowDown, ArrowLeftRight, ArrowUp, Award, Bell, BellOff, Bookmark, Briefcase, Building2, CirclePause, DoorOpen, CircleX, FileUser, Globe, Kanban, Laptop, Link, MapPin, MessagesSquare, Presentation, Send, Star, Users, ChartColumn, ChartPie, Coins, Delete, ReceiptText, Tag, Target, CalendarArrowUp,
+  AlignLeft, Cookie, Dumbbell, Scale, UtensilsCrossed, ArrowDown, ArrowLeftRight, ArrowUp, Award, Bell, BellOff, Bookmark, Briefcase, Building2, CirclePause, DoorOpen, CircleX, FileUser, Globe, Kanban, Laptop, Link, MapPin, MessagesSquare, Presentation, Send, Star, Users, ChartColumn, ChartPie, Coins, Delete, ReceiptText, Tag, Target, CalendarArrowUp,
   CalendarClock, CalendarDays, CalendarX, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert,
   CircleCheckBig, Clock, CodeXml, Copy, Download, Ellipsis, ExternalLink, FileText, Flag, FlagTriangleRight, Flame, Folder,
   FolderPlus, Forward, Image, Info, Layers, LayoutDashboard, ListTodo, LogOut, MessageCircle, Mic, Minus, Moon, Music, Newspaper, NotebookPen,
@@ -15,6 +15,9 @@ const icon = (Shape: LucideIcon) => () => <Shape size={20} strokeWidth={1.8} ari
 export const ChatIcon = icon(MessageCircle);
 export const FitnessIcon = icon(Dumbbell);
 export const ScaleIcon = icon(Scale);
+export const SnackIcon = icon(Cookie);
+export const BreakfastIcon = icon(Sunrise);
+export const DinnerIcon = icon(Moon);
 export const MealIcon = icon(UtensilsCrossed);
 export const AwardIcon = icon(Award);
 export const BookmarkIcon = icon(Bookmark);

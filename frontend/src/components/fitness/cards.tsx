@@ -1,12 +1,14 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
-  bestBefore, bestOf, countSets, doneSets, history, inWeek, lastDays, latestWeight, number, on, real, setName, totalOf, usedExercises, volume,
+  beats, bestBefore, bestOf, countSets, history, inWeek, lastDays, latestWeight, MEALS, number, on, quantityName, real, same, setName, STARTERS, totalOf, usedExercises, volume,
 } from "../../fitness";
 import { weekOf } from "../../jobs";
 import { addDays, dayName, toDate, today } from "../../tasks";
-import type { Fitness, FitnessGoals, Workout } from "../../types";
+import type { Fitness, FitnessGoals, Food, Meal, Routine, Workout } from "../../types";
 import { Card } from "../expenses/Overview";
-import { AwardIcon, CloseIcon, ExpandIcon, FitnessIcon, MealIcon, ScaleIcon, TargetIcon, TrendIcon } from "../Icons";
+import {
+  AwardIcon, BreakfastIcon, CloseIcon, DinnerIcon, EditIcon, ExpandIcon, FitnessIcon, MealIcon, PlayIcon, PlusIcon, ScaleIcon, SnackIcon, SunIcon, TargetIcon, TrendIcon,
+} from "../Icons";
 import { Popover, usePopover } from "../Popover";
 import { Options } from "../ui/Options";
 import { Bars, Trend, type Point } from "./charts";
@@ -14,26 +16,89 @@ import { NumberField } from "./NumberField";
 
 const DAYS = 14;
 const WEEKS = 12;
+/** So that a few bars at the end don't stand alone. */
+const FEWEST_WEEKS = 6;
 const plural = (n: number, one: string) => `${number(n, 0)} ${one}${n === 1 ? "" : "s"}`;
+
+const MACROS = [["protein", "Protein", 4, "c-blue"], ["carbs", "Carbs", 4, "c-yellow"], ["fat", "Fat", 9, "c-magenta"]] as const;
+const RING = 2 * Math.PI * 52;
 
 /** The numbers of a day next to the goals, if there are any. */
 export function Eaten({ total, goals }: { total: ReturnType<typeof totalOf>; goals: FitnessGoals }) {
   const left = goals.kcal === null ? null : goals.kcal - total.kcal;
+  const share = goals.kcal ? Math.min(total.kcal / goals.kcal, 1) : 0;
+  const parts = MACROS.map(([key, name, kcal, colour]) => ({ key, name, colour, grams: total[key], kcal: total[key] * kcal }));
+  const known = parts.some((p) => p.kcal > 0);
   return (
-    <div className="eaten summary">
-      <p className="hero">{number(total.kcal, 0)} <small>{goals.kcal ? `of ${number(goals.kcal, 0)} kcal` : "kcal"}</small></p>
-      {goals.kcal !== null && (
-        <>
-          <div className="meter-bar"><i style={{ width: `${Math.min((total.kcal / goals.kcal) * 100, 100)}%` }} /></div>
-          <p className="compare">{left! >= 0 ? `${number(left!, 0)} kcal left` : `${number(-left!, 0)} kcal over your goal`}</p>
-        </>
-      )}
-      <dl>
-        <div><dt>Protein</dt><dd>{number(total.protein, 0)}{goals.protein ? <em>/{goals.protein}</em> : ""} g</dd></div>
-        <div><dt>Carbs</dt><dd>{number(total.carbs, 0)} g</dd></div>
-        <div><dt>Fat</dt><dd>{number(total.fat, 0)} g</dd></div>
-      </dl>
+    <div className="eaten">
+      <div className="kcal-ring">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" />
+          {share > 0 && <circle className="filled" cx="60" cy="60" r="52" strokeDasharray={`${share * RING} ${RING}`} />}
+        </svg>
+        <p><strong>{number(total.kcal, 0)}</strong><small>{goals.kcal ? `of ${number(goals.kcal, 0)} kcal` : "kcal"}</small></p>
+      </div>
+      <div className="macros">
+        {left !== null && <p className="left"><b>{number(Math.abs(left), 0)} kcal</b> {left >= 0 ? "left" : "over your goal"}</p>}
+        <div className="macro-bar" title="Where the calories come from">{known ? parts.map((p) => p.kcal > 0 && <i key={p.key} className={p.colour} style={{ flexGrow: p.kcal }} />) : <i />}</div>
+        <dl>
+          {parts.map((p) => (
+            <div key={p.key} className={p.colour}><dt>{p.name}</dt><dd>{number(p.grams, 0)}{p.key === "protein" && goals.protein ? <em> / {goals.protein}</em> : ""} g</dd></div>
+          ))}
+        </dl>
+      </div>
     </div>
+  );
+}
+
+export const MEAL_LOOKS: Record<Meal, { icon: ReactNode; colour: string }> = {
+  breakfast: { icon: <BreakfastIcon />, colour: "c-yellow" },
+  lunch: { icon: <SunIcon />, colour: "c-orange" },
+  snack: { icon: <SnackIcon />, colour: "c-magenta" },
+  dinner: { icon: <DinnerIcon />, colour: "c-violet" },
+};
+
+/** The four meals of a day, to add to. */
+export function MealTiles({ eaten, onAdd }: { eaten: Food[]; onAdd: (meal: Meal) => void }) {
+  return (
+    <div className="meal-tiles">
+      {(Object.keys(MEALS) as Meal[]).map((meal) => {
+        const items = eaten.filter((f) => f.meal === meal).reverse();
+        return (
+          <button key={meal} onClick={() => onAdd(meal)} aria-label={`Add to ${MEALS[meal].toLowerCase()}`}>
+            <span className={`category-icon ${MEAL_LOOKS[meal].colour}`}>{MEAL_LOOKS[meal].icon}</span>
+            <PlusIcon />
+            <strong>{MEALS[meal]}</strong>
+            <small>{items.length ? <><b>{number(totalOf(items).kcal, 0)} kcal</b> {items.map((f) => f.name).join(", ")}</> : "Nothing yet"}</small>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** One meal, with everything in it. */
+export function MealCard({ meal, items, active, onAdd, onOpen }: { meal: Meal; items: Food[]; active?: string; onAdd: () => void; onOpen: (food: Food) => void }) {
+  const { icon, colour } = MEAL_LOOKS[meal];
+  return (
+    <section className="money-card meal-card" aria-label={MEALS[meal]}>
+      <header>
+        <h2><span className={`category-icon ${colour}`}>{icon}</span><span>{MEALS[meal]}<small>{items.length ? `${number(totalOf(items).kcal, 0)} kcal` : "Nothing yet"}</small></span></h2>
+        <button className="icon-button" aria-label={`Add to ${MEALS[meal].toLowerCase()}`} title="Add" onClick={onAdd}><PlusIcon /></button>
+      </header>
+      {items.length > 0 && (
+        <ul className="entries">
+          {items.map((f) => (
+            <li key={f.id}>
+              <button className={active === f.id ? "entry active" : "entry"} onClick={() => onOpen(f)}>
+                <span className="entry-text"><strong>{f.name}</strong><small>{[quantityName(f), f.protein && `${number(f.protein)} g protein`].filter(Boolean).join(" · ")}</small></span>
+                <span className="entry-amount">{number(f.kcal, 0)} kcal</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -83,8 +148,8 @@ export function WeightCard({ weights, onWeigh, chart }: { weights: Fitness["weig
 const weekTitle = (monday: string) => `${toDate(monday).toLocaleDateString([], { day: "numeric", month: "short" })} – ${toDate(addDays(monday, 6)).toLocaleDateString([], { day: "numeric", month: "short" })}`;
 
 export function WorkoutWeeks({ workouts }: { workouts: Workout[] }) {
-  const points = useMemo<Point[]>(() => Array.from({ length: WEEKS }, (_, i) => {
-    const monday = addDays(weekOf(today()), 7 * (i - WEEKS + 1));
+  const points = useMemo<Point[]>(() => Array.from({ length: WEEKS }, (_, i) => addDays(weekOf(today()), 7 * (i - WEEKS + 1))).filter((monday, i) =>
+    i >= WEEKS - FEWEST_WEEKS || workouts.some((w) => weekOf(w.day) <= monday)).map((monday) => {
     const done = inWeek(workouts, monday);
     const lifted = done.reduce((n, w) => n + volume(w), 0);
     return { day: monday, value: done.length, text: `${plural(done.length, "workout")}${lifted ? `, ${number(lifted, 0)} kg lifted` : ""}` };
@@ -124,30 +189,82 @@ export function ExerciseProgress({ workouts }: { workouts: Workout[] }) {
   );
 }
 
-/** "Bench press, Squat and 3 more". */
-const exerciseNames = (workout: Workout) => {
-  const names = workout.exercises.filter((e) => doneSets(e).length).map((e) => e.name);
-  return names.length > 3 ? `${names.slice(0, 2).join(", ")} and ${names.length - 2} more` : names.join(", ");
-};
+/** How many exercises of a workout to show in a list. */
+const SHOWN = 4;
+
 export function WorkoutRow({ workout, workouts, active, onOpen }: { workout: Workout; workouts: Workout[]; active?: boolean; onOpen: (workout: Workout) => void }) {
   const sets = countSets(workout);
   const lifted = volume(workout);
-  const records = useMemo(() => workout.exercises.filter((e) => {
+  const lines = useMemo(() => workout.exercises.flatMap((e) => {
     const [best, before] = [bestOf(e.sets), bestBefore(workouts, e.name, workout)];
-    return best && before && bestOf([before, best]) === best;
-  }).length, [workout, workouts]);
+    return best ? [{ name: e.name, best, record: !!before && beats(best, before) }] : [];
+  }), [workout, workouts]);
   return (
     <li>
-      <button className={active ? "entry active" : "entry"} onClick={() => onOpen(workout)}>
+      <button className={active ? "entry workout-row active" : "entry workout-row"} onClick={() => onOpen(workout)}>
         <span className="category-icon c-violet"><FitnessIcon /></span>
         <span className="entry-text">
           <strong>{workout.name}</strong>
-          <small>{sets ? exerciseNames(workout) : "Nothing noted yet"}</small>
-          {sets > 0 && <small>{plural(sets, "set")}{lifted > 0 && `, ${number(lifted, 0)} kg`}{records > 0 && <span className="records"><AwardIcon />{plural(records, "new best")}</span>}</small>}
+          <small>{dayName(workout.day)}{sets > 0 ? ` · ${plural(sets, "set")}${lifted > 0 ? ` · ${number(lifted, 0)} kg` : ""}` : " · Nothing noted yet"}</small>
         </span>
-        <span className="day-total">{dayName(workout.day)}</span>
+        {lines.length > 0 && (
+          <span className="lifts">
+            {lines.slice(0, SHOWN).map((l) => <span key={l.name} className={l.record ? "record" : ""} title={l.record ? "New best" : undefined}>{l.record && <AwardIcon />}<em>{l.name}</em> {setName(l.best)}{l.record && <span className="sr-only">, new best</span>}</span>)}
+            {lines.length > SHOWN && <span>+{lines.length - SHOWN}</span>}
+          </span>
+        )}
       </button>
     </li>
+  );
+}
+
+/** Routines to start from, the next one in turn first. Without any, some to begin with. */
+export function RoutineTiles({ routines, workouts, onStart, onEdit, onEmpty, onStarter }: {
+  /** In turn. */
+  routines: Routine[];
+  workouts: Workout[];
+  onStart: (routine: Routine) => void;
+  onEdit: (routine: Routine) => void;
+  onEmpty: () => void;
+  onStarter: (starter: Omit<Routine, "id">) => void;
+}) {
+  const names = (r: Pick<Routine, "exercises">) => r.exercises.map((e) => e.name).join(", ");
+  return (
+    <ul className="routine-tiles">
+      {routines.map((r, i) => {
+        const last = real(workouts).find((w) => same(w.name, r.name));
+        return (
+          <li key={r.id} className={i === 0 && routines.length > 1 ? "next" : ""}>
+            <button className="tile" onClick={() => onStart(r)} aria-label={`Start ${r.name}`}>
+              <span className="play"><PlayIcon /></span>
+              <strong>{r.name}</strong>
+              <small>{names(r)}</small>
+              <em>{i === 0 && routines.length > 1 ? "Next up" : last ? `Last: ${dayName(last.day)}` : "Not done yet"}</em>
+            </button>
+            <button className="icon-button" aria-label={`Edit ${r.name}`} title="Edit" onClick={() => onEdit(r)}><EditIcon /></button>
+          </li>
+        );
+      })}
+      {!routines.length && STARTERS.map((s) => (
+        <li key={s.name}><button className="tile" onClick={() => onStarter(s)} aria-label={`Add the routine ${s.name}`}><span className="play"><PlusIcon /></span><strong>{s.name}</strong><small>{names(s)}</small><em>Ready-made</em></button></li>
+      ))}
+      <li className="blank-tile"><button className="tile" onClick={onEmpty}><span className="play"><PlusIcon /></span><strong>Empty workout</strong><small>Add exercises as you go</small></button></li>
+    </ul>
+  );
+}
+
+/** This week in three numbers. */
+export function WeekNumbers({ workouts }: { workouts: Workout[] }) {
+  const done = inWeek(workouts, weekOf(today()));
+  return (
+    <Card title="This week" icon={<FitnessIcon />}>
+      <WeekStrip workouts={workouts} />
+      <div className="summary three"><dl>
+        <div><dt>Workouts</dt><dd>{done.length}</dd></div>
+        <div><dt>Sets</dt><dd>{done.reduce((n, w) => n + countSets(w), 0)}</dd></div>
+        <div><dt>Lifted</dt><dd>{number(done.reduce((n, w) => n + volume(w), 0), 0)} kg</dd></div>
+      </dl></div>
+    </Card>
   );
 }
 

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { beats, bestBefore, countSets, doneSets, emptySet, FIRST_WORKOUT_DAY, isDone, lastTime, number, setName, volume } from "../../fitness";
+import { beats, bestBefore, countSets, doneSets, emptySet, FIRST_WORKOUT_DAY, gymHabit, isDone, lastTime, number, routineOf, setName, volume } from "../../fitness";
+import { isDone as isTicked } from "../../habits";
 import { dayInSentence, dayName, today } from "../../tasks";
-import type { Exercise, Workout, WorkoutSet } from "../../types";
-import { AwardIcon, BookmarkIcon, CalendarIcon, CheckIcon, CloseIcon, MinusIcon, PlusIcon, TrashIcon } from "../Icons";
+import type { Exercise, Habit, Routine, Workout, WorkoutSet } from "../../types";
+import { AwardIcon, BookmarkIcon, CalendarIcon, CheckIcon, CloseIcon, DoneIcon, MinusIcon, PlusIcon, TrashIcon } from "../Icons";
 import { Popover, usePopover } from "../Popover";
 import { DayPicker } from "../ui/DayPicker";
 import { Growing } from "../ui/Growing";
@@ -72,15 +73,17 @@ function ExerciseCard({ exercise, workout, workouts, onChange, onRemove }: {
 }
 
 /** Notes a workout set by set. It is saved while you are at it. */
-export function WorkoutEditor({ start, isNew, workouts, onSave, onRemove, onSaveRoutine, onClose }: {
+export function WorkoutEditor({ start, isNew, workouts, routines, habits, onSave, onRemove, onSaveRoutine, onClose }: {
   start: Workout;
   isNew: boolean;
   workouts: Workout[];
+  routines: Routine[];
+  habits: Habit[];
   /** Resolves to whether it was saved. */
   onSave: (workout: Workout) => Promise<boolean>;
   onRemove?: () => void;
   /** Keeps its exercises as a routine. */
-  onSaveRoutine?: (workout: Workout) => void;
+  onSaveRoutine: (workout: Workout) => void;
   onClose: () => void;
 }) {
   const [form, setForm] = useState(start);
@@ -128,6 +131,8 @@ export function WorkoutEditor({ start, isNew, workouts, onSave, onRemove, onSave
 
   const sets = countSets(form);
   const lifted = volume(form);
+  const kind = routineOf(form, routines);
+  const gym = gymHabit(habits);
   return (
     <form className="editor workout-editor" onSubmit={(e) => { e.preventDefault(); onClose(); }} onKeyDown={(e) => {
       // On to the next field, rather than out of the workout.
@@ -147,6 +152,7 @@ export function WorkoutEditor({ start, isNew, workouts, onSave, onRemove, onSave
         <span>{sets ? `${sets} ${sets === 1 ? "set" : "sets"}${lifted ? `, ${number(lifted, 0)} kg` : ""}` : "No sets yet"}</span>
         <small role="status" className={state}>{{ "": "", saving: "Saving…", saved: "Saved", failed: "Not saved yet, trying again" }[state]}</small>
       </div>
+      {sets > 0 && gym && isTicked(gym, form.day) && <p className="habit-ticked"><DoneIcon />{gym.name} is ticked for {dayInSentence(form.day)}</p>}
       {days.anchor && (
         <Popover anchor={days.anchor} label="Day" onClose={days.close}>
           <div className="picker"><DayPicker value={form.day} min={FIRST_WORKOUT_DAY()} max={today()} onPick={(day) => { set({ day }); days.close(); }} /></div>
@@ -160,7 +166,9 @@ export function WorkoutEditor({ start, isNew, workouts, onSave, onRemove, onSave
       {!form.exercises.length && <p className="workout-empty">Add what you do, and note each set. Next time you see what you did {dayInSentence(form.day)}.</p>}
       <button type="button" className="add-exercise" {...adding.trigger} disabled={form.exercises.length >= 40}><PlusIcon />Add an exercise</button>
       <textarea className="workout-note" rows={2} value={form.note} maxLength={2000} placeholder="Note: how it felt, what to change" aria-label="Note" onChange={(e) => set({ note: e.target.value })} />
-      {onSaveRoutine && form.exercises.length > 0 && <button type="button" className="save-routine" onClick={() => onSaveRoutine(form)}><BookmarkIcon />Keep as a routine</button>}
+      {form.exercises.length > 0 && (kind?.alike
+        ? <p className="save-routine kept" role="status"><DoneIcon />Kept as the routine “{kind.routine.name}”</p>
+        : <button type="button" className="save-routine" onClick={() => onSaveRoutine(form)}><BookmarkIcon />{kind ? `Update the routine “${kind.routine.name}”` : "Keep as a routine"}</button>)}
       <div className="editor-actions">
         {onRemove && <button type="button" className="delete" aria-label="Delete workout" title="Delete workout" onClick={() => { removed.current = true; onRemove(); }}><TrashIcon /></button>}
         <button type="submit" className="primary-button"><CheckIcon />Done</button>

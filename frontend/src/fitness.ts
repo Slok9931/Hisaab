@@ -1,7 +1,7 @@
 import { FOODS, type KnownFood } from "./foods";
 import { weekOf } from "./jobs";
 import { addDays, today } from "./tasks";
-import type { Exercise, ExerciseKind, Fitness, Food, Macros, Meal, Routine, Workout, WorkoutSet } from "./types";
+import type { Exercise, ExerciseKind, Fitness, Food, Habit, Macros, Meal, Routine, Workout, WorkoutSet } from "./types";
 
 export const newId = () => crypto.randomUUID().replaceAll("-", "");
 /** As far back as the server keeps showing them. */
@@ -120,6 +120,18 @@ export const startFrom = (routine: Routine | null, day: string): Workout => ({
   id: newId(), day, name: routine?.name ?? "Workout", note: "",
   exercises: routine?.exercises.map(({ name, kind, sets }) => ({ name, kind, sets: Array.from({ length: sets }, emptySet) })) ?? [],
 });
+
+/** The exercises of a workout, as a routine has them. */
+export const planOf = (workout: Workout): Routine["exercises"] =>
+  workout.exercises.map(({ name, kind, sets }) => ({ name, kind, sets: Math.min(Math.max(sets.length, 1), 20) }));
+/** The routine a workout belongs to, by its name, and whether it is just like it. */
+export function routineOf(workout: Workout, routines: Routine[]) {
+  const routine = routines.find((r) => same(r.name, workout.name || "Workout"));
+  const text = (plan: Routine["exercises"]) => plan.map((e) => `${e.name}|${e.kind}|${e.sets}`).join("\n");
+  return routine && { routine, alike: text(routine.exercises) === text(planOf(workout)) };
+}
+/** The habit that a workout ticks. The server has the same rule, `GYM`. */
+export const gymHabit = (habits: Habit[]) => habits.find((h) => /\b(gym|work ?-?outs?)\b/i.test(h.name));
 
 // Food
 
