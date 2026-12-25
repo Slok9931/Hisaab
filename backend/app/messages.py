@@ -236,6 +236,14 @@ _TOPIC = re.compile(r"^\[Hisaab: (\w+)\]\n.*?\n\nMy message:\s*", re.DOTALL)
 SETUP = "[Hisaab: Setup]"
 
 
+_START = re.compile(r"/start(\s|$)")
+
+
+def is_start(text: str) -> bool:
+    """Whether this is how people begin with a bot. An invite link adds a code after it."""
+    return _START.match(text) is not None
+
+
 def has_topic(text: str) -> bool:
     return _TOPIC.match(text) is not None
 

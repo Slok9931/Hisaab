@@ -101,10 +101,11 @@ Your bot adds the stories, at any time. Each has a title, what happened, why it 
 from with a link, how important it is, a topic and its date. A notification arrives for every new one and
 opens it. Stories are new until you open them, and you can save them, filter by importance or topic, and search.
 
-The bot adds a story by writing a message in the chat that starts with `#news`. When someone first
-connects Telegram, Hisaab asks the bot once to add important news every day in that format (`INSTRUCTIONS`
-in `backend/app/news.py`). The chat doesn't show that message, but Telegram does. While notifications are on, stories are noticed with Hisaab
-closed, and any that came while the server was off are added when it is back (within the last 50 messages).
+The bot adds a story by writing a message in the chat that starts with `#news`. After someone's first
+`/start`, Hisaab asks the bot once to add important news every day in that format (`INSTRUCTIONS` in
+`backend/app/news.py`). The chat doesn't show that message, but Telegram does. While notifications are on,
+stories are noticed with Hisaab closed, and any that came while the server was off are added when it is
+back (within the last 50 messages).
 A story that is sent twice is added once.
 
 The newest 500 stories are kept, and saved ones for as long as you like.

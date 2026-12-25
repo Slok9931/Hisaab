@@ -54,7 +54,7 @@ export function readTopic(message: { text: string; entities?: Entity[] }) {
   };
 }
 
-/** What Hisaab tells the bot by itself when you connect, see INSTRUCTIONS in backend/app/news.py. */
+/** What Hisaab tells the bot by itself after your /start, see INSTRUCTIONS in backend/app/news.py. */
 const isSetup = (message: Message) => message.outgoing && message.text.startsWith("[Hisaab: Setup]");
 
 /** Leaves out what Hisaab told the bot by itself, also where the bot's answer quotes it. */

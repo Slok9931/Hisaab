@@ -3,10 +3,10 @@
 The bot adds a story by writing a message in the Telegram chat that starts with #news.
 """
 
+import asyncio
 import hashlib
 import logging
 import re
-from collections.abc import Awaitable, Callable
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal
 
@@ -20,17 +20,19 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.accounts import Base
 from app.auth import User, current_user, require_app_request
 from app.jobs import Day, Link
-from app.messages import SETUP
+from app.messages import SETUP, is_start
 from app.push import Pusher
 
 logger = logging.getLogger(__name__)
 
 MAX_STORIES = 500  # The oldest make room, except those that are saved.
 MAX_AN_HOUR = 60
+START_SECONDS = 5  # The bot answers /start before it is asked for news.
+JUST_STARTED = timedelta(minutes=10)  # A /start this recent counts when you connect.
 MAX_TITLE = 200
 MAX_TEXT = 5000
 
-# Sent to the bot once, when someone first connects Telegram.
+# Sent to the bot once, after someone's /start.
 INSTRUCTIONS = f"""{SETUP}
 You add news to my News page in Hisaab, https://hisaab-4s8i.onrender.com/#news. Every day, at any \
 time, add the important news there without waiting for me to ask. To add a story, send it as its \
@@ -335,20 +337,23 @@ class NewsStore:
         async with self._session.begin() as session:
             await session.merge(NewsLinkRow(user_id=user_id, read_up_to=message_id))
 
-    async def ask_bot(self, user_id: str, send: Callable[[str], Awaitable[int]]) -> None:
-        """Asks the bot for news every day, once per person. `send` returns the message's id."""
+    async def _ask_bot(self, user_id: str, gateway) -> None:
+        """Asks the bot for news every day, once per person."""
         async with self._session() as session:
             link = await session.get(NewsLinkRow, user_id)
         if link and link.asked_at:
             return
-        message_id = await send(INSTRUCTIONS)
+        await asyncio.sleep(START_SECONDS)
+        await gateway.send(INSTRUCTIONS)
         async with self._session.begin() as session:
-            link = await session.merge(NewsLinkRow(user_id=user_id, asked_at=datetime.now(UTC)))
-            if link.read_up_to is None:
-                link.read_up_to = message_id  # Its first stories may come before the chat is read.
+            await session.merge(NewsLinkRow(user_id=user_id, asked_at=datetime.now(UTC)))
 
     async def read_chat(self, user_id: str, gateway) -> None:
-        """Adds the stories the bot has written since the last time, also while this was off."""
+        """Looks at what is new since the last time, also from while this was off.
+
+        Adds the bot's stories. Your /start means that the bot has let you in, so it is asked for
+        news then.
+        """
         async with self._session() as session:
             link = await session.get(NewsLinkRow, user_id)
         messages, _ = await gateway.history(50)
@@ -357,10 +362,17 @@ class NewsStore:
         newest = max(m.id for m in messages)
         if link is None or link.read_up_to is None:
             # Only from now on. What is older has been read in the chat.
+            just_now = datetime.now(UTC) - JUST_STARTED
+            if any(m.outgoing and is_start(m.text) and m.sent_at > just_now for m in messages):
+                await self._ask_bot(user_id, gateway)
             return await self._read_up_to(user_id, newest)
         for message in sorted(messages, key=lambda m: m.id):
-            if message.id > link.read_up_to and not message.outgoing:
+            if message.id <= link.read_up_to:
+                continue
+            if not message.outgoing:
                 await self.add_from_chat(user_id, message.text, message.sent_at)
+            elif is_start(message.text):
+                await self._ask_bot(user_id, gateway)
         if newest > link.read_up_to:
             await self._read_up_to(user_id, newest)
 

@@ -17,7 +17,16 @@ from telethon.sessions import StringSession
 from app.accounts import Credentials
 from app.convert import audio_seconds, to_voice_note, video_details
 from app.failures import TelegramDisconnected
-from app.messages import SETUP, Media, Message, has_topic, summary, to_button, to_message
+from app.messages import (
+    SETUP,
+    Media,
+    Message,
+    has_topic,
+    is_start,
+    summary,
+    to_button,
+    to_message,
+)
 
 CHUNK = 512 * 1024
 UPLOAD_PART_KB = 512  # The most Telegram allows. Fewer round trips make uploads much faster.
@@ -94,6 +103,7 @@ class TelegramGateway:
 
         # For notifications
         self.on_news: Callable[[News], None] | None = None
+        self.on_start: Callable[[], None] | None = None  # when you send /start
         self.newest = 0  # the bot's newest message since connecting
         self.seen_up_to = 0  # the newest one you have read, here or in Telegram
         self.looked_at = -math.inf  # when you last looked at the chat
@@ -178,12 +188,17 @@ class TelegramGateway:
         else:
             return  # a service message, such as 'pinned a message'
         if raw.out:
+            self._began(text)
             return
         self.newest = max(self.newest, raw.id)
         if self.on_news:
             # Of several in a row, only the last is worth a notification.
             unseen = lambda: self.seen_up_to < raw.id == self.newest  # noqa: E731
             self.on_news(News("message", text, unseen))
+
+    def _began(self, text: str) -> None:
+        if self.on_start and is_start(text):
+            self.on_start()
 
     def _new_reactions(self, message_id: int, reactions: types.MessageReactions) -> list[str]:
         """Emoji the bot has just added. Telegram repeats all reactions on every change."""
@@ -379,15 +394,16 @@ class TelegramGateway:
     async def send(self, text: str, reply_to: int | None = None) -> Message:
         client = await self._connected()
         # parse_mode=None sends exactly what was typed, without Markdown rewriting.
-        return to_message(
-            await client.send_message(
-                self._peer,
-                text,
-                parse_mode=None,
-                reply_to=reply_to,
-                link_preview=not has_topic(text),  # The link to Hisaab isn't worth a picture.
-            )
+        sent = await client.send_message(
+            self._peer,
+            text,
+            parse_mode=None,
+            reply_to=reply_to,
+            # The link to Hisaab isn't worth a picture.
+            link_preview=not (has_topic(text) or text.startswith(SETUP)),
         )
+        self._began(text)  # Telegram doesn't always report what was sent from here.
+        return to_message(sent)
 
     async def send_file(
         self,

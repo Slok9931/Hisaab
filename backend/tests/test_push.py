@@ -14,11 +14,12 @@ from fastapi import HTTPException
 from telethon import errors, types
 
 from app import connections as module
+from app import news as news_module
 from app.accounts import AccountStore, Credentials
 from app.connections import Connections
 from app.failures import telegram
-from app.messages import Message
-from app.news import NewsStore
+from app.messages import Message, is_start
+from app.news import INSTRUCTIONS, NewsStore
 from app.push import Pusher
 from app.telegram import News, TelegramGateway
 from tests.conftest import HEADERS, sign_in
@@ -149,6 +150,15 @@ class Gateway:
     async def history(self, limit):
         return self.messages[-limit:], False
 
+    async def send(self, text):
+        self.messages.append(message(self.messages[-1].id + 1, text, outgoing=True))
+
+    def write(self, id, text):
+        """You send this, here or in Telegram."""
+        self.messages.append(message(id, text, outgoing=True))
+        if is_start(text):
+            self.on_start()
+
     def receive(self, id, text):
         self.newest = id
         self.messages.append(message(id, text))
@@ -261,6 +271,80 @@ def test_news_in_the_chat_goes_to_the_news_page(servers, posted, monkeypatch):
         assert len(posted.items) == 2
 
     servers(scenario)
+
+
+def test_the_bot_is_asked_for_news_once_after_start(servers, monkeypatch):
+    monkeypatch.setattr(news_module, "START_SECONDS", 0)
+    asked = lambda: [  # noqa: E731
+        m for gateway in Gateway.made for m in gateway.messages if m.text == INSTRUCTIONS
+    ]
+
+    async def scenario(store, server, _):
+        gateway = await server.gateway("me")
+        gateway.write(1, "Hello")
+        gateway.receive(2, "You need an invite")
+        await asyncio.sleep(0.1)
+        assert not asked()  # Connecting and writing aren't enough.
+        gateway.write(3, "/start invite-code")
+        await asyncio.sleep(0.1)
+        assert len(asked()) == 1
+        gateway.write(9, "/start")
+        await asyncio.sleep(0.1)
+        assert len(asked()) == 1
+
+    servers(scenario)
+
+
+@pytest.mark.parametrize(("minutes", "times"), [(2, 1), (60 * 24, 0)])
+def test_start_just_before_connecting_counts(servers, monkeypatch, minutes, times):
+    monkeypatch.setattr(news_module, "START_SECONDS", 0)
+    start = message(1, "/start", outgoing=True)
+    start.sent_at -= timedelta(minutes=minutes)
+    monkeypatch.setattr(Gateway, "waiting", [start])
+
+    async def scenario(store, server, _):
+        gateway = await server.gateway("me")
+        await asyncio.sleep(0.1)
+        assert sum(m.text == INSTRUCTIONS for m in gateway.messages) == times
+
+    servers(scenario)
+
+
+def test_start_while_hisaab_was_closed_counts(servers, monkeypatch):
+    monkeypatch.setattr(news_module, "START_SECONDS", 0)
+    monkeypatch.setattr(Gateway, "waiting", [message(1, "Hello", outgoing=True)])
+
+    async def scenario(store, server, _):
+        await server.gateway("me")
+        await asyncio.sleep(0.1)
+        await server.drop("me")
+        monkeypatch.setattr(
+            Gateway, "waiting", [*Gateway.waiting, message(2, "/start", outgoing=True)]
+        )
+        gateway = await server.gateway("me")
+        await asyncio.sleep(0.1)
+        assert [m.text for m in gateway.messages] == ["Hello", "/start", INSTRUCTIONS]
+
+    servers(scenario)
+
+
+def test_the_gateway_notices_start_from_telegram():
+    gateway = TelegramGateway(None, "instinct_telegram_bot")
+    gateway._peer = types.InputPeerUser(7, 0)
+    heard = []
+    gateway.on_start = lambda: heard.append(1)
+
+    async def write(text, out=True):
+        written = types.Message(1, types.PeerUser(7), datetime.now(UTC), text, out=out)
+        await gateway._on_update(types.UpdateNewMessage(written, 0, 0))
+
+    async def run():
+        for text in ("/started", "hi /start", "/start", "/start abc"):
+            await write(text)
+        await write("/start", out=False)
+
+    asyncio.run(run())
+    assert len(heard) == 2
 
 
 def test_a_lost_session_is_announced_once(servers, posted):
