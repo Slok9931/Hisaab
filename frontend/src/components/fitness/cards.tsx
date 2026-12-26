@@ -19,29 +19,46 @@ const FEWEST_WEEKS = 6;
 const plural = (n: number, one: string) => `${number(n, 0)} ${one}${n === 1 ? "" : "s"}`;
 
 const MACROS = [["protein", "Protein", 4, "c-blue"], ["carbs", "Carbs", 4, "c-yellow"], ["fat", "Fat", 9, "c-magenta"]] as const;
-const RING = 2 * Math.PI * 52;
+const RADIUS = 51;
+const AROUND = 2 * Math.PI * RADIUS;
+const GAP = 2.5;
 
-/** The numbers of a day next to the goals, if there are any. */
+/** What was eaten of the goal, as a circle that shows where the calories come from. */
 export function Eaten({ total, goals }: { total: ReturnType<typeof totalOf>; goals: FitnessGoals }) {
   const left = goals.kcal === null ? null : goals.kcal - total.kcal;
-  const share = goals.kcal ? Math.min(total.kcal / goals.kcal, 1) : 0;
   const parts = MACROS.map(([key, name, kcal, colour]) => ({ key, name, colour, grams: total[key], kcal: total[key] * kcal }));
-  const known = parts.some((p) => p.kcal > 0);
+  const known = parts.reduce((sum, p) => sum + p.kcal, 0);
+  // Labels round, so the parts are seldom exactly the whole. Only a real difference is worth showing.
+  const other = total.kcal - known > total.kcal * 0.1 ? total.kcal - known : 0;
+  const share = !total.kcal ? 0 : goals.kcal ? Math.min(total.kcal / goals.kcal, 1) : 1;
+  const arcs = [...parts, { key: "other", colour: "other", kcal: other }].filter((p) => p.kcal > 0);
+  let at = 0;
   return (
     <div className="eaten">
       <div className="kcal-ring">
         <svg viewBox="0 0 120 120" aria-hidden="true">
-          <circle cx="60" cy="60" r="52" />
-          {share > 0 && <circle className="filled" cx="60" cy="60" r="52" strokeDasharray={`${share * RING} ${RING}`} />}
+          <circle cx="60" cy="60" r={RADIUS} />
+          {arcs.map((p) => {
+            const long = (p.kcal / (known + other)) * share * AROUND;
+            const start = at;
+            at += long;
+            const gap = arcs.length > 1 ? GAP : 0;
+            return <circle key={p.key} className={`filled ${p.colour}`} cx="60" cy="60" r={RADIUS} strokeDasharray={`${Math.max(long - gap, 0.8)} ${AROUND}`} strokeDashoffset={-start} />;
+          })}
         </svg>
         <p><strong>{number(total.kcal, 0)}</strong><small>{goals.kcal ? `of ${number(goals.kcal, 0)} kcal` : "kcal"}</small></p>
       </div>
       <div className="macros">
-        {left !== null && <p className="left"><b>{number(Math.abs(left), 0)} kcal</b> {left >= 0 ? "left" : "over your goal"}</p>}
-        <div className="macro-bar" title="Where the calories come from">{known ? parts.map((p) => p.kcal > 0 && <i key={p.key} className={p.colour} style={{ flexGrow: p.kcal }} />) : <i />}</div>
+        {left !== null && <p className={left < 0 ? "left over" : "left"}><b>{number(Math.abs(left), 0)} kcal</b> {left >= 0 ? "left" : "over your goal"}</p>}
         <dl>
           {parts.map((p) => (
-            <div key={p.key} className={p.colour}><dt>{p.name}</dt><dd>{number(p.grams, 0)}{p.key === "protein" && goals.protein ? <em> / {goals.protein}</em> : ""} g</dd></div>
+            <div key={p.key} className={p.colour}>
+              <dt>{p.name}</dt>
+              <dd>
+                {number(p.grams, 0)} g
+                <small>{p.key === "protein" && goals.protein ? `of ${goals.protein}` : known ? `${Math.round((p.kcal / (known + other)) * 100)}%` : ""}</small>
+              </dd>
+            </div>
           ))}
         </dl>
       </div>

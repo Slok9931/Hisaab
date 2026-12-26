@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import update
 
 import app.notes as module
-from app.notes import NoteRow, read_content
+from app.notes import LINES, NoteRow, read_content, read_lines
 from tests.test_tasks import me, person  # noqa: F401
 
 
@@ -43,6 +43,58 @@ def test_plain_text_and_checks():
         block("paragraph", words("one"), {"type": "hardBreak"}, words("two")),
     )
     assert read_content(content) == ("Trees\nKnow DFS.\nRead\nSolve\na\nb\none\ntwo", 1, 2)
+
+
+def test_lines_keep_what_they_are():
+    def item(kind, *content, **attrs):
+        return block(kind, *content, **attrs)
+
+    def text(value):
+        return block("paragraph", words(value))
+
+    content = doc(
+        block("heading", words("Trees"), level=2),
+        block("paragraph"),
+        block(
+            "bulletList",
+            item("listItem", text("one"), block("bulletList", item("listItem", text("inner")))),
+        ),
+        block("orderedList", item("listItem", text("third")), start=3),
+        block("taskList", item("taskItem", text("Read"), checked=True), item("taskItem")),
+        block("blockquote", text("said")),
+        block("codeBlock", words("if x:\n  y")),
+        block("horizontalRule"),
+        block(
+            "table",
+            block("tableRow", block("tableHeader", text("a")), block("tableCell", text("b"))),
+        ),
+    )
+    found = [(x.kind, x.text, x.depth, x.number) for x in read_lines(content)]
+    assert found == [
+        ("heading", "Trees", 0, None),
+        ("bullet", "one", 0, None),
+        ("bullet", "inner", 1, None),
+        ("number", "third", 0, 3),
+        ("done", "Read", 0, None),
+        ("quote", "said", 0, None),
+        ("code", "if x:", 0, None),
+        ("code", "  y", 0, None),
+        ("rule", "", 0, None),
+        ("row", "a · b", 0, None),
+    ]
+    assert len(read_lines(doc(*[text("x")] * 50))) == LINES
+
+
+def test_older_notes_get_their_lines(app, client, me):  # noqa: F811
+    note = save(me, content=doc(block("heading", words("Trees"), level=1)))
+
+    async def forget():
+        async with app.state.store.sessions.begin() as session:
+            await session.execute(update(NoteRow).values(lines=None))
+
+    client.portal.call(forget)
+    assert me.get("/api/notes").json() == [note]
+    assert note["lines"] == [{"kind": "heading", "text": "Trees", "depth": 0, "number": None}]
 
 
 def test_write_change_and_read(me):  # noqa: F811

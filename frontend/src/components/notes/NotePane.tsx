@@ -7,7 +7,7 @@ import { editNote, settle } from "../../store/saver";
 import { dayName, timeName, toDay } from "../../tasks";
 import type { NoteFields, NoteSummary } from "../../types";
 import {
-  BackIcon, CheckIcon, CloseIcon, CopyIcon, DownloadIcon, MoreIcon, PaletteIcon, PinIcon, PlusIcon, PrintIcon, RetryIcon, TagIcon, TrashIcon, UnpinIcon, WarningIcon,
+  BackIcon, CheckIcon, CloseIcon, CopyIcon, DownloadIcon, MoreIcon, PaletteIcon, PinIcon, PlusIcon, PrintIcon, RetryIcon, TagIcon, TrashIcon, WarningIcon,
 } from "../Icons";
 import { Popover, usePopover } from "../Popover";
 import { COLOURS } from "../ui/CategoryIcon";
@@ -111,7 +111,7 @@ export function NotePane({ id, summary, labels, arrives, onClose, onDuplicate, o
           </>
         ) : note && (
           <>
-            <button className={pinned ? "icon-button on" : "icon-button"} aria-pressed={pinned} aria-label="Pin" title={pinned ? "Unpin" : "Pin"} onClick={() => change({ pinned: !pinned })}>{pinned ? <UnpinIcon /> : <PinIcon />}</button>
+            <button className={pinned ? "icon-button on" : "icon-button"} aria-pressed={pinned} aria-label="Pin" title={pinned ? "Unpin" : "Pin"} onClick={() => change({ pinned: !pinned })}><PinIcon /></button>
             <button className="icon-button wide-only" {...menu.trigger} onClick={openPart("labels")} aria-label="Labels" title="Labels"><TagIcon /></button>
             <button className="icon-button wide-only" {...menu.trigger} onClick={openPart("colour")} aria-label="Colour" title="Colour"><PaletteIcon /></button>
             <button className="icon-button" {...menu.trigger} onClick={openPart("menu")} aria-label="More" title="More"><MoreIcon /></button>

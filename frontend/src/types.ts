@@ -366,11 +366,20 @@ export interface Story {
 }
 
 /** A note without its text. */
+export interface NoteLine {
+  kind: "text" | "heading" | "bullet" | "number" | "todo" | "done" | "quote" | "code" | "row" | "rule";
+  text: string;
+  /** Lists inside lists. */
+  depth: number;
+  number: number | null;
+}
 export interface NoteSummary {
   id: string;
   title: string;
   /** How it starts, without formatting. */
   preview: string;
+  /** The same line by line, with what each is. The server makes them, so a new note has none until it is saved. */
+  lines: NoteLine[];
   /** Of its checklists: how many are done, of how many. */
   done: number;
   todo: number;

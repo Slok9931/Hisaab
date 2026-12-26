@@ -25,8 +25,11 @@ export interface NoteTools {
 function Words({ editor }: { editor: Editor }) {
   const { words, letters } = useEditorState({
     editor,
-    // An editor that was just closed has no counts any more.
-    selector: ({ editor: e }) => ({ words: (e.storage.characterCount?.words() ?? 0) as number, letters: (e.storage.characterCount?.characters() ?? 0) as number }),
+    // The editor's own counts are 0 until the first change.
+    selector: ({ editor: e }) => {
+      const text = e.state.doc.textBetween(0, e.state.doc.content.size, " ", " ");
+      return { words: text.split(/\s+/).filter(Boolean).length, letters: e.state.doc.textContent.length };
+    },
   });
   return <span title={`${letters} characters`}>{words === 1 ? "1 word" : `${words} words`}</span>;
 }

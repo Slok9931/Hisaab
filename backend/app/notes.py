@@ -7,7 +7,8 @@ for searching and previews, and otherwise keeps it as it is.
 import json
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Any
+from itertools import islice
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Request
 from pydantic import AfterValidator, BaseModel, Field
@@ -25,6 +26,8 @@ MAX_CONTENT = 500_000  # Characters, with the formatting.
 MAX_DEPTH = 60
 MAX_LABELS = 10
 PREVIEW = 280
+LINES = 12  # Of the preview with its formatting.
+LINE = 160
 TRASH_DAYS = 30
 
 
@@ -38,6 +41,8 @@ class NoteRow(Base):
     content: Mapped[str] = mapped_column(Text, default="")
     text: Mapped[str] = mapped_column(Text, default="")  # What it says, without formatting.
     preview: Mapped[str] = mapped_column(String(PREVIEW), default="")
+    # How it starts, line by line, see read_lines. None for notes from before there was this.
+    lines: Mapped[str | None] = mapped_column(Text)
     done: Mapped[int] = mapped_column(Integer, default=0)  # of its checklists
     todo: Mapped[int] = mapped_column(Integer, default=0)
     labels: Mapped[str] = mapped_column(Text, default="[]")
@@ -86,6 +91,70 @@ def read_content(content: dict) -> tuple[str, int, int]:
             done += bool((node.get("attrs") or {}).get("checked"))
     lines = (line.strip() for line in "".join(parts).replace("\x00", "").splitlines())
     return "\n".join(line for line in lines if line), done, total
+
+
+class Line(BaseModel):
+    kind: Literal[
+        "text", "heading", "bullet", "number", "todo", "done", "quote", "code", "row", "rule"
+    ]
+    text: str = ""
+    depth: int = 0  # Lists inside lists.
+    number: int | None = None
+
+
+_LISTS = {"bulletList", "orderedList", "taskList"}
+
+
+def _attrs(node: dict) -> dict:
+    attrs = node.get("attrs")
+    return attrs if isinstance(attrs, dict) else {}
+
+
+def _line(kind: str, text: str, **more: Any) -> Line | None:
+    text = text.replace("\x00", "")
+    text = text.rstrip() if kind == "code" else " ".join(text.split())
+    return Line(kind=kind, text=text[:LINE], **more) if text or kind == "rule" else None
+
+
+def _lines(nodes: list[dict], kind: str = "text", depth: int = 0) -> Iterator[Line | None]:
+    for node in nodes:
+        name, inside = node.get("type"), node.get("content", [])
+        if name in _LISTS:
+            first = _attrs(node).get("start")
+            for number, item in enumerate(inside, first if isinstance(first, int) else 1):
+                more = {"depth": min(depth, 3)}
+                if name == "bulletList":
+                    mark = "bullet"
+                elif name == "orderedList":
+                    mark, more["number"] = "number", number
+                else:
+                    mark = "done" if _attrs(item).get("checked") else "todo"
+                start, *rest = item.get("content", []) or [{}]
+                yield _line(mark, read_content(start)[0], **more)
+                yield from _lines(rest, kind, depth + 1)
+        elif name == "table":
+            for row in inside:
+                cells = (" ".join(read_content(c)[0].split()) for c in row.get("content", []))
+                yield _line("row", " · ".join(cell for cell in cells if cell))
+        elif name == "horizontalRule":
+            yield _line("rule", "")
+        elif name == "codeBlock":
+            code = "".join(str(part.get("text", "")) for part in inside)
+            yield from (_line("code", line) for line in code.splitlines())
+        elif name in _BLOCKS:
+            mark = "heading" if name == "heading" else kind
+            yield from (_line(mark, line) for line in read_content(node)[0].splitlines())
+        else:
+            yield from _lines(inside, "quote" if name == "blockquote" else kind, depth)
+
+
+def read_lines(content: dict) -> list[Line]:
+    """How a note starts, with what each line is, so that a preview can look like the note."""
+    return list(islice(filter(None, _lines(content.get("content", []))), LINES))
+
+
+def _dump(lines: list[Line]) -> str:
+    return json.dumps([x.model_dump(exclude_defaults=True) for x in lines], ensure_ascii=False)
 
 
 # Fields
@@ -148,6 +217,7 @@ class Summary(BaseModel):
     id: str
     title: str
     preview: str
+    lines: list[Line]
     done: int
     todo: int
     labels: list[str]
@@ -172,6 +242,7 @@ def to_summary(row: NoteRow) -> Summary:
         id=row.id,
         title=row.title,
         preview=row.preview,
+        lines=json.loads(row.lines or "[]"),
         done=row.done,
         todo=row.todo,
         labels=json.loads(row.labels),
@@ -195,6 +266,9 @@ class NoteStore:
             await session.execute(
                 delete(NoteRow).where(NoteRow.user_id == user_id, NoteRow.trashed_at < old)
             )
+            old_ones = select(NoteRow).where(NoteRow.user_id == user_id, NoteRow.lines.is_(None))
+            for row in await session.scalars(old_ones):
+                row.lines = _dump(read_lines(json.loads(row.content)))
             rows = await session.scalars(
                 select(NoteRow)
                 .where(NoteRow.user_id == user_id)
@@ -258,6 +332,7 @@ class NoteStore:
                 row.content = json.dumps(change["content"], ensure_ascii=False)
                 row.text, row.done, row.todo = text, done, todo
                 row.preview = text[:PREVIEW]
+                row.lines = _dump(read_lines(change["content"]))
             if "labels" in change:
                 row.labels = json.dumps(change["labels"], ensure_ascii=False)
             for name in ("title", "colour", "pinned"):

@@ -1,6 +1,6 @@
 import type { Entity, Message } from "./types";
 
-export type TopicId = "task" | "expense" | "job" | "note";
+export type TopicId = "task" | "expense" | "job" | "note" | "gym" | "diet";
 
 /** Where the bot finds Hisaab. Always the live site, because the bot can't open one on your own computer. */
 const SITE = "https://hisaab-4s8i.onrender.com/";
@@ -29,6 +29,16 @@ export const TOPICS: Record<TopicId, { name: string; placeholder: string; prompt
     name: "Note",
     placeholder: "What to write down?",
     prompt: onSite("notes", "my notes"),
+  },
+  gym: {
+    name: "Gym",
+    placeholder: "What did you train?",
+    prompt: onSite("fitness/workouts", "my workouts and gym routines"),
+  },
+  diet: {
+    name: "Diet",
+    placeholder: "What did you eat?",
+    prompt: onSite("fitness/food", "my meals and their calories"),
   },
 };
 export const TOPIC_IDS = Object.keys(TOPICS) as TopicId[];

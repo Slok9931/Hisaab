@@ -1,4 +1,4 @@
-import type { NoteDoc, NoteFields, NoteSummary } from "./types";
+import type { NoteDoc, NoteFields, NoteLine, NoteSummary } from "./types";
 
 export const EMPTY: NoteDoc = { type: "doc", content: [{ type: "paragraph" }] };
 const PREVIEW = 280;
@@ -35,11 +35,18 @@ export function applyChange(note: NoteSummary, { content, trashed, ...fields }: 
 }
 
 export const blankNote = (id: string): NoteSummary => ({
-  id, title: "", preview: "", done: 0, todo: 0, labels: [], colour: null, pinned: false, version: 0,
+  id, title: "", preview: "", lines: [], done: 0, todo: 0, labels: [], colour: null, pinned: false, version: 0,
   created_at: new Date().toISOString(), edited_at: new Date().toISOString(), trashed_at: null,
 });
 
 export const nameOf = (note: Pick<NoteSummary, "title" | "preview">) => note.title || note.preview.split("\n")[0] || "Empty note";
+
+/** What a card shows under the name. Without a title, the first line is already up there. */
+export function linesOf(note: NoteSummary): NoteLine[] {
+  const lines = note.lines.length || !note.preview ? note.lines
+    : note.preview.split("\n").map((text): NoteLine => ({ kind: "text", text, depth: 0, number: null }));
+  return note.title ? lines : lines.slice(lines.findIndex((line) => line.text) + 1);
+}
 
 export const ORDERS = { edited: "Last changed", created: "Newest", title: "By title" };
 export type Order = keyof typeof ORDERS;

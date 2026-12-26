@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect } from "react";
 import { api, ApiError } from "../api";
+import { clearDrafts } from "../drafts";
 import { NOTIFICATIONS_KEY, stopPush } from "../push";
 import { useAppDispatch, useAppSelector } from "../store";
 import { allSaved } from "../store/saver";
@@ -21,10 +22,11 @@ export function useSession() {
 
   useEffect(() => void load(), [load]);
 
-  const wasIn = useRef(false);
+  // The next person here shouldn't see what you were writing.
   useEffect(() => {
-    if (session.status === "signedOut" && wasIn.current) sessionStorage.clear(); // unsent text
-    wasIn.current = session.status === "signedIn";
+    if (session.status !== "signedOut") return;
+    sessionStorage.clear();
+    clearDrafts();
   }, [session.status]);
 
   const logout = useCallback(async () => {

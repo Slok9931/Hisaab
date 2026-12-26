@@ -41,7 +41,7 @@ Opening the chat marks Instinct's messages as read in Telegram.
 Once deployed, you can install it on a phone: open the site and choose **Add to Home Screen**
 (Safari's Share menu, or Chrome's menu).
 
-**Task**, **Expense**, **Job** and **Note** above the message box say what a message is about. Hisaab then puts
+**Task**, **Expense**, **Job**, **Note**, **Gym** and **Diet** in the message box say what a message is about. Hisaab then puts
 instructions for the bot in front of it: use this site for it, now and in the future. The chat shows only a label
 and your own words, and pressing the label shows the instructions. They are in `frontend/src/topics.ts`.
 
