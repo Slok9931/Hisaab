@@ -3,10 +3,11 @@
 import logging
 
 from authlib.integrations.starlette_client import OAuth, OAuthError
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+from app.accounts import AccountStore
 from app.config import Settings
 
 logger = logging.getLogger(__name__)
@@ -84,10 +85,32 @@ async def me(user: User = Depends(current_user)) -> User:
     return user
 
 
+class Leaving(BaseModel):
+    device: str | None = Field(None, max_length=2000)  # the address of its notifications
+
+
+async def forget_device(store: AccountStore, user_id: str, device: str) -> None:
+    try:
+        await store.remove_device(user_id, device)
+    except Exception as error:  # The browser stops them by itself as well.
+        logger.warning("Could not forget a device: %s", type(error).__name__)
+
+
 @router.post("/logout", status_code=204, dependencies=[Depends(require_app_request)])
-async def logout(request: Request, response: Response) -> None:
+async def logout(request: Request, later: BackgroundTasks, body: Leaving | None = None) -> None:
+    """Answers at once, as someone is waiting. The rest is done afterwards."""
+    user = request.session.get("user")
+    if user and user.get("id") and body and body.device:
+        later.add_task(forget_device, request.app.state.store, user["id"], body.device)
     request.session.clear()
-    # Photos and files are cached privately; don't leave them for the next person here.
+
+
+@router.post("/clear-cache", status_code=204, dependencies=[Depends(require_app_request)])
+async def clear_cache(response: Response) -> None:
+    """Photos and files are cached privately; don't leave them for the next person here.
+
+    Apart from signing out, as browsers can take seconds for this and hold the answer back.
+    """
     response.headers["Clear-Site-Data"] = '"cache"'
 
 
@@ -96,11 +119,8 @@ class Deleted(BaseModel):
 
 
 @router.delete("/account", dependencies=[Depends(require_app_request)])
-async def delete_account(
-    request: Request, response: Response, user: User = Depends(current_user)
-) -> Deleted:
+async def delete_account(request: Request, user: User = Depends(current_user)) -> Deleted:
     """Deletes everything about this person. Signing in again starts with an empty account."""
     ended = await request.app.state.connections.delete_everything(user.id)
     request.session.clear()
-    response.headers["Clear-Site-Data"] = '"cache"'
     return Deleted(session_ended=ended)

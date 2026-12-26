@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { during } from "../activity";
 import { api, errorMessage } from "../api";
-import { stopPush } from "../push";
+import { leavePush } from "../push";
 import { useAppDispatch } from "../store";
 import { allSaved } from "../store/saver";
 import { unsaved } from "../store/unsaved";
@@ -18,7 +18,8 @@ export function useDeleteAccount(onProblem: (message: string) => void) {
       const { session_ended } = await during("Deleting everything", api.deleteAccount());
       for (const { timer } of unsaved.values()) clearTimeout(timer); // Nothing is worth asking to stay for.
       unsaved.clear();
-      await stopPush().catch(() => undefined); // The server has forgotten this browser already.
+      await leavePush().catch(() => undefined); // The server has forgotten this browser already.
+      api.clearCache();
       sessionStorage.clear();
       Object.keys(localStorage).filter((key) => key.startsWith("hisaab:") && !key.startsWith("hisaab:theme")).forEach((key) => localStorage.removeItem(key));
       location.replace(`/?deleted=${session_ended ? "all" : "session"}`); // Loads anew, so that nothing stays in memory.

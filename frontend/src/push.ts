@@ -11,6 +11,7 @@ const toBase64Url = (buffer: ArrayBuffer) =>
 
 /** Registers this browser. Safe to repeat, and doing so repairs a lost registration. */
 export async function startPush() {
+  await leaving;
   await navigator.serviceWorker.register("/sw.js");
   const { pushManager } = await navigator.serviceWorker.ready;
   const { key } = await api.push.key();
@@ -24,10 +25,24 @@ export async function startPush() {
   await api.push.add(subscription.toJSON());
 }
 
-export async function stopPush() {
-  if (!pushSupported) return;
+async function current() {
+  if (!pushSupported) return null;
   const registration = await navigator.serviceWorker.getRegistration();
-  const subscription = await registration?.pushManager.getSubscription();
+  return registration?.pushManager.getSubscription();
+}
+
+/** The last sign-out, which may still be stopping the notifications. */
+let leaving: Promise<unknown> = Promise.resolve();
+
+/** For signing out: stops them without waiting, as the browser asks its maker's servers. Returns what the server has to forget. */
+export async function leavePush() {
+  const subscription = await current();
+  if (subscription) leaving = subscription.unsubscribe().catch(() => undefined);
+  return subscription?.endpoint;
+}
+
+export async function stopPush() {
+  const subscription = await current();
   if (!subscription) return;
   // This alone stops them, even if the server can't be told.
   await subscription.unsubscribe();

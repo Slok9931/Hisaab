@@ -80,7 +80,9 @@ function upload(
 
 export const api = {
   me: () => request<User>("/auth/me"),
-  logout: () => send<void>("POST", "/auth/logout"),
+  logout: (device?: string) => send<void>("POST", "/auth/logout", { device }),
+  /** Photos and files the browser has kept. Can take seconds, so nobody waits for it, and it goes on after you leave. */
+  clearCache: () => void request<void>("/auth/clear-cache", { method: "POST", keepalive: true }).catch(() => undefined),
   /** Everything about you, for good. */
   deleteAccount: () => send<{ session_ended: boolean }>("DELETE", "/auth/account"),
   telegram: {

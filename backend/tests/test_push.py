@@ -122,6 +122,29 @@ def test_a_device_that_turned_them_off_is_forgotten(client, posted):
     assert len(posted.items) == 1
 
 
+def test_signing_out_forgets_this_device_only(client, posted):
+    sign_in(client)
+    phone, laptop = Browser(), Browser()
+    laptop.subscription["endpoint"] += "-laptop"
+    for browser in (phone, laptop):
+        client.post("/api/push/devices", json=browser.subscription, headers=HEADERS)
+    leaving = {"device": phone.subscription["endpoint"]}
+    left = client.post("/api/auth/logout", json=leaving, headers=HEADERS)
+    assert left.status_code == 204
+    assert "clear-site-data" not in left.headers  # It would hold up the answer.
+    assert client.get("/api/auth/me").status_code == 401
+    # Without a session it does nothing.
+    leaving = {"device": laptop.subscription["endpoint"]}
+    assert client.post("/api/auth/logout", json=leaving, headers=HEADERS).status_code == 204
+
+    cleared = client.post("/api/auth/clear-cache", headers=HEADERS)
+    assert cleared.headers["clear-site-data"] == '"cache"'
+
+    sign_in(client)
+    assert client.post("/api/push/test", headers=HEADERS).status_code == 204
+    assert [url for url, *_ in posted.items] == [laptop.subscription["endpoint"]]
+
+
 # Noticing new messages
 
 
