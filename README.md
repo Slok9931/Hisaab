@@ -54,8 +54,9 @@ and news. The store lives only in memory: nothing of it is saved on the device, 
 
 ## Dashboard
 
-Everything at a glance, and the page Hisaab opens with. On phones it is called **Home**; Jobs, Notes and Settings are behind
-**More** in the bar at the bottom.
+Everything at a glance, and the page Hisaab opens with. On phones it is called **Home**. The bar at the bottom
+has five pages and **More** the rest; **Settings > Bottom bar** (or **More > Change this bar**) sets which, and their order. When something new waits on a page behind **More**, the red dot is on **More**.
+Each phone remembers its own choice.
 
 - **Your week in review,** on top: what you spent against the week before and on what, how many applications went out and
   how many companies came back, how each portal has worked out, habits kept, tasks done, and what is due next (see below)

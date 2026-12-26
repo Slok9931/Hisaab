@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { BarSettings } from "../components/BarSettings";
 import {
-  BellIcon, CloseIcon, CodeIcon, ForwardIcon, InfoIcon, LogoutIcon, NotebookIcon, PaletteIcon, PersonIcon, ShieldIcon, TrashIcon,
+  BellIcon, CloseIcon, CodeIcon, ForwardIcon, InfoIcon, LogoutIcon, NotebookIcon, OptionsIcon, PaletteIcon, PersonIcon, ShieldIcon, TrashIcon,
 } from "../components/Icons";
 import { NotificationsItem } from "../components/NotificationsItem";
 import { ReviewSettings } from "../components/ReviewSettings";
@@ -11,13 +12,21 @@ import { useConfirm } from "../components/ui/Confirm";
 import { useDeleteAccount } from "../hooks/useDeleteAccount";
 import type { User } from "../types";
 
-export function SettingsPage({ user, connect, onLogout }: {
+export function SettingsPage({ user, part, connect, onLogout }: {
   user: User;
+  /** "bar" goes straight to the choice of pages for the bottom bar. */
+  part: string | null;
   /** Whether Telegram isn't connected yet. */
   connect: boolean;
   onLogout: () => void;
 }) {
   const [problem, setProblem] = useState<string | null>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (part !== "bar") return;
+    bar.current?.scrollIntoView({ block: "start" });
+    location.replace("#settings"); // So that asking again goes there again.
+  }, [part]);
   const confirm = useConfirm();
   const { deleting, deleteAccount } = useDeleteAccount(setProblem);
   const askToDelete = async () => {
@@ -54,6 +63,11 @@ export function SettingsPage({ user, connect, onLogout }: {
           </div>
 
           <div>
+            <div className="bar-settings" ref={bar}>
+              <h2><OptionsIcon /> Bottom bar</h2>
+              <section className="settings-card"><BarSettings /></section>
+            </div>
+
             <h2><BellIcon /> Alerts</h2>
             <section className="settings-card menu-items plain-menu">
               <NotificationsItem onProblem={setProblem} />

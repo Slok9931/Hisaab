@@ -66,11 +66,11 @@ function Home({ user, onLogout }: {
           {page === "dashboard" ? (
             <DashboardPage user={user} unread={unread} />
           ) : page === "settings" ? (
-            <SettingsPage user={user} connect={!!status && !connected} onLogout={onLogout} />
+            <SettingsPage user={user} part={id} connect={!!status && !connected} onLogout={onLogout} />
           ) : page === "expenses" ? (
             <ExpensesPage />
           ) : page === "fitness" ? (
-            <FitnessPage />
+            <FitnessPage part={id} />
           ) : page === "jobs" ? (
             <JobsPage openId={id} />
           ) : page === "news" ? (

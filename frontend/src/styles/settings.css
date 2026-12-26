@@ -60,3 +60,24 @@
   .settings .menu-items > * { padding: 14px 12px; font-size: 16px; }
   .themes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* Which pages the bar at the bottom of phones has */
+.bar-settings { scroll-margin-top: 10px; }
+.bar-settings h3 { justify-content: space-between; margin: 14px 4px 4px; }
+.bar-settings h3:first-child { margin-top: 0; }
+.bar-settings h3 span { font-weight: 500; font-variant-numeric: tabular-nums; }
+.bar-pages { margin: 0; padding: 0; list-style: none; }
+.bar-pages li { display: flex; align-items: center; min-height: 50px; padding-left: 4px; }
+.bar-pages li + li { border-top: 1px solid var(--line); }
+.bar-pages li > svg { flex: none; width: 21px; height: 21px; margin-right: 13px; color: var(--accent); }
+.bar-pages strong { flex: 1; min-width: 0; font-size: 16px; font-weight: 550; }
+.bar-pages .icon-button { width: 44px; height: 44px; }
+.bar-pages .icon-button:disabled { opacity: 0.3; }
+.bar-up svg { rotate: 180deg; }
+.bar-pages .bar-out svg { color: var(--danger); }
+.bar-pages .bar-in svg { color: var(--accent); }
+.bar-hint { margin: 0 4px 4px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.bar-reset { display: flex; align-items: center; gap: 7px; margin: 10px 0 0 4px; }
+.bar-reset svg { width: 17px; height: 17px; }
+.more-pages .change-bar { margin-top: 5px; border-top: 1px solid var(--line); border-radius: 0 0 11px 11px; color: var(--muted); }
+@media (min-width: 821px) { .bar-settings { display: none; } }

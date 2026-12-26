@@ -1,24 +1,23 @@
 import type { ReactNode } from "react";
+import { useBar, type Page } from "../bar";
 import type { Route } from "../hooks/useRoute";
 import type { User } from "../types";
 import {
-  BriefcaseIcon, ChatIcon, DashboardIcon, FitnessIcon, LogoutIcon, MoreIcon, NewsIcon, NotebookIcon, SettingsIcon, TasksIcon, WalletIcon,
+  BriefcaseIcon, ChatIcon, DashboardIcon, FitnessIcon, LogoutIcon, MoreIcon, NewsIcon, NotebookIcon, OptionsIcon, SettingsIcon, TasksIcon, WalletIcon,
 } from "./Icons";
 import { Logo } from "./Logo";
 import { Popover, usePopover } from "./Popover";
 
-/** On phones, only this many fit next to each other. The others are behind More. */
-const IN_BAR = 5;
-const PAGES = [
-  { page: "dashboard", label: "Dashboard", icon: <DashboardIcon /> },
-  { page: "chat", label: "Chat", icon: <ChatIcon /> },
-  { page: "tasks", label: "Tasks", icon: <TasksIcon /> },
-  { page: "expenses", label: "Expenses", icon: <WalletIcon /> },
-  { page: "news", label: "News", icon: <NewsIcon /> },
-  { page: "fitness", label: "Fitness", icon: <FitnessIcon /> },
-  { page: "jobs", label: "Jobs", icon: <BriefcaseIcon /> },
-  { page: "notes", label: "Notes", icon: <NotebookIcon /> },
-  { page: "settings", label: "Settings", icon: <SettingsIcon /> },
+export const PAGES: { page: Page; label: string; short: string; icon: ReactNode }[] = [
+  { page: "dashboard", label: "Dashboard", short: "Home", icon: <DashboardIcon /> },
+  { page: "chat", label: "Chat", short: "Chat", icon: <ChatIcon /> },
+  { page: "tasks", label: "Tasks", short: "Tasks", icon: <TasksIcon /> },
+  { page: "expenses", label: "Expenses", short: "Expenses", icon: <WalletIcon /> },
+  { page: "news", label: "News", short: "News", icon: <NewsIcon /> },
+  { page: "fitness", label: "Fitness", short: "Fitness", icon: <FitnessIcon /> },
+  { page: "jobs", label: "Jobs", short: "Jobs", icon: <BriefcaseIcon /> },
+  { page: "notes", label: "Notes", short: "Notes", icon: <NotebookIcon /> },
+  { page: "settings", label: "Settings", short: "Settings", icon: <SettingsIcon /> },
 ];
 
 /** A page's icon, with a dot when something new is waiting there. */
@@ -37,24 +36,26 @@ export type Waiting = Partial<Record<string, string>>;
 /** The bar at the bottom of the screen on phones. */
 export function TabBar({ page, waiting }: { page: Route["page"]; waiting: Waiting }) {
   const more = usePopover();
-  const others = PAGES.slice(IN_BAR);
+  const { pages } = useBar();
+  const others = PAGES.filter((item) => !pages.includes(item.page));
   const current = others.find((item) => item.page === page);
   return (
     <nav className="tab-bar" aria-label="Main">
-      {PAGES.slice(0, IN_BAR).map((item) => (
+      {pages.map((name) => PAGES.find((item) => item.page === name)!).map((item) => (
         <a key={item.page} href={`#${item.page}`} aria-current={item.page === page ? "page" : undefined}>
-          <PageIcon icon={item.icon} dot={waiting[item.page]} /> {item.page === "dashboard" ? "Home" : item.label}
+          <PageIcon icon={item.icon} dot={waiting[item.page]} /> {item.short}
         </a>
       ))}
       <button {...more.trigger} aria-current={current ? "page" : undefined}>
-        <PageIcon icon={current?.icon ?? <MoreIcon />} dot={others.map((item) => waiting[item.page]).find(Boolean)} /> {current?.label ?? "More"}
+        <PageIcon icon={current?.icon ?? <MoreIcon />} dot={others.map((item) => waiting[item.page]).find(Boolean)} /> {current?.short ?? "More"}
       </button>
       {more.anchor && (
         <Popover anchor={more.anchor} label="More pages" onClose={more.close}>
           <div className="menu-items plain-menu more-pages">
             {others.map((item) => (
-              <a key={item.page} href={`#${item.page}`} aria-current={item.page === page ? "page" : undefined} onClick={more.close}><PageIcon icon={item.icon} dot={waiting[item.page]} /> {item.label}</a>
+              <a key={item.page} href={`#${item.page}`} aria-current={item.page === page ? "page" : undefined} onClick={more.close}><PageIcon icon={item.icon} dot={waiting[item.page]} /> {item.short}</a>
             ))}
+            <a className="change-bar" href="#settings/bar" onClick={more.close}><OptionsIcon /> Change this bar</a>
           </div>
         </Popover>
       )}
