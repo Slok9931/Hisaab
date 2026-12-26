@@ -1,23 +1,22 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../api";
-import { Logo } from "../components/Logo";
+import { isTouch } from "../device";
+import { ChatIcon } from "../components/Icons";
 import { PhoneField } from "../components/ui/PhoneField";
 import { BOT_USERNAME } from "../hooks/useBot";
-import type { TelegramStatus, User } from "../types";
+import type { TelegramStatus } from "../types";
 
 const STEPS = ["Your details", "Login code"];
 
 interface Props {
-  user: User;
   status: TelegramStatus;
   message: string | null;
   run: (step: () => Promise<TelegramStatus>) => Promise<void>;
   onDisconnect: () => Promise<void>;
-  onLogout: () => void;
 }
 
-/** Walks someone through connecting their own Telegram account. */
-export function ConnectPage({ user, status, message, run, onDisconnect, onLogout }: Props) {
+/** Stands where the chat will be, and connects your own Telegram account. Only the chat needs that. */
+export function ConnectPage({ status, message, run, onDisconnect }: Props) {
   const [busy, setBusy] = useState(false);
   const { step } = status;
   const current = step === "credentials" ? 0 : 1;
@@ -51,19 +50,7 @@ export function ConnectPage({ user, status, message, run, onDisconnect, onLogout
   return (
     <main className="connect">
       <div className="connect-card">
-        <header>
-          <Logo size={44} />
-          <span>{user.email}</span>
-          <nav aria-label="Pages">
-            <a className="text-button" href="#dashboard">Dashboard</a>
-            <a className="text-button" href="#tasks">Tasks</a>
-            <a className="text-button" href="#expenses">Expenses</a>
-            <a className="text-button" href="#jobs">Jobs</a>
-            <a className="text-button" href="#news">News</a>
-            <a className="text-button" href="#notes">Notes</a>
-          </nav>
-          <button className="text-button" onClick={onLogout}>Sign out</button>
-        </header>
+        <span className="connect-icon"><ChatIcon /></span>
         <ol className="steps" aria-label="Progress">
           {STEPS.map((name, i) => (
             <li key={name} className={i <= current ? "done" : ""} aria-current={i === current ? "step" : undefined}>
@@ -80,13 +67,14 @@ export function ConnectPage({ user, status, message, run, onDisconnect, onLogout
             phone: text(form, "phone"),
           }))}>
             <h1>Connect your Telegram</h1>
+            <p>Chat with Instinct right here, and let it add things for you. Only the chat needs this: everything else in Hisaab works without it.</p>
             <ol className="how-to">
               <li>Open <a href="https://my.telegram.org" target="_blank" rel="noreferrer noopener">my.telegram.org</a> and sign in.</li>
               <li>Choose <strong>API development tools</strong> and create an app. Any name works.</li>
               <li>Copy the API ID and hash here.</li>
             </ol>
             <label>API ID
-              <input name="api_id" inputMode="numeric" pattern="[0-9]+" required autoFocus autoComplete="off" title="Numbers only" />
+              <input name="api_id" inputMode="numeric" pattern="[0-9]+" required autoFocus={!isTouch()} autoComplete="off" title="Numbers only" />
             </label>
             <label>API hash
               <input name="api_hash" type="password" required autoComplete="off" spellCheck={false} />

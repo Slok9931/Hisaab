@@ -22,16 +22,16 @@ export function LoginPage() {
       <section className="login-panel">
         <div className="brand"><Logo size={36} /> <span>Hisaab <span lang="hi">हिसाब</span><small>Not in Qitaab</small></span></div>
         <div className="login-card">
-          <h1>Money, jobs and days, in one chat</h1>
-          <p>Tell the Instinct bot what happened. It keeps the hisaab, so you don't have to.</p>
+          <h1>Money, jobs and days, in one place</h1>
+          <p>Your tasks, expenses, workouts, applications and notes. Add them yourself, or tell the Instinct bot and it keeps the hisaab.</p>
           {error && <p className="notice" role="alert">{error}</p>}
           <a className="google-button" href="/api/auth/login"><GoogleIcon /> Continue with Google</a>
-          <small>Next, you'll connect your own Telegram account.</small>
+          <small>Telegram is only for the chat. You can connect it later, or not at all.</small>
         </div>
         <footer className="login-about">
           <p>
-            Hisaab is a personal, open-source project. It connects to your Telegram account so you can
-            chat with the Instinct bot here. It isn't made by or affiliated with Telegram or Google.
+            Hisaab is a personal, open-source project. If you connect your Telegram account,
+            you can chat with the Instinct bot here. It isn't made by or affiliated with Telegram or Google.
           </p>
           <nav aria-label="About Hisaab">
             <a href="/privacy.html">Privacy</a>

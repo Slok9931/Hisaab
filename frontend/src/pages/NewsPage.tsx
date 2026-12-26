@@ -105,7 +105,7 @@ export function NewsPage({ openId }: { openId: string | null }) {
     if (query !== null && !shown.length) return empty("Nothing found", "Try another word.", <SearchIcon />);
     if (!stories.length) {
       return empty("No news yet", "Your bot's stories appear here as soon as it adds one, and you get a notification for each.", <NewsIcon />,
-        <p className="empty-hint">Once you have sent /start to the bot, it looks for important news every day. You can also ask for some in the <a href="#chat">chat</a>.</p>);
+        <p className="empty-hint">Once you have connected Telegram in the <a href="#chat">chat</a> and sent /start to the bot, it looks for important news every day. You can also ask it for some there.</p>);
     }
     return (
       <>

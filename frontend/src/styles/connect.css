@@ -1,9 +1,7 @@
-.connect { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; background: radial-gradient(var(--dots) 1px, transparent 1px) 0 0 / 22px 22px, var(--canvas); }
-.connect-card { width: min(480px, 100%); padding: 28px 32px 32px; border-radius: 24px; background: var(--surface); box-shadow: var(--shadow-float); }
-.connect-card header { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; font-size: 13.5px; color: var(--muted); }
-.connect-card header span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.connect-card header nav { display: flex; gap: 12px; }
-.connect-card header button { flex: none; }
+.connect { min-width: 0; height: 100%; min-height: 0; overflow-y: auto; display: grid; padding: 24px 16px; background: radial-gradient(var(--dots) 1px, transparent 1px) 0 0 / 22px 22px, var(--canvas); }
+.shell > .splash { height: 100%; min-height: 0; }
+.connect-icon { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 18px; border-radius: 15px; color: var(--accent); background: var(--accent-soft); }
+.connect-card { margin: auto; width: min(480px, 100%); padding: 28px 32px 32px; border-radius: 24px; background: var(--surface); box-shadow: var(--shadow-float); }
 .steps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 0 0 26px; padding: 0; list-style: none; font-size: 12.5px; color: var(--muted); }
 .steps li { padding-top: 8px; border-top: 3px solid var(--line); }
 .steps .done { border-color: var(--accent); }
@@ -38,8 +36,6 @@
 .connect-card > .text-button { margin-top: 14px; }
 @media (max-width: 560px) {
   .connect { display: block; padding: 0; background: var(--surface); }
-  .connect-card { width: 100%; padding: calc(18px + env(safe-area-inset-top)) 22px calc(28px + env(safe-area-inset-bottom)); border-radius: 0; box-shadow: none; }
-  .connect-card header { flex-wrap: wrap; row-gap: 8px; }
-  .connect-card header nav { order: 1; width: 100%; gap: 20px; }
-  .primary-button { padding: 15px; border-radius: 14px; }
+  .connect-card { width: 100%; padding: calc(22px + env(safe-area-inset-top)) 22px 28px; border-radius: 0; box-shadow: none; }
+      .primary-button { padding: 15px; border-radius: 14px; }
 }

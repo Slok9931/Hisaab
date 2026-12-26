@@ -22,12 +22,12 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { TasksPage } from "./pages/TasksPage";
 import type { User } from "./types";
 
-function Splash({ problem, onRetry }: { problem?: string | null; onRetry: () => void }) {
+function Splash({ problem, onRetry }: { problem?: string | null; onRetry?: () => void }) {
   return (
     <div className="splash">
       <Logo size={72} />
       <p>{problem ?? "Opening Hisaab…"}</p>
-      {problem && <button onClick={onRetry}>Try again</button>}
+      {problem && onRetry && <button onClick={onRetry}>Try again</button>}
     </div>
   );
 }
@@ -51,29 +51,13 @@ function Home({ user, onLogout }: {
   const unseenNews = useUnseenNews(page !== "news");
   const waiting = { chat: unread ? "New messages" : undefined, news: unseenNews ? "New stories" : undefined };
 
-  if (page === "chat") {
-    if (!status) return <Splash problem={message} onRetry={telegram.load} />;
-    if (status.step !== "ready" || !status.bot_username) {
-      return (
-        <ConnectPage
-          user={user}
-          status={status}
-          message={message}
-          run={telegram.run}
-          onDisconnect={telegram.disconnect}
-          onLogout={onLogout}
-        />
-      );
-    }
-  }
-
   return (
     <NotificationsContext value={notifications}>
       <BotContext value={bot}>
         <div className="shell">
           <Sidebar user={user} page={page} waiting={waiting} onLogout={onLogout} />
           {page === "dashboard" ? (
-            <DashboardPage user={user} unread={unread} connect={!!status && !connected} />
+            <DashboardPage user={user} unread={unread} />
           ) : page === "settings" ? (
             <SettingsPage user={user} connect={!!status && !connected} onLogout={onLogout} />
           ) : page === "expenses" ? (
@@ -88,6 +72,10 @@ function Home({ user, onLogout }: {
             <NotesPage openId={id} />
           ) : page === "tasks" ? (
             <TasksPage openId={id} onLogout={onLogout} />
+          ) : !status ? (
+            <Splash problem={message ?? "Opening the chat…"} onRetry={message ? telegram.load : undefined} />
+          ) : !connected ? (
+            <ConnectPage status={status} message={message} run={telegram.run} onDisconnect={telegram.disconnect} />
           ) : (
             <ChatPage
               key={bot.username}

@@ -4,7 +4,7 @@
 
 One place for tracking everything: a dashboard, a web chat with the **Instinct** Telegram bot,
 tasks with reminders, habits, expenses with budgets, workouts and food, job applications, news from the bot, and notes. Anyone can sign
-in with Google and connect their own Telegram account.
+in with Google, and connects their own Telegram account if they want the chat.
 
 ## How it works
 
@@ -216,7 +216,8 @@ adjusts colours that would be hard to read, and draws the icons in `frontend/pub
        cd backend && uvicorn app.main:create_app --factory --reload --timeout-graceful-shutdown 2
        cd frontend && npm install && npm run dev
 
-Open http://localhost:5173 and sign in. The page then asks for your API ID and hash (from
+Open http://localhost:5173 and sign in. Everything but the chat works at once. To connect Telegram,
+open **Chat**, which asks for your API ID and hash (from
 https://my.telegram.org), your phone number with its country, and the login code. The chat with
 `@instinct_telegram_bot` then opens. The bot is set in `BOT_USERNAME` in `backend/app/connections.py`.
 
