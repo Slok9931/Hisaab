@@ -1,4 +1,5 @@
 import { GoogleIcon } from "../components/Icons";
+import { LoginPreview } from "../components/LoginPreview";
 import { Logo } from "../components/Logo";
 
 const ERRORS: Record<string, string> = {
@@ -10,14 +11,6 @@ const DELETED: Record<string, string> = {
   all: "Your account and everything in it is deleted.",
   session: "Your account and everything in it is deleted, but Telegram couldn't be reached. Remove Hisaab yourself in Telegram > Settings > Devices.",
 };
-
-/** A short made-up chat that shows what the app is for. */
-const SAMPLE = [
-  { mine: true, text: "Lunch 240, auto 85" },
-  { mine: false, text: "Saved both under today." },
-  { mine: true, text: "Applied for the design role at Acme" },
-  { mine: false, text: "Noted. Want a reminder to follow up next week?" },
-];
 
 export function LoginPage() {
   const asked = new URLSearchParams(location.search);
@@ -36,24 +29,18 @@ export function LoginPage() {
           <a className="google-button" href="/api/auth/login"><GoogleIcon /> Continue with Google</a>
           <small>Telegram is only for the chat. You can connect it later, or not at all.</small>
         </div>
-        <footer className="login-about">
-          <p>
-            Hisaab is a personal, open-source project. If you connect your Telegram account,
-            you can chat with the Instinct bot here. It isn't made by or affiliated with Telegram or Google.
-          </p>
-          <nav aria-label="About Hisaab">
-            <a href="/privacy.html">Privacy</a>
-            <a href="https://github.com/Slok9931/Hisaab" target="_blank" rel="noreferrer noopener">Source code</a>
-          </nav>
-        </footer>
       </section>
-      <section className="login-preview" aria-hidden="true">
-        <div className="sample">
-          {SAMPLE.map(({ mine, text }) => (
-            <p key={text} className={mine ? "mine" : ""}>{text}</p>
-          ))}
-        </div>
-      </section>
+      <section className="login-preview" aria-hidden="true"><LoginPreview /></section>
+      <footer className="login-about">
+        <p>
+          Hisaab is a personal, open-source project. If you connect your Telegram account,
+          you can chat with the Instinct bot here. It isn't made by or affiliated with Telegram or Google.
+        </p>
+        <nav aria-label="About Hisaab">
+          <a href="/privacy.html">Privacy</a>
+          <a href="https://github.com/Slok9931/Hisaab" target="_blank" rel="noreferrer noopener">Source code</a>
+        </nav>
+      </footer>
     </main>
   );
 }
