@@ -61,6 +61,7 @@ export function Eaten({ total, goals }: { total: ReturnType<typeof totalOf>; goa
             </div>
           ))}
         </dl>
+        {other > 0 && <p className="unknown">{number(other, 0)} kcal without these noted</p>}
       </div>
     </div>
   );
