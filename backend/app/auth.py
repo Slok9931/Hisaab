@@ -89,3 +89,18 @@ async def logout(request: Request, response: Response) -> None:
     request.session.clear()
     # Photos and files are cached privately; don't leave them for the next person here.
     response.headers["Clear-Site-Data"] = '"cache"'
+
+
+class Deleted(BaseModel):
+    session_ended: bool  # Whether Telegram confirmed it.
+
+
+@router.delete("/account", dependencies=[Depends(require_app_request)])
+async def delete_account(
+    request: Request, response: Response, user: User = Depends(current_user)
+) -> Deleted:
+    """Deletes everything about this person. Signing in again starts with an empty account."""
+    ended = await request.app.state.connections.delete_everything(user.id)
+    request.session.clear()
+    response.headers["Clear-Site-Data"] = '"cache"'
+    return Deleted(session_ended=ended)

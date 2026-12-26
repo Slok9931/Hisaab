@@ -41,7 +41,7 @@ function Home({ user, onLogout }: {
   const { status, message } = telegram;
 
   const username = status?.bot_username ?? "";
-  const name = status?.bot_name ?? username;
+  const name = (status?.bot_name ?? username) || "Instinct"; // Also before Telegram is connected.
   const bot = useMemo(() => ({ username, name }), [username, name]);
 
   const notifications = useNotificationSwitch();

@@ -268,6 +268,8 @@ instance, which doesn't sleep.
 - Tasks, habits, expenses, workouts, food, body weight, job applications and notes are not encrypted by Hisaab, so whoever can open the database can read them.
 - **Disconnect Telegram** ends the session and deletes the stored details. Everything else is kept. People can also
   end it themselves in Telegram > Settings > Devices.
+- **Delete my account and data** in the settings ends the Telegram session and deletes the person's rows from every
+  table. A new table needs a `user_id` column to be covered. Backups you make yourself keep their copies until you delete them.
 - Each person can ask for 5 login codes an hour.
 - Sessions are signed, HTTP-only cookies lasting 7 days.
 

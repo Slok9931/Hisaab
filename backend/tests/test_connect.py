@@ -1,11 +1,14 @@
 import sqlite3
+from datetime import UTC, date, datetime
 from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import func, select
 from telethon import errors, types
 
 from app import connections as module
+from app.accounts import Base
 from app.telegram import TelegramGateway
 from tests.conftest import HEADERS, FakeGoogle, sign_in
 
@@ -198,3 +201,48 @@ def test_code_requests_are_limited(site):
 )
 def test_invalid_details_are_rejected(site, change):
     assert post(person(site, "me@example.com"), "start", **START | change).status_code == 422
+
+
+def test_deleting_an_account_leaves_nothing(site):
+    me, other = person(site, "me@example.com"), person(site, "other@example.com")
+    for client in (me, other):
+        client.post("/api/telegram/start", json=START)
+        client.post("/api/telegram/code", json={"code": "11111"})
+    ids = [client.get("/api/auth/me").json()["id"] for client in (me, other)]
+    assert ids[0] != ids[1]
+    values = {object: [], str: "x", int: 1, float: 1.0, bool: True}
+    values |= {date: date(2026, 1, 1), datetime: datetime(2026, 1, 1, tzinfo=UTC)}
+    sessions = site.state.store.sessions
+
+    async def fill():
+        async with sessions.begin() as session:
+            for table in Base.metadata.sorted_tables:
+                for user_id in ids:
+                    if await session.scalar(select(table).where(table.c.user_id == user_id)):
+                        continue
+                    row = {
+                        c.name: values[c.type.python_type] for c in table.columns if not c.nullable
+                    }
+                    row |= {c.name: user_id for c in table.primary_key if c.type.python_type is str}
+                    await session.execute(table.insert().values(row | {"user_id": user_id}))
+
+    async def count(user_id):
+        async with sessions() as session:
+            return {
+                table.name: await session.scalar(
+                    select(func.count()).select_from(table).where(table.c.user_id == user_id)
+                )
+                for table in Base.metadata.sorted_tables
+            }
+
+    with TestClient(site, headers=HEADERS) as running:
+        running.portal.call(fill)
+        assert all(running.portal.call(count, ids[0]).values())
+        before = running.portal.call(count, ids[1])
+        assert me.delete("/api/auth/account", headers={"x-requested-with": ""}).status_code == 403
+        assert me.delete("/api/auth/account").json() == {"session_ended": True}
+        assert not any(running.portal.call(count, ids[0]).values())
+        assert running.portal.call(count, ids[1]) == before and all(before.values())
+    assert FakeClient.ended == ["session-of-123"]
+    assert me.get("/api/auth/me").status_code == 401
+    assert other.get("/api/auth/me").status_code == 200

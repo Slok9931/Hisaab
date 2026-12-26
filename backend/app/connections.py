@@ -220,6 +220,16 @@ class Connections:
                 await _hang_up(client)
                 await self._store.let_go(user_id, self._server)
 
+    async def delete_everything(self, user_id: str) -> bool:
+        """Ends the Telegram session, then deletes all there is about this person.
+
+        Returns whether Telegram confirmed ending the session.
+        """
+        ended = await self.disconnect(user_id)
+        async with self._reading[user_id]:  # Stories that were being read would be added after.
+            await self._store.delete_everything(user_id)
+        return ended
+
     # Using a connected account
 
     async def _take_hold(self, user_id: str) -> None:

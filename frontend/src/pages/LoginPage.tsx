@@ -6,6 +6,11 @@ const ERRORS: Record<string, string> = {
   oauth_failed: "Sign-in didn't finish. Please try again.",
 };
 
+const DELETED: Record<string, string> = {
+  all: "Your account and everything in it is deleted.",
+  session: "Your account and everything in it is deleted, but Telegram couldn't be reached. Remove Hisaab yourself in Telegram > Settings > Devices.",
+};
+
 /** A short made-up chat that shows what the app is for. */
 const SAMPLE = [
   { mine: true, text: "Lunch 240, auto 85" },
@@ -15,7 +20,9 @@ const SAMPLE = [
 ];
 
 export function LoginPage() {
-  const error = ERRORS[new URLSearchParams(location.search).get("error") ?? ""];
+  const asked = new URLSearchParams(location.search);
+  const error = ERRORS[asked.get("error") ?? ""];
+  const deleted = DELETED[asked.get("deleted") ?? ""];
 
   return (
     <main className="login">
@@ -25,6 +32,7 @@ export function LoginPage() {
           <h1>Money, jobs and days, in one place</h1>
           <p>Your tasks, expenses, workouts, applications and notes. Add them yourself, or tell the Instinct bot and it keeps the hisaab.</p>
           {error && <p className="notice" role="alert">{error}</p>}
+          {deleted && <p className="notice done" role="status">{deleted}</p>}
           <a className="google-button" href="/api/auth/login"><GoogleIcon /> Continue with Google</a>
           <small>Telegram is only for the chat. You can connect it later, or not at all.</small>
         </div>

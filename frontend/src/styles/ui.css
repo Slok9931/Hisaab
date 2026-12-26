@@ -11,6 +11,11 @@
 .confirm-icon svg { width: 25px; height: 25px; }
 .confirm h2 { font: 650 18.5px/1.35 var(--display); letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .confirm p { margin-top: 6px; color: var(--muted); overflow-wrap: anywhere; }
+.confirm label { display: block; margin-top: 18px; font-size: 14px; text-align: left; color: var(--muted); }
+.confirm label strong { color: var(--text); }
+.confirm input { width: 100%; margin-top: 6px; padding: 12px 14px; border: 0; border-radius: 12px; font-size: 16px; background: var(--sunken); color: var(--text); }
+.confirm input:focus { outline: 0; box-shadow: 0 0 0 1.5px var(--danger); }
+.confirm button:disabled { opacity: 0.4; }
 .confirm-body > div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
 .confirm-body > .stacked { grid-template-columns: 1fr; }
 .stacked button:first-child { order: 1; }

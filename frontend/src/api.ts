@@ -74,6 +74,8 @@ function upload(
 export const api = {
   me: () => request<User>("/auth/me"),
   logout: () => send<void>("POST", "/auth/logout"),
+  /** Everything about you, for good. */
+  deleteAccount: () => send<{ session_ended: boolean }>("DELETE", "/auth/account"),
   telegram: {
     status: () => request<TelegramStatus>("/telegram/status"),
     start: (details: { api_id: number; api_hash: string; phone: string }) =>

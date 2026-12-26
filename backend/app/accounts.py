@@ -201,6 +201,12 @@ class AccountStore:
         async with self._session.begin() as session:
             await session.execute(delete(AccountRow).where(AccountRow.user_id == user_id))
 
+    async def delete_everything(self, user_id: str) -> None:
+        """Every table has a user_id, so new ones are covered too."""
+        async with self._session.begin() as session:
+            for table in reversed(Base.metadata.sorted_tables):
+                await session.execute(delete(table).where(table.c.user_id == user_id))
+
     # Devices that get notifications
 
     async def add_device(self, user_id: str, subscription: dict) -> None:
