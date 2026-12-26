@@ -16,6 +16,7 @@ import { byDayAndImportance, dayOf, found, IMPORTANCE } from "../news";
 import { clearNotifications } from "../push";
 import { dayName, groupByDay } from "../tasks";
 import type { Importance, Story } from "../types";
+import { Loading } from "../components/Loader";
 
 const VIEWS = {
   new: { name: "New", icon: <NewsIcon /> },
@@ -100,7 +101,7 @@ export function NewsPage({ openId }: { openId: string | null }) {
     <div className="empty-tasks"><span>{icon}</span><h2>{title}</h2><p>{text}</p>{more}</div>;
 
   const content = (): ReactNode => {
-    if (!stories) return !error && <div className="skeleton" role="status" aria-label="Loading your news"><i /><i /><i /></div>;
+    if (!stories) return !error && <Loading label="Loading your news" />;
     if (query !== null && !query.trim()) return empty("Search your news", "By title, text, topic or source.", <SearchIcon />);
     if (query !== null && !shown.length) return empty("Nothing found", "Try another word.", <SearchIcon />);
     if (!stories.length) {

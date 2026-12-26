@@ -7,6 +7,7 @@ import { BriefcaseIcon, DownIcon, OlderIcon, TasksIcon, WalletIcon } from "./Ico
 import { Logo } from "./Logo";
 import { MessageBubble } from "./MessageBubble";
 import { PendingBubble } from "./PendingBubble";
+import { Loader, Loading } from "./Loader";
 
 const SUGGESTIONS = [
   { text: "What's on my list today?", topic: "task", icon: <TasksIcon /> },
@@ -131,9 +132,7 @@ export function MessageList(props: Props) {
       <div className="timeline" ref={box} onScroll={onScroll} role="log" aria-label="Messages">
         <div className="timeline-inner">
           {loading && (
-            <div className="skeletons" aria-label="Loading messages">
-              <span /><span /><span />
-            </div>
+            <Loading label="Loading your messages" />
           )}
           {!loading && !messages.length && !pending.length && (
             <div className="empty">
@@ -149,7 +148,7 @@ export function MessageList(props: Props) {
           )}
           {hasMore && (
             <button className="load-older" onClick={loadOlder} disabled={loadingOlder}>
-              <OlderIcon />{loadingOlder ? "Loading…" : "Load earlier messages"}
+              {loadingOlder ? <><Loader size={20} /> Loading…</> : <><OlderIcon />Load earlier messages</>}
             </button>
           )}
           {days.map(({ label, items }) => (

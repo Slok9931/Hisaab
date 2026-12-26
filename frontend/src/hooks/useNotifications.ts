@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { during } from "../activity";
 import { api, ApiError } from "../api";
 import { isTouch } from "../device";
 import { NOTIFICATIONS_KEY as KEY, pushSupported, startPush, stopPush } from "../push";
@@ -24,7 +25,7 @@ export function useNotificationSwitch() {
   }, [on]);
 
   /** Resolves to a sentence for the person if there is something they should know. */
-  const toggle = useCallback(async (): Promise<string | null> => {
+  const toggle = useCallback((): Promise<string | null> => during(on ? "Turning notifications off" : "Turning notifications on", (async () => {
     setBusy(true);
     try {
       if (on) {
@@ -51,7 +52,7 @@ export function useNotificationSwitch() {
     } finally {
       setBusy(false);
     }
-  }, [on]);
+  })()), [on]);
 
   return { supported, on, busy, push, toggle };
 }

@@ -6,6 +6,7 @@ import { shownInChat } from "../topics";
 import type { Message } from "../types";
 import { CloseIcon, SearchIcon } from "./Icons";
 import { KindIcon } from "./KindIcon";
+import { Loading } from "./Loader";
 
 export function SearchPanel({ onOpen, onClose }: {
   onOpen: (id: number) => void;
@@ -46,7 +47,7 @@ export function SearchPanel({ onOpen, onClose }: {
       {query.trim() && (
         <div className="search-results" aria-live="polite">
           {failed && <p>Search didn't work. Try again.</p>}
-          {!failed && !results && <p>Searching…</p>}
+          {!failed && !results && <Loading small label="Searching" />}
           {results?.length === 0 && <p>No messages found</p>}
           {results?.map((m) => (
             <button key={m.id} onClick={() => onOpen(m.id)}>

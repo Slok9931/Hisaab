@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import { useActivity } from "./activity";
+import { Busy, Loader } from "./components/Loader";
 import { Logo } from "./components/Logo";
 import { Sidebar, TabBar } from "./components/Sidebar";
 import { BotContext } from "./hooks/useBot";
@@ -22,14 +24,19 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { TasksPage } from "./pages/TasksPage";
 import type { User } from "./types";
 
-function Splash({ problem, onRetry }: { problem?: string | null; onRetry?: () => void }) {
+function Splash({ text = "Opening Hisaab", problem, onRetry }: { text?: string; problem?: string | null; onRetry?: () => void }) {
   return (
     <div className="splash">
-      <Logo size={72} />
-      <p>{problem ?? "Opening Hisaab…"}</p>
-      {problem && onRetry && <button onClick={onRetry}>Try again</button>}
+      {problem ? <Logo size={72} /> : <Loader size={72} />}
+      <p>{problem ?? `${text}…`}</p>
+      {problem && <button onClick={onRetry}>Try again</button>}
     </div>
   );
+}
+
+function Activity() {
+  const label = useActivity();
+  return label ? <Busy label={label} /> : null;
 }
 
 function Home({ user, onLogout }: {
@@ -63,7 +70,7 @@ function Home({ user, onLogout }: {
           ) : page === "expenses" ? (
             <ExpensesPage />
           ) : page === "fitness" ? (
-            <FitnessPage part={id} />
+            <FitnessPage />
           ) : page === "jobs" ? (
             <JobsPage openId={id} />
           ) : page === "news" ? (
@@ -73,7 +80,7 @@ function Home({ user, onLogout }: {
           ) : page === "tasks" ? (
             <TasksPage openId={id} onLogout={onLogout} />
           ) : !status ? (
-            <Splash problem={message ?? "Opening the chat…"} onRetry={message ? telegram.load : undefined} />
+            <Splash text="Opening the chat" problem={message} onRetry={telegram.load} />
           ) : !connected ? (
             <ConnectPage status={status} message={message} run={telegram.run} onDisconnect={telegram.disconnect} />
           ) : (
@@ -96,12 +103,12 @@ export function App() {
 
   switch (session.status) {
     case "loading":
-      return <Splash onRetry={retry} />;
+      return <Splash />;
     case "offline":
       return <Splash problem="Can't reach the server." onRetry={retry} />;
     case "signedOut":
-      return <LoginPage />;
+      return <><LoginPage /><Activity /></>;
     case "signedIn":
-      return <Home key={session.user.id} user={session.user} onLogout={logout} />;
+      return <><Home key={session.user.id} user={session.user} onLogout={logout} /><Activity /></>;
   }
 }

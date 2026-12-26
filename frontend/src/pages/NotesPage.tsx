@@ -13,6 +13,7 @@ import { inOrder, labelsOf, nameOf, ORDERS, type Order } from "../notes";
 import { useAppDispatch } from "../store";
 import { editNote, newNote, removeNotes } from "../store/saver";
 import type { NoteFields, NoteSummary } from "../types";
+import { Loading } from "../components/Loader";
 
 const ORDER_KEY = "hisaab:notes-order";
 const TOAST_MS = 6000;
@@ -114,7 +115,7 @@ export function NotesPage({ openId }: { openId: string | null }) {
   const empty = (title: string, text: string, icon: ReactNode, more?: ReactNode) => <div className="empty-tasks"><span>{icon}</span><h2>{title}</h2><p>{text}</p>{more}</div>;
 
   const content = (): ReactNode => {
-    if (!notes) return !error && <div className="skeleton" role="status" aria-label="Loading your notes"><i /><i /><i /></div>;
+    if (!notes) return !error && <Loading label="Loading your notes" />;
     if (query !== null) {
       if (!words) return empty("Search your notes", "Looks in titles, labels and everything you wrote.", <SearchIcon />);
       return shown.length ? cards(shown) : empty("Nothing found", "Try another word.", <SearchIcon />);

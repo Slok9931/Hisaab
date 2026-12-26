@@ -28,6 +28,7 @@ import { useTasks } from "../hooks/useTasks";
 import { clearNotifications } from "../push";
 import { addDays, blankTask, byUrgency, dayName, groupByDay, isOverdue, today, toDay, withoutLaterTimes } from "../tasks";
 import type { Habit, HabitFields, SectionDetails, Task, TaskFields, TaskSection } from "../types";
+import { Loading } from "../components/Loader";
 
 const VIEWS = {
   today: { name: "Today", icon: <SunIcon /> },
@@ -254,7 +255,7 @@ export function TasksPage({ openId, onLogout }: {
       return <Columns roomy={roomy}>{group("Open", found.filter((t) => !t.completed_at))}{group("Completed", found.filter((t) => t.completed_at))}</Columns>;
     }
     if (view === "habits") {
-      if (!habits.habits) return !error && <div className="skeleton" role="status" aria-label="Loading your habits"><i /><i /><i /></div>;
+      if (!habits.habits) return !error && <Loading label="Loading your habits" />;
       if (!all.length) {
         return (
           <>
@@ -422,7 +423,7 @@ export function TasksPage({ openId, onLogout }: {
                 {quick.trim() && <button type="submit" className="pill">Add</button>}
               </form>
             )}
-            {list || view === "habits" ? content() : !error && <div className="skeleton" role="status" aria-label="Loading your tasks"><i /><i /><i /></div>}
+            {list || view === "habits" ? content() : !error && <Loading label="Loading your tasks" />}
           </div>
         </div>
         {phone && query === null && view !== "completed" && (

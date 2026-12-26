@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { during } from "../activity";
 import { api, errorMessage } from "../api";
 import { stopPush } from "../push";
 import { useAppDispatch } from "../store";
@@ -14,7 +15,7 @@ export function useDeleteAccount(onProblem: (message: string) => void) {
     setDeleting(true);
     try {
       await dispatch(allSaved()); // A note that is saved later would come back.
-      const { session_ended } = await api.deleteAccount();
+      const { session_ended } = await during("Deleting everything", api.deleteAccount());
       for (const { timer } of unsaved.values()) clearTimeout(timer); // Nothing is worth asking to stay for.
       unsaved.clear();
       await stopPush().catch(() => undefined); // The server has forgotten this browser already.

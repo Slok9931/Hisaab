@@ -13,6 +13,7 @@ import { Popover, usePopover } from "../Popover";
 import { COLOURS } from "../ui/CategoryIcon";
 import { Growing } from "../ui/Growing";
 import type { NoteTools } from "./NoteEditor";
+import { Loading } from "../Loader";
 
 const load = () => import("./NoteEditor");
 const NoteEditor = lazy(load);
@@ -134,7 +135,7 @@ export function NotePane({ id, summary, labels, arrives, onClose, onDuplicate, o
           <p>{problem === "gone" ? "It was deleted, or never saved." : "You appear to be offline."}</p>
           <button className="pill" onClick={problem === "gone" ? onClose : () => void load()}>{problem === "gone" ? "All notes" : <><RetryIcon /> Try again</>}</button>
         </div>
-      ) : <div className="note-scroll"><div className="skeleton" role="status" aria-label="Opening the note"><i /><i /></div></div>) : (
+      ) : <div className="note-scroll"><Loading label="Opening the note" /></div>) : (
         <div className="note-scroll">
           <div className="note-page">
             <fieldset disabled={trashed || old}>
@@ -143,7 +144,7 @@ export function NotePane({ id, summary, labels, arrives, onClose, onDuplicate, o
                 onKeyDown={(e) => { if (e.key === "Enter" || (e.key === "ArrowDown" && !e.shiftKey)) { if (e.nativeEvent.isComposing) return; e.preventDefault(); tools.current?.focus(); } }} />
             </fieldset>
             {!!summary?.labels.length && <p className="note-tags">{summary.labels.map((l) => <button key={l} className="note-label" disabled={trashed} {...menu.trigger} onClick={openPart("labels")}>{l}</button>)}</p>}
-            <Suspense fallback={<div className="skeleton" role="status" aria-label="Opening the note"><i /><i /></div>}>
+            <Suspense fallback={<Loading label="Opening the note" />}>
               <NoteEditor key={id} content={note.content ?? EMPTY} stamp={note.stamp} editable={!trashed && !old} blank={!note.title && fresh} tools={tools}
                 footer={summary && <><span title={`Made ${time(summary.created_at)}`}>Changed {time(summary.edited_at).replace(/^(Today|Yesterday)/, (w) => w.toLowerCase())}</span></>}
                 onChange={(content) => change({ content })} onTemplate={(title) => { change({ title }); document.querySelector<HTMLElement>(".note-title")?.focus(); }} />

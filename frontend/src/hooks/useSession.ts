@@ -1,5 +1,6 @@
 import { useCallback, useEffect } from "react";
 import { api, ApiError } from "../api";
+import { during } from "../activity";
 import { clearDrafts } from "../drafts";
 import { NOTIFICATIONS_KEY, stopPush } from "../push";
 import { useAppDispatch, useAppSelector } from "../store";
@@ -29,13 +30,13 @@ export function useSession() {
     clearDrafts();
   }, [session.status]);
 
-  const logout = useCallback(async () => {
+  const logout = useCallback(() => during("Signing out", (async () => {
     await dispatch(allSaved());
     localStorage.removeItem(NOTIFICATIONS_KEY);
     await stopPush().catch(() => undefined); // The next person here shouldn't see your messages.
     await api.logout();
     dispatch(signedOut());
-  }, [dispatch]);
+  })()), [dispatch]);
 
   return { session, retry: load, logout };
 }

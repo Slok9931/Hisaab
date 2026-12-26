@@ -16,7 +16,19 @@
     <title>Hisaab – Not in Qitaab</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- What the page shows until its code is here. The same as Loader.tsx. -->
+      <div class="splash">
+        <svg class="logo loader" width="72" height="72" viewBox="0 0 1024 1024" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect class="back" width="1024" height="1024" rx="224" />
+          <path class="stroke" d="M310 740V284" stroke-width="144" pathLength="1" />
+          <path class="stroke" d="M714 740V284" stroke-width="144" pathLength="1" />
+          <path class="edge" d="M310 504 468 634 808 320" stroke-width="176" pathLength="1" />
+          <path class="tick" d="M310 504 468 634 808 320" stroke-width="112" pathLength="1" />
+        </svg>
+        <p>Opening Hisaab…</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,3 +1,4 @@
+import { during } from "./activity";
 import type {
   Book, Bot, BotInfo, Category, CategoryDetails, Entry, EntryFields, EntryRepeat, EventResult, Fitness, FitnessGoals, Food, Habit, HabitFields, History, Job, JobFields, Message, Note, NoteFields, NoteSummary, PendingMessage, Review, Routine, Rule, SectionDetails, SendMode, Story, Task, TaskChange, TaskList, TaskSection, TelegramStatus, Updates, User, Workout,
 } from "./types";
@@ -41,8 +42,14 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-const send = <T>(method: string, path: string, body?: unknown) =>
-  request<T>(path, { method, body: body ? JSON.stringify(body) : undefined });
+/** These show in their own place that they are on their way, or nobody waits for them. */
+const QUIET = /^\/(auth|push|telegram|notes|news\/seen|chat\/(read|search|messages$))|\/search$/;
+
+const send = <T>(method: string, path: string, body?: unknown) => {
+  const work = request<T>(path, { method, body: body ? JSON.stringify(body) : undefined });
+  if (QUIET.test(path)) return work;
+  return during(path.endsWith("/press") ? "Waiting for the bot" : method === "DELETE" ? "Deleting" : "Saving", work);
+};
 
 /** Uses XMLHttpRequest because fetch cannot report upload progress. */
 function upload(

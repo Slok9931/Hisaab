@@ -5,6 +5,7 @@ import { ChatIcon } from "../components/Icons";
 import { PhoneField } from "../components/ui/PhoneField";
 import { BOT_USERNAME } from "../hooks/useBot";
 import type { TelegramStatus } from "../types";
+import { Loader } from "../components/Loader";
 
 const STEPS = ["Your details", "Login code"];
 
@@ -44,7 +45,7 @@ export function ConnectPage({ status, message, run, onDisconnect }: Props) {
     during(() => run(async () => { await api.telegram.cancel(); return api.telegram.status(); }));
 
   const button = (label: string): ReactNode => (
-    <button className="primary-button" disabled={busy}>{busy ? "Please wait…" : label}</button>
+    <button className="primary-button" disabled={busy}>{busy ? <><Loader size={22} /> Please wait…</> : label}</button>
   );
 
   return (

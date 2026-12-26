@@ -1,5 +1,5 @@
 const BARS = [238, 642];
-const TICK = "M310 504 468 634 808 320";
+export const TICK = "M310 504 468 634 808 320";
 
 /** An H with a tick through it, in the colours of the theme. */
 export function Logo({ size = 40 }: { size?: number }) {

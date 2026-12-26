@@ -24,6 +24,7 @@ import { useRoomy } from "../hooks/useRoomy";
 import { weekOf } from "../jobs";
 import { addDays, dayName, toDate, today } from "../tasks";
 import type { Food, Meal, Routine, Workout } from "../types";
+import { Loading } from "../components/Loader";
 
 const VIEWS = {
   today: { name: "Today", icon: <SunIcon /> },
@@ -139,7 +140,7 @@ export function FitnessPage({ part }: { part: string | null }) {
   const goalsMore = { label: fitness?.goals.kcal ? "Goals" : "Set goals", go: () => setGoalsOpen(true) };
 
   const content = (): ReactNode => {
-    if (!fitness) return !error && <div className="skeleton" role="status" aria-label="Loading your fitness"><i /><i /><i /></div>;
+    if (!fitness) return !error && <Loading label="Loading your fitness" />;
     const { food, goals, weights } = fitness;
 
     const eatenCard = (of: string, add: boolean) => (

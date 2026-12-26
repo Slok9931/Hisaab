@@ -18,7 +18,7 @@
 .month-bar { flex: 1; display: flex; align-items: center; margin-left: 18px; }
 .month-name { min-width: 122px; padding: 6px 4px; border-radius: 10px; font-weight: 600; text-align: center; }
 .expenses .header-tools { margin-left: auto; }
-.tasks-inner.loading { opacity: 0.55; transition: opacity 0.2s 0.15s; }
+.tasks-inner.stale { opacity: 0.55; transition: opacity 0.2s 0.15s; }
 .read { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; white-space: nowrap; color: var(--muted); }
 .read b { font-weight: 650; color: var(--text); }
 .read .category-icon { width: 30px; height: 30px; border-radius: 10px; }

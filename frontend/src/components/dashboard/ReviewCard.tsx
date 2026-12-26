@@ -8,6 +8,7 @@ import type { Review } from "../../types";
 import { BotAvatar } from "../BotAvatar";
 import { BackIcon, BriefcaseIcon, CheckIcon, ExpandIcon, ForwardIcon, HabitsIcon, NotebookIcon, OverdueIcon, TargetIcon, TasksIcon, UpcomingIcon, WalletIcon } from "../Icons";
 import { StageIcon } from "../jobs/parts";
+import { Loading } from "../Loader";
 
 const CATEGORIES = 4;
 const ANSWERS = 5;
@@ -157,7 +158,7 @@ export function ReviewCard({ review, back, onBack, compact }: {
           <button className="icon-button" aria-label="The week after" disabled={back === 0} onClick={() => onBack(back - 1)}><ForwardIcon /></button>
         </div>
       </header>
-      {!review ? <div className="skeleton" role="status" aria-label="Loading that week"><i /><i /><i /></div> : (
+      {!review ? <Loading small label="Loading that week" /> : (
         <>
           <div className="review-top">
             {empty && !review.note ? <p className="money-empty">Nothing was recorded this week. What you spend, apply for and finish is added up here.</p>

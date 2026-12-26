@@ -1,6 +1,8 @@
+import { useEffect, useState } from "react";
 import { GoogleIcon } from "../components/Icons";
 import { LoginPreview } from "../components/LoginPreview";
 import { Logo } from "../components/Logo";
+import { Loader } from "../components/Loader";
 
 const ERRORS: Record<string, string> = {
   not_verified: "Google hasn't verified that account's email address.",
@@ -13,6 +15,12 @@ const DELETED: Record<string, string> = {
 };
 
 export function LoginPage() {
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    const back = () => setLeaving(false); // The browser may show the page as you left it.
+    addEventListener("pageshow", back);
+    return () => removeEventListener("pageshow", back);
+  }, []);
   const asked = new URLSearchParams(location.search);
   const error = ERRORS[asked.get("error") ?? ""];
   const deleted = DELETED[asked.get("deleted") ?? ""];
@@ -26,7 +34,9 @@ export function LoginPage() {
           <p>Your tasks, expenses, workouts, applications and notes. Add them yourself, or tell the Instinct bot and it keeps the hisaab.</p>
           {error && <p className="notice" role="alert">{error}</p>}
           {deleted && <p className="notice done" role="status">{deleted}</p>}
-          <a className="google-button" href="/api/auth/login"><GoogleIcon /> Continue with Google</a>
+          <a className="google-button" href="/api/auth/login" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey) setLeaving(true); }}>
+            {leaving ? <><Loader size={22} /> Opening Google…</> : <><GoogleIcon /> Continue with Google</>}
+          </a>
           <small>Telegram is only for the chat. You can connect it later, or not at all.</small>
         </div>
       </section>

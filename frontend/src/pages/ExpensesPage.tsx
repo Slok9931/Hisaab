@@ -25,6 +25,7 @@ import { useExpenses } from "../hooks/useExpenses";
 import { useRoomy } from "../hooks/useRoomy";
 import { addDays, dayName, today } from "../tasks";
 import type { Category, CategoryDetails, Entry, EntryFields, EntryRepeat, Kind, MonthTotal, Rule } from "../types";
+import { Busy, Loading } from "../components/Loader";
 
 const VIEWS = {
   overview: { name: "Overview", icon: <PieIcon /> },
@@ -208,10 +209,10 @@ export function ExpensesPage() {
   );
 
   const content = (): ReactNode => {
-    if (!book || !trend) return !error && <div className="skeleton" role="status" aria-label="Loading your expenses"><i /><i /><i /></div>;
+    if (!book || !trend) return !error && <Loading label="Loading your expenses" />;
     if (query !== null) {
       if (!words) return empty("Search everything", "By note, category or amount, in all months.", <SearchIcon />);
-      if (!found) return <div className="skeleton" role="status" aria-label="Searching"><i /><i /></div>;
+      if (!found) return <Loading label="Searching" />;
       if (!found.length) return empty("Nothing found", "Try another word.", <SearchIcon />);
       const spent = sum(found.filter((e) => e.kind === "expense"));
       return <><p className="money-heading">{found.length === 1 ? "1 entry" : `${found.length} entries`}{spent > 0 && `, ${money(spent, book.currency)} spent`}</p><Columns roomy={roomy}>{byDay(found)}</Columns></>;
@@ -349,7 +350,8 @@ export function ExpensesPage() {
             : { label: "Try again", icon: <RetryIcon />, run: () => void load() }}>{error}</Banner>
         )}
         <div className="tasks-scroll" ref={scroll}>
-          <div className={loading && book ? "tasks-inner loading" : "tasks-inner"}>
+          {loading && book && <Busy label="Loading the month" />}
+          <div className={loading && book ? "tasks-inner stale" : "tasks-inner"}>
             {!phone && book && query === null && (view === "overview" || view === "entries") && (
               <form className="quick-add" onSubmit={(e) => { e.preventDefault(); void addLine(); }}>
                 <PlusIcon />

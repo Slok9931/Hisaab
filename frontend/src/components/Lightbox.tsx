@@ -1,8 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { downloadUrl, mediaUrl } from "../api";
 import { readTopic } from "../topics";
 import type { Message } from "../types";
 import { BackIcon, CloseIcon, DownloadIcon, ForwardIcon } from "./Icons";
+import { Loader } from "./Loader";
 
 const SWIPE_PX = 50;
 
@@ -13,6 +14,7 @@ export function Lightbox({ photos, openId, onOpen, onClose }: {
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [loaded, setLoaded] = useState<number | null>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const index = photos.findIndex((m) => m.id === openId);
   const photo = photos[index];
@@ -50,7 +52,8 @@ export function Lightbox({ photos, openId, onOpen, onClose }: {
         if (e.key === "ArrowRight" && next) onOpen(next.id);
       }}
     >
-      <img src={mediaUrl(photo)} alt={readTopic(photo).text || "Photo"} />
+      {loaded !== photo.id && <Loader />}
+      <img src={mediaUrl(photo)} onLoad={() => setLoaded(photo.id)} onError={() => setLoaded(photo.id)} alt={readTopic(photo).text || "Photo"} />
       <div className="lightbox-tools">
         <a className="icon-button" href={downloadUrl(photo)} download aria-label="Download"><DownloadIcon /></a>
         <button className="icon-button" onClick={onClose} aria-label="Close"><CloseIcon /></button>

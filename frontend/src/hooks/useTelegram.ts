@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { during } from "../activity";
 import { api, errorMessage, isAccessLost, type ApiError } from "../api";
 import { useAppDispatch } from "../store";
 import { chatForgotten } from "../store/chat";
@@ -55,7 +56,7 @@ export function useTelegram() {
   const disconnect = useCallback(async () => {
     leaving.current = true;
     try {
-      const { session_ended } = await api.telegram.disconnect();
+      const { session_ended } = await during("Disconnecting Telegram", api.telegram.disconnect());
       reconnect(
         session_ended
           ? "Telegram is disconnected and your details are deleted."

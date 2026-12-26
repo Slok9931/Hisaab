@@ -22,6 +22,7 @@ import { blankJob, byNext, eventIsOver, isClosed, readLine, STAGES } from "../jo
 import { clearNotifications } from "../push";
 import { dayName, today } from "../tasks";
 import type { EventResult, Job, JobFields, Stage } from "../types";
+import { Loading } from "../components/Loader";
 
 const VIEWS = {
   board: { name: "Board", icon: <BoardIcon /> },
@@ -126,7 +127,7 @@ export function JobsPage({ openId }: { openId: string | null }) {
   const empty = (title: string, text: string, icon: ReactNode) => <div className="empty-tasks"><span>{icon}</span><h2>{title}</h2><p>{text}</p></div>;
 
   const content = (): ReactNode => {
-    if (!jobs) return !error && <div className="skeleton" role="status" aria-label="Loading your applications"><i /><i /><i /></div>;
+    if (!jobs) return !error && <Loading label="Loading your applications" />;
     if (query !== null) {
       const words = query.toLowerCase().split(/\s+/).filter(Boolean);
       if (!words.length) return empty("Search your applications", "By company, role, place, person or note.", <SearchIcon />);

@@ -159,9 +159,6 @@
 .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
 .chips button { padding: 9px 16px; border-radius: 99px; font-size: 14px; font-weight: 550; color: var(--accent); background: var(--bubble); box-shadow: var(--shadow-bubble); }
 @media (hover: hover) { .chips button:hover { background: var(--accent-soft); } }
-.skeletons { display: flex; flex-direction: column; gap: 12px; }
-.skeletons span { width: 50%; height: 44px; border-radius: 18px; background: var(--surface); animation: blink 1.4s infinite; }
-.skeletons span:nth-child(2) { align-self: flex-end; width: 36%; }
 .jump { position: absolute; right: 20px; bottom: 10px; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; color: var(--muted); background: var(--surface); box-shadow: var(--shadow-float); }
 .jump span { position: absolute; top: -8px; min-width: 21px; padding: 1px 6px; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 650; }
 
@@ -297,7 +294,7 @@
 .with-icon { display: flex; align-items: center; gap: 5px; min-width: 0; }
 .with-icon > svg { flex: none; width: 15px; height: 15px; opacity: 0.8; }
 .with-icon > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bot-buttons svg, .bubble > a > svg, .forwarded svg, .failed-actions svg, .load-older svg { display: inline-block; width: 14px; height: 14px; margin-right: 5px; vertical-align: -2px; }
+.bot-buttons svg, .bubble > a > svg, .forwarded svg, .failed-actions svg, .load-older svg:not(.loader) { display: inline-block; width: 14px; height: 14px; margin-right: 5px; vertical-align: -2px; }
 .bot-buttons svg, .bubble > a > svg { margin: 0 0 0 3px; }
 .sending time svg, .failed time svg { width: 12px; height: 12px; margin-right: 4px; vertical-align: -2px; }
 .chips button { display: flex; align-items: center; gap: 8px; }

@@ -25,6 +25,7 @@ import { clearNotifications } from "../push";
 import { isFresh, latestWeek } from "../review";
 import { addDays, byUrgency, dayInSentence, today } from "../tasks";
 import type { User } from "../types";
+import { Loading } from "../components/Loader";
 
 const TOAST_MS = 6000;
 /** With as many tasks coming up, they can fill the room that is left in their column. */
@@ -37,7 +38,7 @@ function greeting() {
   return hour >= 4 && hour < 12 ? "Good morning" : hour >= 12 && hour < 17 ? "Good afternoon" : "Good evening";
 }
 
-const Waiting = ({ name }: { name: string }) => <div className="skeleton" role="status" aria-label={`Loading your ${name}`}><i /><i /><i /></div>;
+const Waiting = ({ name }: { name: string }) => <Loading small label={`Loading your ${name}`} />;
 
 /** Everything at a glance. The pages themselves have the rest. */
 export function DashboardPage({ user, unread }: {
@@ -124,6 +125,7 @@ export function DashboardPage({ user, unread }: {
   const newsGrows = roomy && unseen > (wide ? 0 : 4);
   const plannerGrows = roomy && (wide || !newsGrows) && !!list && tasksAfter(list.tasks.filter((t) => !t.completed_at), chosen).length >= PLENTY;
   const jobsGrow = roomy && !(wide && newsGrows);
+  const nothing = !error && !list && !book && !jobs && !news.stories;
   const wait = (name: string) => !error && <Waiting name={name} />;
   const planner = list ? <Planner key="planner" list={list} jobs={jobs ?? []} book={book} grows={plannerGrows} day={chosen} onDay={setDay} actions={actions} /> : wait("tasks");
   const moneyCard = book ? <MoneyCard key="money" book={book} grows={wide} /> : wait("expenses");
@@ -156,10 +158,10 @@ export function DashboardPage({ user, unread }: {
           <div className="tasks-inner">
             {!phone && <QuickAdd day={chosen} book={book} adding={add} />}
             {unread && <a className="unread-line" href="#chat"><ChatIcon /><span>{bot} has written to you</span><ForwardIcon /></a>}
-            {reviewCard}
+            {nothing ? <Loading label="Getting your day together" /> : <>{reviewCard}
             <div className={`dash-grid of-${columns.length}`}>
               {columns.map((cards, i) => <div key={i}>{cards.map((card, j) => card && <div key={j} className={growing.includes(card) ? "dash-cell grows" : "dash-cell"}>{card}</div>)}</div>)}
-            </div>
+            </div></>}
           </div>
         </div>
         {phone && <button className="add-button" onClick={() => setAdding(true)} aria-label="Add something"><PlusIcon /></button>}
