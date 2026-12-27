@@ -43,7 +43,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** These show in their own place that they are on their way, or nobody waits for them. */
-const QUIET = /^\/(auth|push|telegram|notes|news\/seen|chat\/(read|search|messages$))|\/search$/;
+const QUIET = /^\/(auth|push|telegram|notes|news\/seen|chat\/(read|search|messages$|messages\/\d+\/reaction))|\/search$/;
 
 const send = <T>(method: string, path: string, body?: unknown) => {
   const work = request<T>(path, { method, body: body ? JSON.stringify(body) : undefined });

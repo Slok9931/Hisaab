@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorMessage, isAccessLost, MAX_CAPTION } from "../api";
+import { withReaction } from "../reactions";
 import { playSent } from "../sounds";
 import { useAppSelector, useAppStore } from "../store";
 import { chatChanged, chatLeft, newestLoaded } from "../store/chat";
 import type { ApiError } from "../api";
-import type { Message, PendingMessage, SendMode, Updates } from "../types";
+import type { Message, PendingMessage, Reaction, SendMode, Updates } from "../types";
 
 const RETRY_MS = 3000;
 const SETTLE_MS = 300;
@@ -26,6 +27,8 @@ export function useChat(onAccessLost: (cause: ApiError) => void) {
   const [notice, setNotice] = useState<string | null>(null);
 
   const connection = useRef(getState().chat.connection);
+  /** Reactions still on their way: what is shown meanwhile, and what Telegram last had. */
+  const reacting = useRef(new Map<number, { shown: Reaction[]; saved: Reaction[]; sent: Promise<void> }>());
   const deleted = useRef(new Set<number>());
   const lastRead = useRef("");
   const uploads = useRef(new Map<string, AbortController>());
@@ -38,7 +41,12 @@ export function useChat(onAccessLost: (cause: ApiError) => void) {
   );
   const update = useCallback((change: (messages: Message[]) => Message[]) => {
     if (!isCurrent()) return;
-    const messages = change(getState().chat.messages).filter((m) => !deleted.current.has(m.id));
+    const messages = change(getState().chat.messages)
+      .filter((m) => !deleted.current.has(m.id))
+      .map((m) => {
+        const reactions = reacting.current.get(m.id)?.shown;
+        return reactions ? { ...m, reactions } : m;
+      });
     dispatch(chatChanged({ messages }));
   }, [dispatch, getState, isCurrent]);
   const updateMore = useCallback((hasMore: boolean) => {
@@ -62,8 +70,9 @@ export function useChat(onAccessLost: (cause: ApiError) => void) {
     const page = await api.history();
     if (!isCurrent()) return;
     dispatch(newestLoaded({ page, deleted: deleted.current }));
+    if (reacting.current.size) update((all) => all); // The page may be from before you reacted.
     setFresh(true);
-  }, [dispatch, isCurrent]);
+  }, [dispatch, isCurrent, update]);
 
   const markRead = useCallback(() => {
     const { messages } = getState().chat;
@@ -261,17 +270,43 @@ export function useChat(onAccessLost: (cause: ApiError) => void) {
     [update, reportAction],
   );
 
-  /** Choosing your current reaction again removes it. */
+  /** Shown at once, then sent. Choosing your current reaction again removes it. */
   const react = useCallback(
-    async (message: Message, emoji: string) => {
-      const mine = message.reactions.some((r) => r.mine && r.emoji === emoji);
-      try {
-        replace(await api.react(message.id, mine ? null : emoji));
-      } catch (cause) {
-        reportAction(cause);
-      }
+    (message: Message, emoji: string) => {
+      const { id } = message;
+      const current = getState().chat.messages.find((m) => m.id === id) ?? message;
+      const mine = current.reactions.some((r) => r.mine && r.emoji === emoji);
+      const choice = mine ? null : emoji;
+      const before = reacting.current.get(id);
+      const turn = {
+        shown: withReaction(current.reactions, choice),
+        saved: before?.saved ?? current.reactions,
+        sent: Promise.resolve(),
+      };
+      reacting.current.set(id, turn);
+      update((all) => all);
+
+      // One at a time, so that Telegram ends on the last one you chose.
+      turn.sent = (before?.sent ?? Promise.resolve()).then(async () => {
+        try {
+          const saved = await api.react(id, choice);
+          const latest = reacting.current.get(id);
+          if (latest !== turn) {
+            if (latest) latest.saved = saved.reactions;
+            return;
+          }
+          reacting.current.delete(id);
+          replace(saved);
+        } catch (cause) {
+          const latest = reacting.current.get(id);
+          if (latest !== turn) return; // A later choice is still to be sent.
+          reacting.current.delete(id);
+          update((all) => all.map((m) => (m.id === id ? { ...m, reactions: turn.saved } : m)));
+          reportAction(cause);
+        }
+      });
     },
-    [replace, reportAction],
+    [getState, update, replace, reportAction],
   );
 
   const press = useCallback(
