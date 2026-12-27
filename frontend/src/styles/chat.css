@@ -138,7 +138,9 @@
 @media (hover: hover) { .bubble-actions button:hover { background: var(--hover); color: var(--text); } }
 @media (hover: hover) { .row:hover .bubble-actions, .bubble-actions:focus-within, .bubble-actions:has([aria-expanded="true"]) { opacity: 1; } }
 @media (hover: none) {
-  .bubble-actions { display: none; } /* Hold or swipe the message instead. */
+  /* Only reply stays in sight. The rest is in the menu, from holding the message. */
+  .bubble-actions { opacity: 1; }
+  .bubble-actions button:not(.reply-button) { display: none; }
   .row { touch-action: pan-y pinch-zoom; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 }
 .reactions { position: relative; display: flex; flex-wrap: wrap; gap: 4px; margin-top: -9px; padding: 0 10px; }
