@@ -162,8 +162,8 @@ from with a link, how important it is, a topic and its date. A notification arri
 opens it. Stories are new until you open them, and you can save them, filter by importance or topic, and search.
 
 The bot adds a story by writing a message in the chat that starts with `#news`. After someone's first
-`/start`, Hisaab asks the bot once to add important news every day in that format (`INSTRUCTIONS` in
-`backend/app/news.py`). The chat doesn't show that message, but Telegram does. While notifications are on,
+`/start`, Hisaab asks the bot to add important news every day in that format (`INSTRUCTIONS` in
+`backend/app/news.py`), and sends the same again every 14 days so that the bot doesn't forget. The chat doesn't show that message, but Telegram does. While notifications are on,
 stories are noticed with Hisaab closed, and any that came while the server was off are added when it is
 back (within the last 50 messages).
 A story that is sent twice is added once.

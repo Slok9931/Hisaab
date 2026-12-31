@@ -5,7 +5,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 import app.news as module
+from app.failures import TelegramDisconnected
 from app.news import read_stories
+from tests.conftest import FakeGateway
 from tests.test_tasks import me, person  # noqa: F401
 
 
@@ -181,3 +183,41 @@ def test_day_is_optional(me, bot, sent):  # noqa: F811
     assert story["day"] is None
     age = datetime.now(UTC) - datetime.fromisoformat(story["added_at"])
     assert age < timedelta(minutes=1)
+
+
+def test_the_bot_is_told_again_every_fortnight(app, client, bot, sent):  # noqa: F811
+    news, who = app.state.news, "id-me@example.com"
+    gateway = FakeGateway()
+    working = [True]
+
+    class Connections:
+        async def gateway(self, user_id):
+            if not working[0]:
+                raise TelegramDisconnected
+            return gateway
+
+    def look():
+        client.portal.call(module.ask_due, news, Connections())
+        return gateway.sent.count(module.INSTRUCTIONS)
+
+    def link(asked_at):
+        async def save():
+            async with news._session.begin() as session:
+                await session.merge(module.NewsLinkRow(user_id=who, asked_at=asked_at))
+
+        client.portal.call(save)
+
+    now = datetime.now(UTC)
+    link(None)
+    bot(STORY)
+    assert look() == 0  # It has only just started to send.
+    link(now - timedelta(days=13))
+    assert look() == 0
+    link(now - timedelta(days=15))
+    working[0] = False
+    assert look() == 0
+    working[0] = True
+    assert look() == 0  # Tried again only after a while.
+    link(now - timedelta(days=15))
+    assert look() == 1
+    assert look() == 1

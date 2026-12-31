@@ -12,7 +12,19 @@ from typing import Annotated, Literal, Protocol
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import AfterValidator, BaseModel, BeforeValidator, Field, ValidationError
-from sqlalchemy import Boolean, Date, DateTime, Integer, String, Text, func, select, update
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    Integer,
+    String,
+    Text,
+    and_,
+    func,
+    or_,
+    select,
+    update,
+)
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import Mapped, mapped_column
@@ -29,10 +41,13 @@ MAX_STORIES = 500  # The oldest make room, except those that are saved.
 MAX_AN_HOUR = 60
 START_SECONDS = 5  # The bot answers /start before it is asked for news.
 JUST_STARTED = timedelta(minutes=10)  # A /start this recent counts when you connect.
+ASK_AGAIN = timedelta(days=14)  # A bot forgets, so it is told again this often.
+RETRY = timedelta(hours=1)  # After the instructions could not be sent.
+LOOK_EVERY_SECONDS = 10 * 60
 MAX_TITLE = 200
 MAX_TEXT = 5000
 
-# Sent to the bot once, after someone's /start.
+# Sent to the bot after someone's /start, and again every ASK_AGAIN.
 INSTRUCTIONS = f"""{SETUP}
 You add news to my News page in Hisaab, https://hisaab-4s8i.onrender.com/#news. Every day, at any \
 time, add the important news there without waiting for me to ask. To add a story, send it as its \
@@ -85,7 +100,7 @@ class NewsLinkRow(Base):
     user_id: Mapped[str] = mapped_column(String(255), primary_key=True)
     # The newest chat message that was looked at, so that none is missed or read twice.
     read_up_to: Mapped[int | None] = mapped_column(Integer)
-    # When the bot was asked for news. Kept when Telegram is disconnected, so it is asked once.
+    # When the bot was last asked for news. Kept when Telegram is disconnected.
     asked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -356,7 +371,7 @@ class NewsStore:
             await session.merge(NewsLinkRow(user_id=user_id, read_up_to=message_id))
 
     async def _ask_bot(self, user_id: str, gateway) -> None:
-        """Asks the bot for news every day, once per person."""
+        """Asks the bot for news every day, the first time. See ask_again for later."""
         async with self._session() as session:
             link = await session.get(NewsLinkRow, user_id)
         if link and link.asked_at:
@@ -365,6 +380,31 @@ class NewsStore:
         await gateway.send(INSTRUCTIONS)
         async with self._session.begin() as session:
             await session.merge(NewsLinkRow(user_id=user_id, asked_at=datetime.now(UTC)))
+
+    async def due_to_ask(self) -> list[str]:
+        """Whose bot was told about news, or started to send it, ASK_AGAIN ago or longer."""
+        before = datetime.now(UTC) - ASK_AGAIN
+        sending = (
+            select(StoryRow.user_id)
+            .group_by(StoryRow.user_id)
+            .having(func.min(StoryRow.added_at) <= before)
+        )
+        due = or_(
+            NewsLinkRow.asked_at <= before,
+            and_(NewsLinkRow.asked_at.is_(None), NewsLinkRow.user_id.in_(sending)),
+        )
+        async with self._session() as session:
+            return list(await session.scalars(select(NewsLinkRow.user_id).where(due)))
+
+    async def ask_again(self, user_id: str, gateway) -> None:
+        await gateway.send(INSTRUCTIONS)
+        await self.asked(user_id, datetime.now(UTC))
+
+    async def asked(self, user_id: str, when: datetime) -> None:
+        async with self._session.begin() as session:
+            await session.execute(
+                update(NewsLinkRow).where(NewsLinkRow.user_id == user_id).values(asked_at=when)
+            )
 
     async def read_chat(self, user_id: str, gateway) -> None:
         """Looks at what is new since the last time, also from while this was off.
@@ -404,6 +444,27 @@ class NewsStore:
                 return
             if is_new:
                 await self.notify(user_id, story)
+
+
+# Every fortnight
+
+
+async def ask_due(store: NewsStore, connections) -> None:
+    for user_id in await store.due_to_ask():
+        try:
+            await store.ask_again(user_id, await connections.gateway(user_id))
+        except Exception as error:  # Such as Telegram being disconnected.
+            logger.warning("Could not ask for news again: %s", type(error).__name__)
+            await store.asked(user_id, datetime.now(UTC) - ASK_AGAIN + RETRY)
+
+
+async def ask_forever(store: NewsStore, connections) -> None:
+    while True:
+        try:
+            await ask_due(store, connections)
+        except Exception:
+            logger.exception("Could not ask for news again")
+        await asyncio.sleep(LOOK_EVERY_SECONDS)
 
 
 # The page

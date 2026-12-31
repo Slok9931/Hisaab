@@ -53,6 +53,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             asyncio.create_task(jobs.remind_forever(job_store, pusher)),
             asyncio.create_task(habits.remind_forever(habit_store, pusher)),
             asyncio.create_task(reviews.ask_forever(review_store, connections)),
+            asyncio.create_task(news.ask_forever(news_store, connections)),
         ]
         yield
         for loop in reminding:
