@@ -7,7 +7,7 @@ import { addDays, dayName, toDate, today } from "../../tasks";
 import type { Fitness, Workout, WorkoutSet } from "../../types";
 import { Card } from "../expenses/Overview";
 import { AwardIcon, CalendarIcon, FitnessIcon, HabitsIcon, MealIcon, ScaleIcon, TargetIcon, TrendIcon } from "../Icons";
-import { Bars, Trend, type Point } from "./charts";
+import { Bars, Trend, type Line, type Point } from "./charts";
 
 export const PERIODS = { month: { name: "4 weeks", days: 28 }, quarter: { name: "3 months", days: 91 }, year: { name: "1 year", days: 364 } };
 export type Period = keyof typeof PERIODS;
@@ -178,6 +178,8 @@ export function TrainingDays({ workouts }: { workouts: Workout[] }) {
 /** So that a few bars don't stand alone. */
 const FEWEST_WEEKS = 6;
 
+const PROTEIN: Line = { bars: "Calories", name: "Protein", unit: "g", colour: "c-blue" };
+
 /** What you ate on average. By day for a month, and else by week. */
 export function FoodProgress({ fitness, from, days, onDay }: { fitness: Fitness; from: string; days: number; onDay: (day: string) => void }) {
   const { food, goals } = fitness;
@@ -187,11 +189,11 @@ export function FoodProgress({ fitness, from, days, onDay }: { fitness: Fitness;
   const full = known.filter((d) => d.total && d.day !== today());
   const mean = (list: typeof known, key: "kcal" | "protein") => list.reduce((n, d) => n + d.total![key], 0) / (list.length || 1);
   const points = useMemo<Point[]>(() => {
-    if (daily) return known.map(({ day, total }) => ({ day, value: total?.kcal ?? null, text: total ? `${number(total.kcal, 0)} kcal, ${number(total.protein, 0)} g protein` : undefined }));
+    if (daily) return known.map(({ day, total }) => ({ day, value: total?.kcal ?? null, second: total?.protein ?? null, text: total ? `${number(total.kcal, 0)} kcal, ${number(total.protein, 0)} g protein` : undefined }));
     const first = known.find((d) => d.total)?.day ?? from;
     return [...new Set(known.map((d) => weekOf(d.day)))].filter((monday) => monday >= weekOf(first) || monday > addDays(today(), -7 * FEWEST_WEEKS)).map((monday) => {
       const list = known.filter((d) => d.total && d.day !== today() && weekOf(d.day) === monday);
-      return { day: monday, value: list.length ? mean(list, "kcal") : null, text: `${number(mean(list, "kcal"), 0)} kcal a day, ${number(mean(list, "protein"), 0)} g protein` };
+      return { day: monday, value: list.length ? mean(list, "kcal") : null, second: list.length ? mean(list, "protein") : null, text: `${number(mean(list, "kcal"), 0)} kcal a day, ${number(mean(list, "protein"), 0)} g protein` };
     });
   }, [known, daily, from]);
   if (!full.length && !totalOf(within(food, from)).kcal) return <Card title="Food" icon={<MealIcon />}><p className="money-empty">Note what you eat, and see here how your days compare with your goals.</p></Card>;
@@ -205,8 +207,8 @@ export function FoodProgress({ fitness, from, days, onDay }: { fitness: Fitness;
           <div><dt>{goals.protein ? "Protein goal" : "Noted"}</dt><dd>{goals.protein ? <>{reached}<em> of {plural(full.length, "day")}</em></> : plural(full.length, "day")}</dd></div>
         </dl></div>
       )}
-      <Bars points={points} unit="kcal" goal={goals.kcal} label={daily ? "Calories by day" : "Calories a day, by week"} colour="c-orange" title={daily ? dayName : (d) => `Week of ${shortDay(d)}`} onPick={daily ? onDay : undefined} />
-      <p className="card-note">{daily ? "What you ate a day on average, and the calories by day. Press a day to open it." : "What you ate a day on average, by week. Food is kept in view for 120 days."}</p>
+      <Bars points={points} line={PROTEIN} unit="kcal" goal={goals.kcal} label={daily ? "Calories and protein by day" : "Calories and protein a day, by week"} colour="c-orange" title={daily ? dayName : (d) => `Week of ${shortDay(d)}`} onPick={daily ? onDay : undefined} />
+      <p className="card-note">{daily ? "What you ate a day on average, and the calories and protein by day. Press a day to open it." : "What you ate a day on average, by week. Food is kept in view for 120 days."}</p>
     </Card>
   );
 }

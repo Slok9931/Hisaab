@@ -8,6 +8,16 @@ export interface Point {
   value: number | null;
   /** In words, if the number alone doesn't say it all. */
   text?: string;
+  /** For the line over the bars. */
+  second?: number | null;
+}
+/** A line over the bars, with its own scale on the right. */
+export interface Line {
+  /** What the bars and the line are. */
+  bars: string;
+  name: string;
+  unit: string;
+  colour: string;
 }
 interface Props {
   /** Must stay the same list while it means the same. */
@@ -53,7 +63,9 @@ export function Trend({ points, unit, label, goal, colour: token = "accent" }: P
 }
 
 /** One bar for each day or week. */
-export function Bars({ points, unit, label, goal, colour: token = "accent", title = dayName, onPick }: Props & {
+export function Bars({ points, unit, label, goal, colour: token = "accent", title = dayName, onPick, line }: Props & {
+  /** Must stay the same object. */
+  line?: Line;
   title?: (day: string) => string;
   onPick?: (day: string) => void;
 }) {
@@ -63,19 +75,38 @@ export function Bars({ points, unit, label, goal, colour: token = "accent", titl
       type: "category", data: points.map((p) => p.day), axisTick: { show: false }, axisLine: { lineStyle: { color: colour("line") } },
       axisLabel: { ...textStyle(colour("muted")), hideOverlap: true, formatter: shortDay },
     },
-    yAxis: {
+    yAxis: [{
       type: "value", splitNumber: 3, minInterval: 1, splitLine: { lineStyle: { color: colour("line") } }, axisLabel: textStyle(colour("muted")),
       max: goal ? (range: { max: number }) => (goal > range.max ? Math.ceil(goal / 500) * 500 : null) : undefined,
-    },
+    }, ...(line ? [{ type: "value", minInterval: 1, alignTicks: true, splitLine: { show: false }, axisLabel: textStyle(colour("muted")) }] : [])],
     tooltip: {
       ...tooltip(colour), trigger: "axis", axisPointer: { type: "none" },
-      formatter: ([{ dataIndex }]: { dataIndex: number }[]) =>
-        tip(title(points[dataIndex].day), [points[dataIndex].value === null ? { value: "Nothing noted" } : { value: words(points[dataIndex], unit), colour: colour(token) }]),
+      formatter: ([{ dataIndex }]: { dataIndex: number }[]) => {
+        const point = points[dataIndex];
+        const rows = point.value === null ? [{ value: "Nothing noted" }]
+          : !line ? [{ value: words(point, unit), colour: colour(token) }]
+          : [{ value: `${number(point.value, 0)} ${unit}`, name: line.bars, colour: colour(token) }, { value: `${number(point.second ?? 0, 0)} ${line.unit}`, name: line.name, colour: colour(line.colour) }];
+        return tip(title(point.day), rows);
+      },
     },
     series: [{
       type: "bar", barMaxWidth: 26, barCategoryGap: "28%", cursor: onPick ? "pointer" : "default",
       data: points.map((p) => p.value), itemStyle: { color: colour(token), borderRadius: [4, 4, 0, 0] }, markLine: goalLine(colour, goal),
-    }],
-  }), [points, unit, goal, token, title, onPick]);
-  return <Chart className="bar-chart" build={build} onPick={onPick && ((i) => onPick(points[i].day))} label={describe(label, points, unit)} />;
+    }, ...(line ? [{
+      type: "line", yAxisIndex: 1, symbol: "circle", symbolSize: 7, showSymbol: true, cursor: onPick ? "pointer" : "default",
+      data: points.map((p) => p.second ?? null), lineStyle: { width: 2.5, color: colour(line.colour) },
+      itemStyle: { color: colour(line.colour), borderColor: colour("surface"), borderWidth: 1.5 },
+    }] : [])],
+  }), [points, unit, goal, token, title, onPick, line]);
+  const chart = <Chart className="bar-chart" build={build} onPick={onPick && ((i) => onPick(points[i].day))} label={describe(label, points, unit)} />;
+  if (!line) return chart;
+  return (
+    <div>
+      {chart}
+      <div className="legend">
+        <span><i className="block" style={{ background: `var(--${token})` }} />{line.bars} ({unit})</span>
+        <span><i style={{ borderColor: `var(--${line.colour})` }} />{line.name} ({line.unit})</span>
+      </div>
+    </div>
+  );
 }
