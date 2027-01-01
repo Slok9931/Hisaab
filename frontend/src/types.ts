@@ -1,3 +1,7 @@
+export interface ApiToken {
+  created_at: string;
+  used_at: string | null;
+}
 export interface User {
   id: string;
   email: string;

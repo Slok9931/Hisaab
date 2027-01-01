@@ -1,6 +1,6 @@
 import { during } from "./activity";
 import type {
-  Book, Bot, BotInfo, Category, CategoryDetails, Entry, EntryFields, EntryRepeat, EventResult, Fitness, FitnessGoals, Food, Habit, HabitFields, History, Job, JobFields, Message, Note, NoteFields, NoteSummary, PendingMessage, Review, Routine, Rule, SectionDetails, SendMode, Story, Task, TaskChange, TaskList, TaskSection, TelegramStatus, Updates, User, Workout,
+  ApiToken, Book, Bot, BotInfo, Category, CategoryDetails, Entry, EntryFields, EntryRepeat, EventResult, Fitness, FitnessGoals, Food, Habit, HabitFields, History, Job, JobFields, Message, Note, NoteFields, NoteSummary, PendingMessage, Review, Routine, Rule, SectionDetails, SendMode, Story, Task, TaskChange, TaskList, TaskSection, TelegramStatus, Updates, User, Workout,
 } from "./types";
 
 export const MAX_FILE_MB = 50;
@@ -85,6 +85,11 @@ export const api = {
   clearCache: () => void request<void>("/auth/clear-cache", { method: "POST", keepalive: true }).catch(() => undefined),
   /** Everything about you, for good. */
   deleteAccount: () => send<{ session_ended: boolean }>("DELETE", "/auth/account"),
+  token: {
+    get: () => request<ApiToken | null>("/token"),
+    create: () => send<ApiToken & { token: string }>("POST", "/token"),
+    revoke: () => send<void>("DELETE", "/token"),
+  },
   telegram: {
     status: () => request<TelegramStatus>("/telegram/status"),
     start: (details: { api_id: number; api_hash: string; phone: string }) =>

@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from app import (
+    api,
     app_icon,
     auth,
     chat,
@@ -66,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title="Hisaab", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan
     )
     app.state.settings = settings
+    app.state.tokens = api.TokenStore(store.sessions)
     app.state.oauth = auth.build_oauth(settings)
     app.state.connections = connections
     app.state.store = store
@@ -88,6 +90,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.add_middleware(SecurityHeaders, https=settings.secure_cookies)
     app.include_router(auth.router)
+    app.include_router(api.settings_router)
+    app.include_router(api.router)
     app.include_router(connect.router)
     app.include_router(chat.router)
     app.include_router(push.router)

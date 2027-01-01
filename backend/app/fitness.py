@@ -216,6 +216,16 @@ class FitnessStore:
                 goals=Goals.model_validate(goals, from_attributes=True) if goals else Goals(),
             )
 
+    async def day(self, user_id: str, day: date) -> tuple[list[Food], Goals]:
+        """What was eaten on a day, in the order it was noted, and the goals."""
+        query = select(FoodRow).where(FoodRow.user_id == user_id, FoodRow.day == day)
+        async with self._session() as session:
+            rows = await session.scalars(query.order_by(FoodRow.created_at))
+            food = [Food.model_validate(r, from_attributes=True) for r in rows]
+            goals = await session.get(GoalsRow, user_id)
+            found = Goals.model_validate(goals, from_attributes=True) if goals else Goals()
+            return food, found
+
     async def _find(self, session: AsyncSession, kind: str, user_id: str, item_id: str):
         row = await session.get(ROWS[kind], item_id, with_for_update=True)
         if row is not None and row.user_id != user_id:

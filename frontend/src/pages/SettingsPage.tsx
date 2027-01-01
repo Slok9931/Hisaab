@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ApiSettings } from "../components/ApiSettings";
 import { BarSettings } from "../components/BarSettings";
 import {
   BellIcon, CloseIcon, CodeIcon, ForwardIcon, InfoIcon, LogoutIcon, NotebookIcon, OptionsIcon, PaletteIcon, PersonIcon, ShieldIcon, TrashIcon,
@@ -76,6 +77,9 @@ export function SettingsPage({ user, part, connect, onLogout }: {
 
             <h2><NotebookIcon /> Week in review</h2>
             <section className="settings-card menu-items plain-menu"><ReviewSettings connect={connect} /></section>
+
+            <h2><CodeIcon /> API access</h2>
+            <section className="settings-card menu-items plain-menu"><ApiSettings onProblem={setProblem} /></section>
 
             <h2><InfoIcon /> About</h2>
             <section className="settings-card menu-items plain-menu">

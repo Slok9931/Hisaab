@@ -155,6 +155,27 @@ Jobs work without connecting Telegram.
 
 Reminders are notifications, as for tasks.
 
+## API
+
+For scripts and assistants, so that they don't have to click through the app. Make a token under
+**Settings > API access**. It is shown once, there is one at a time, and it can be revoked there.
+
+    H="Authorization: Bearer $HISAAB_TOKEN"
+    URL=https://your-hisaab.example.com/api/v1
+
+    # Note food. Calories and macros are for all of it. unit, protein, carbs, fat are optional.
+    curl -X POST $URL/food -H "$H" -H "Content-Type: application/json" -d '{"date": "2027-01-01",
+      "meal": "lunch", "name": "Roti", "quantity": 2, "unit": "piece",
+      "kcal": 220, "protein": 7, "carbs": 44, "fat": 1}'
+
+    curl $URL/days/2027-01-01 -H "$H"     # totals, goals and entries of a day
+    curl $URL/jobs -H "$H"                # your applications, with their ids and stages
+    curl -X PATCH $URL/jobs/JOB_ID -H "$H" -H "Content-Type: application/json" -d '{"stage": "interview"}'
+
+`meal` is `breakfast`, `lunch`, `snack` or `dinner`. `stage` is `saved`, `applied`, `test`,
+`interview`, `offer`, `rejected` or `withdrawn`. To be able to retry safely, send your own `id`
+(32 characters of 0-9 and a-f) with food: sending it again replaces the entry instead of adding one.
+
 ## News
 
 Your bot adds the stories, at any time. Each has a title, what happened, why it matters, where it came
