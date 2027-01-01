@@ -7,7 +7,7 @@ import { addDays, dayName, toDate, today } from "../../tasks";
 import type { Fitness, Workout, WorkoutSet } from "../../types";
 import { Card } from "../expenses/Overview";
 import { AwardIcon, CalendarIcon, FitnessIcon, HabitsIcon, MealIcon, ScaleIcon, TargetIcon, TrendIcon } from "../Icons";
-import { Bars, Trend, type Line, type Point } from "./charts";
+import { Bars, PROTEIN, Trend, type Point } from "./charts";
 
 export const PERIODS = { month: { name: "4 weeks", days: 28 }, quarter: { name: "3 months", days: 91 }, year: { name: "1 year", days: 364 } };
 export type Period = keyof typeof PERIODS;
@@ -177,8 +177,6 @@ export function TrainingDays({ workouts }: { workouts: Workout[] }) {
 
 /** So that a few bars don't stand alone. */
 const FEWEST_WEEKS = 6;
-
-const PROTEIN: Line = { bars: "Calories", name: "Protein", unit: "g", colour: "c-blue" };
 
 /** What you ate on average. By day for a month, and else by week. */
 export function FoodProgress({ fitness, from, days, onDay }: { fitness: Fitness; from: string; days: number; onDay: (day: string) => void }) {

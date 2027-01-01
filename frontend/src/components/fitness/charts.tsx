@@ -19,6 +19,7 @@ export interface Line {
   unit: string;
   colour: string;
 }
+export const PROTEIN: Line = { bars: "Calories", name: "Protein", unit: "g", colour: "c-blue" };
 interface Props {
   /** Must stay the same list while it means the same. */
   points: Point[];
@@ -93,7 +94,8 @@ export function Bars({ points, unit, label, goal, colour: token = "accent", titl
       type: "bar", barMaxWidth: 26, barCategoryGap: "28%", cursor: onPick ? "pointer" : "default",
       data: points.map((p) => p.value), itemStyle: { color: colour(token), borderRadius: [4, 4, 0, 0] }, markLine: goalLine(colour, goal),
     }, ...(line ? [{
-      type: "line", yAxisIndex: 1, symbol: "circle", symbolSize: 7, showSymbol: true, cursor: onPick ? "pointer" : "default",
+      type: "line", yAxisIndex: 1, symbol: "circle", symbolSize: points.length > 20 ? 6 : 7, showSymbol: true, showAllSymbol: true, // Else crowded days get none.
+      cursor: onPick ? "pointer" : "default",
       data: points.map((p) => p.second ?? null), lineStyle: { width: 2.5, color: colour(line.colour) },
       itemStyle: { color: colour(line.colour), borderColor: colour("surface"), borderWidth: 1.5 },
     }] : [])],

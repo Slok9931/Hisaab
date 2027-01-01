@@ -9,7 +9,7 @@ import { Card } from "../expenses/Overview";
 import {
   AwardIcon, BreakfastIcon, CloseIcon, DinnerIcon, EditIcon, FitnessIcon, MealIcon, PlayIcon, PlusIcon, ScaleIcon, SnackIcon, SunIcon, TrendIcon,
 } from "../Icons";
-import { Bars, Trend, type Point } from "./charts";
+import { Bars, PROTEIN, Trend, type Point } from "./charts";
 import { NumberField } from "./NumberField";
 
 const DAYS = 14;
@@ -122,14 +122,14 @@ export function MealCard({ meal, items, active, onAdd, onOpen }: { meal: Meal; i
 export function FoodDays({ fitness, onDay }: { fitness: Fitness; onDay: (day: string) => void }) {
   const { food, goals } = fitness;
   const days = useMemo(() => lastDays(food, DAYS), [food]);
-  const points = useMemo<Point[]>(() => days.map(({ day, total }) => ({ day, value: total?.kcal ?? null, text: total ? `${number(total.kcal, 0)} kcal, ${number(total.protein, 0)} g protein` : undefined })), [days]);
+  const points = useMemo<Point[]>(() => days.map(({ day, total }) => ({ day, value: total?.kcal ?? null, second: total?.protein ?? null, text: total ? `${number(total.kcal, 0)} kcal, ${number(total.protein, 0)} g protein` : undefined })), [days]);
   // Today isn't over yet.
   const full = days.filter((d) => d.total && d.day !== today());
   const average = (key: "kcal" | "protein") => number(full.reduce((n, d) => n + d.total![key], 0) / full.length, 0);
   if (!points.some((p) => p.value !== null)) return null;
   return (
     <Card title="The last two weeks" icon={<MealIcon />}>
-      <Bars points={points} unit="kcal" goal={goals.kcal} label="Calories by day" colour="c-orange" onPick={onDay} />
+      <Bars points={points} line={PROTEIN} unit="kcal" goal={goals.kcal} label="Calories and protein by day" colour="c-orange" onPick={onDay} />
       {full.length > 0 && <p className="card-note">On the {plural(full.length, "day")} you noted, {average("kcal")} kcal and {average("protein")} g protein on average</p>}
     </Card>
   );
