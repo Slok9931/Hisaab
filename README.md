@@ -169,12 +169,32 @@ For scripts and assistants, so that they don't have to click through the app. Ma
       "kcal": 220, "protein": 7, "carbs": 44, "fat": 1}'
 
     curl $URL/days/2027-01-01 -H "$H"     # totals, goals and entries of a day
+    curl -X DELETE $URL/food/ENTRY_ID -H "$H"   # take one back
     curl $URL/jobs -H "$H"                # your applications, with their ids and stages
     curl -X PATCH $URL/jobs/JOB_ID -H "$H" -H "Content-Type: application/json" -d '{"stage": "interview"}'
+
+    # Tasks, with their sections and whether each is done
+    curl $URL/tasks -H "$H"
+    curl -X POST $URL/tasks -H "$H" -H "Content-Type: application/json" -d '{"title": "Read chapter 4",
+      "due_date": "2027-01-02", "priority": 2}'
+    curl -X PATCH $URL/tasks/TASK_ID -H "$H" -H "Content-Type: application/json" -d '{"done": true}'
+
+    # Habits as they stand today, and ticking one off
+    curl $URL/habits -H "$H"
+    curl -X PUT $URL/habits/HABIT_ID/done -H "$H" -H "Content-Type: application/json" -d '{"done": true}'
 
 `meal` is `breakfast`, `lunch`, `snack` or `dinner`. `stage` is `saved`, `applied`, `test`,
 `interview`, `offer`, `rejected` or `withdrawn`. To be able to retry safely, send your own `id`
 (32 characters of 0-9 and a-f) with food: sending it again replaces the entry instead of adding one.
+
+A task takes the same fields the page does: `title`, `notes`, `section_id`, `steps`, `priority`,
+`due_date`, `due_time`, `timezone`, `repeat`, `repeat_days`, `repeat_until`, `repeat_left` and
+`remind_local`. Send only what you mean to change. `done: true` finishes a task and `done: false`
+opens it again. A field that isn't one of these is refused rather than quietly dropped.
+
+A habit is ticked with `done`, and `done: false` takes it back; `date` ticks another day than today.
+The list gives each habit's `count` for the day, whether that reaches its `goal`, and its `streak`,
+which is in days, or in weeks for one that is done a number of times a week.
 
 ## News
 
